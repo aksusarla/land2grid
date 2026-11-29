@@ -215,6 +215,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--signal);outline-off
 .hero-content{position:relative;z-index:2;max-width:40rem;color:var(--on-dark)}
 .hero-heading{font-size:clamp(2.3rem,5.2vw,3.8rem);line-height:1.08;letter-spacing:-.02em;color:var(--on-dark)}
 .hero-heading .accent-line{display:block;color:var(--accent)}
+.hero-video .hero-tagline{margin:var(--space-sm) 0 0;color:var(--on-dark);font-size:1.25rem;font-weight:500;letter-spacing:0;text-transform:none}
 .hero-video .hero-sub{max-width:36rem;color:var(--on-dark-soft);font-size:1.12rem;margin:var(--space-md) 0 var(--space-lg)}
 .hero-video .btn-row{margin-bottom:0}
 
@@ -649,8 +650,9 @@ footer.site .footer-legal a:hover{color:var(--on-dark)}
 .reveal-group .reveal:nth-child(5){transition-delay:.32s}
 
 @keyframes hero-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.hero-heading,.hero-video .hero-sub,.hero-video .btn-row{opacity:0;animation:hero-in .7s ease forwards}
+.hero-heading,.hero-video .hero-tagline,.hero-video .hero-sub,.hero-video .btn-row{opacity:0;animation:hero-in .7s ease forwards}
 .hero-heading{animation-delay:.05s}
+.hero-video .hero-tagline{animation-delay:.12s}
 .hero-video .hero-sub{animation-delay:.2s}
 .hero-video .btn-row{animation-delay:.35s}
 
@@ -664,7 +666,7 @@ nav.primary a:hover::after{right:0}
 
 @media (prefers-reduced-motion:reduce){
   .reveal{opacity:1;transform:none;transition:none}
-  .hero-heading,.hero-video .hero-sub,.hero-video .btn-row{opacity:1;animation:none}
+  .hero-heading,.hero-video .hero-tagline,.hero-video .hero-sub,.hero-video .btn-row{opacity:1;animation:none}
   nav.primary a::after{transition:none}
   .btn:hover{transform:none}
   .steps>li::before{transform:none;transition:none}
