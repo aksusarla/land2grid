@@ -521,8 +521,11 @@ footer.site .social-grid a{display:flex;align-items:center;gap:.6rem;margin-bott
 footer.site .social-grid a:hover,footer.site .social-grid a:active{background:rgba(245,246,242,.06)}
 footer.site .social-grid svg{flex:none;opacity:.9}
 footer.site .footer-address{color:var(--on-dark-soft);font-size:.9rem;margin:1.1rem 0 .6rem;line-height:1.6}
-footer.site .footer-brand>a[href^="mailto:"]{color:var(--on-dark-soft);text-decoration:none;font-size:.9rem}
-footer.site .footer-brand>a[href^="mailto:"]:hover{color:var(--on-dark)}
+footer.site .footer-brand>a[href^="mailto:"],footer.site .footer-brand>a[href^="tel:"]{color:var(--on-dark-soft);text-decoration:none;font-size:.9rem}
+footer.site .footer-brand>a[href^="mailto:"]:hover,footer.site .footer-brand>a[href^="tel:"]:hover{color:var(--on-dark)}
+footer.site .footer-brand>a[href^="tel:"]{display:block;margin-top:.35rem}
+.direct-contact a{color:var(--ink);text-decoration:none;font-weight:600}
+.direct-contact a:hover{text-decoration:underline}
 .footer-form input,.footer-form textarea{width:100%;padding:.6rem var(--space-xs);border:1px solid var(--line-on-dark);
   border-radius:2px;background:rgba(245,246,242,.06);color:var(--on-dark);font:inherit;margin-bottom:.7rem}
 .footer-form input::placeholder,.footer-form textarea::placeholder{color:var(--on-dark-soft)}
