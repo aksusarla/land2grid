@@ -100,7 +100,7 @@
 
 <button class="btn" type="submit" id="enquiry-submit">Send enquiry</button>
 <p class="auth-message" id="enquiry-message" role="status"></p>
-<p class="form-note">Prefer email? Write to us directly at <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>, or call <a href="tel:+919250008992">+91 92500 08992</a>.</p>
+<p class="form-note">Prefer email? Write to us directly at <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>, or call +91 92500 08992.</p>
 </form>
 </div>
 
@@ -108,7 +108,7 @@
 <h3>Direct contact</h3>
 <div class="direct-contact">
 <p style="color:var(--ink-soft);margin-top:.5rem"><a href="mailto:contact@land2grid.com">contact@land2grid.com</a></p>
-<p style="color:var(--ink-soft);margin-top:1rem">Rajib Roy Choudhary, Founder<br><a href="tel:+919250008992">+91 92500 08992</a> &middot; <a href="https://wa.me/919250008992" target="_blank" rel="noopener noreferrer">WhatsApp</a></p>
+<p style="color:var(--ink-soft);margin-top:1rem">Rajib Roy Choudhary, Founder<br><span class="phone-copy" id="rajib-phone">+91 92500 08992</span><button type="button" class="copy-btn" id="copy-phone">Copy</button><br><a href="https://wa.me/919250008992" target="_blank" rel="noopener noreferrer">Message on WhatsApp</a></p>
 </div>
 <p style="color:var(--ink-soft);margin-top:1.5rem">Bangalore, India</p>
 <h3 style="margin-top:2rem">What to include</h3>
@@ -126,7 +126,7 @@
 <a class="logo" href="index.html" aria-label="land2grid"><span class="logo-word"><span class="logo-land">land</span><span class="logo-two">2</span><span class="logo-grid">grid</span></span></a>
 <p class="footer-address">land2grid<br>WeWork Manyata Tech Park, Bengaluru 560045</p>
 <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>
-<a class="footer-phone" href="tel:+919250008992">+91 92500 08992</a>
+<p class="footer-phone">+91 92500 08992</p>
 </div>
 <div class="footer-col">
 <h4>Company</h4>
@@ -213,6 +213,13 @@
     });
   });
 })();
+</script>
+<script>
+(function(){var b=document.getElementById('copy-phone');if(!b)return;
+b.addEventListener('click',function(){var t='+91 92500 08992';
+var done=function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1800)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){})}
+else{var r=document.createRange();r.selectNodeContents(document.getElementById('rajib-phone'));var s=window.getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand('copy');done()}catch(e){}}});})();
 </script>
 </body>
 </html>
