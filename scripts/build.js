@@ -47,6 +47,8 @@ function render(tpl, prefix, dashboardActive) {
   return tpl
     .replace(/{{PREFIX}}/g, prefix)
     .replace(/{{DASHBOARD_ACTIVE}}/g, dashboardActive || '')
+    // Open Live Projects in a new tab, except on the dashboard itself.
+    .replace(/{{DASHBOARD_TARGET}}/g, dashboardActive ? '' : ' target="_blank" rel="noopener"')
     .trim();
 }
 
