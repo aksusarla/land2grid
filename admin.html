@@ -64,6 +64,26 @@
 
 
 <section class="admin-section">
+<h2>Add a project</h2>
+<p class="admin-hint">Fill in the basics and press Add. The project shows on the public map straight away, at the latitude/longitude given. Everything can be edited below afterwards.</p>
+<form class="admin-form" id="add-project-form">
+<div class="admin-form-grid">
+<label>State<input name="state" required placeholder="Uttar Pradesh"></label>
+<label>Project name<input name="name" required placeholder="Village or site name"></label>
+<label>Capacity (MW)<input name="capacity" type="number" step="any" required></label>
+<label>Stage / badge<input name="badge" value="Early stage"></label>
+<label>Land status<input name="land" value="Identified, under DD"></label>
+<label>Connectivity status<input name="connectivity" value="Yet to apply"></label>
+<label>PPA status<input name="ppa" value="Under discussion"></label>
+<label>Latitude<input name="latitude" type="number" step="any" required placeholder="25.4518"></label>
+<label>Longitude<input name="longitude" type="number" step="any" required placeholder="79.7868"></label>
+</div>
+<button class="btn" type="button" id="add-project-submit">Add project</button>
+</form>
+<p class="auth-message" id="add-project-message" role="status"></p>
+</section>
+
+<section class="admin-section">
 <h2>Projects</h2>
 <p class="admin-hint">Change a field, then press that project's Save. Document links are blurred on the public dashboard until someone signs in.</p>
 <div id="projects-list"></div>
@@ -464,6 +484,36 @@
     function showRowMessage(card, text) {
       card.querySelector('.admin-row-message').textContent = text;
     }
+
+    // ---------------- Add a project ----------------
+
+    document.getElementById('add-project-submit').addEventListener('click', function () {
+      var form = document.getElementById('add-project-form');
+      var msg = document.getElementById('add-project-message');
+      var v = function (n) { return form.querySelector('[name="' + n + '"]').value.trim(); };
+      var row = {
+        state: v('state'),
+        name: v('name'),
+        capacity: parseFloat(v('capacity')),
+        badge: v('badge') || 'Early stage',
+        land: v('land') || 'Not set',
+        connectivity: v('connectivity') || 'Not set',
+        ppa: v('ppa') || 'Not set',
+        latitude: parseFloat(v('latitude')),
+        longitude: parseFloat(v('longitude'))
+      };
+      if (!row.state || !row.name || isNaN(row.capacity) || isNaN(row.latitude) || isNaN(row.longitude)) {
+        msg.textContent = 'State, name, capacity, latitude and longitude are all needed.';
+        return;
+      }
+      msg.textContent = 'Adding…';
+      client.from('projects').insert(row).then(function (res) {
+        if (res.error) { msg.textContent = res.error.message; return; }
+        msg.textContent = 'Added ' + row.name + '.';
+        form.reset();
+        loadAll();
+      });
+    });
 
     // ---------------- Import from data/projects.json (one-time) ----------------
 
