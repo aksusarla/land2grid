@@ -611,3 +611,4 @@ html.motion .map-teaser.is-in .state.has-projects{fill:var(--b-gold)}
 }
 @media (prefers-reduced-motion:reduce){html.motion .wipe{clip-path:none}}
 .hero-figures strong span,.teaser-stats strong span{display:inline;font:inherit;color:inherit;margin:0;max-width:none;letter-spacing:inherit}
+.step-detail li::before{content:"" !important;width:.9rem;height:2px;background:var(--b-gold);align-self:center;margin-right:.35rem}
