@@ -933,6 +933,7 @@ body.is-signed-in .project-docs-lock{display:none}
 .admin-tabpanel.is-active{display:block}
 .admin-conn-bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0 1rem}
 .admin-conn-upload{cursor:pointer}
+.admin-conn-bar .btn[hidden]{display:none}
 .admin-conn-frame{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
 .admin-conn-frame iframe{display:block;width:100%;height:calc(100vh - 220px);min-height:640px;border:0}
 .admin-conn-frame .panel-empty{padding:1.5rem}
