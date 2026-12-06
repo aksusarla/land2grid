@@ -539,3 +539,27 @@ section.band-cream .steps>li{border-bottom-color:#e3d9c2}
   .tile-photo,.tile-photo.third,.tile-photo.wide{flex:0 0 78%;min-height:22rem;scroll-snap-align:start;scroll-margin-left:var(--gutter)}
   .tiles + .tiles-label{margin-top:2rem}
 }
+
+/* review round 3: soften the boxy feel. Slight rounding on things you
+   touch or look at (photos, buttons, inputs, panels); hairline rules stay
+   where they help scanning (lists, steps, footer), not around every box. */
+:root{--radius:6px;--radius-lg:10px}
+/* rule-topped blocks stay square so their top line runs straight */
+.offer-block,.card,.insight-card,.three > div,.offer-facts,.contact,.offer-group,.related a,.offer-card{border-radius:0 !important}
+/* photos and media panels */
+.tile-photo,.news-card .news-photo,.offer-card .card-photo,.split-media,.founder-photo,.map-panel{border-radius:var(--radius-lg) !important;overflow:hidden}
+.split-media figcaption{border-radius:0 var(--radius-lg) 0 0}
+.j-card{border-radius:var(--radius-lg) !important}
+.platform-card{border-radius:var(--radius-lg) !important;border-top:0;background:var(--b-stone) !important}
+/* dashboard: fewer outlined boxes */
+.kpi-card{border:0 !important;background:var(--b-stone) !important;border-radius:var(--radius-lg) !important}
+.panel,.project-card{border-radius:var(--radius-lg) !important}
+.filter-search,.filter-stage{border-color:transparent !important;background:var(--b-stone) !important}
+.filter-search:focus,.filter-stage:focus{background:#fff !important;border-color:var(--b-forest) !important;outline:none}
+/* forms: soft fields */
+form.contact-form input,form.contact-form select,form.contact-form textarea,.auth-form input{background:var(--b-stone) !important;border-color:transparent !important}
+form.contact-form input:focus,form.contact-form select:focus,form.contact-form textarea:focus,.auth-form input:focus{background:#fff !important}
+/* the mega menu gets a soft bottom */
+.sub-menu{border-radius:0 0 var(--radius-lg) var(--radius-lg)}
+/* offering facts strip: no inner box lines on desktop, just spacing */
+.offer-facts li{border-left-color:rgba(244,245,241,.1) !important}
