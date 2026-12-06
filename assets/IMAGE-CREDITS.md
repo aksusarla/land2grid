@@ -34,3 +34,19 @@ Each image is referenced directly from Pexels' own CDN rather than
 vendored into this repo, the same approach used for the homepage hero
 videos (see `VIDEO-CREDITS.md`). A visitor's browser fetches it straight
 from Pexels when the page loads.
+
+# Integrated RE Platform offering pages
+
+Hero photos on the seven offering pages under `services/`, all from
+Pexels (Pexels License, as above), loaded from Pexels' CDN:
+
+- Ready SPVs (`ready-to-build-spv.html`): "Aerial View of Renewable Energy Solar Farm at Sunrise", https://www.pexels.com/photo/35105456
+- SPV Development (`spv-development.html`): "Expansive Solar Farm in Rural Landscape", https://www.pexels.com/photo/35105440
+- Customer Acquisition (`ci-customer-acquisition.html`): industrial plant photo, https://www.pexels.com/photo/2183113 (same as above)
+- Land Acquisition (`land-acquisition.html`): barren land photo, https://www.pexels.com/photo/8065430 (same as above)
+- Power Trading (`power-trading.html`): "Electricity Pylons against the Sky at Dusk", https://www.pexels.com/photo/16719781
+- BESS Integration (`bess-integration.html`): "Industrial Worker Inspecting Batteries in Warehouse", https://www.pexels.com/photo/36594160
+- Solar + BESS EPC (`solar-bess-epc.html`): "Workers Installing Solar on the Roof", https://www.pexels.com/photo/11644973
+
+None of these show a land2grid site. Swap in real project photos when available.
+The line icons on these pages and in the header menu are drawn inline as SVG for this site.
