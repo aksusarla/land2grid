@@ -136,6 +136,25 @@ truth. `dashboard.html` only falls back to reading the JSON file if
 Supabase isn't configured at all (step 5 hasn't been done yet), so there's
 nothing to clean up on that front either.
 
+## 8. Connectivity tab (admins only)
+
+The Connectivity tab on `admin.html` shows the land and connectivity
+roadmap (steps, timelines, fees, bank guarantees and the cost estimator
+for Bihar, Jharkhand, West Bengal and Karnataka). The file is not in this
+repo, because the repo and the site are public. It lives in a private
+Supabase Storage bucket that only `admin` accounts can read.
+
+1. In Supabase, open **SQL Editor** and run the block at the end of
+   `supabase/schema.sql` that starts with "Storage: private admin-files
+   bucket". It is safe to run more than once.
+2. Sign in to `admin.html` as an admin, open **Connectivity**, press
+   **Upload new version** and pick the dashboard `.html` file.
+3. To update it later, upload the new file the same way. It replaces the
+   old one.
+
+BD and partner accounts don't see the tab, and Storage refuses their
+requests even if they call the API directly.
+
 ## How access is locked down
 
 - **Anyone** (no login) can see project names, capacity, land/connectivity/

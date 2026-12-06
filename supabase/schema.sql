@@ -410,3 +410,34 @@ grant select, insert, update, delete
 -- Keep this from recurring for any table created the same way later.
 alter default privileges in schema public
   grant select, insert, update, delete on tables to service_role;
+
+-- ---------------------------------------------------------------
+-- Storage: private "admin-files" bucket for admin-only files, such
+-- as the land and connectivity roadmap shown on admin.html's
+-- Connectivity tab. Not public: nothing in it has a public URL, and
+-- only role = 'admin' can read, add, replace or delete files.
+-- ---------------------------------------------------------------
+insert into storage.buckets (id, name, public)
+values ('admin-files', 'admin-files', false)
+on conflict (id) do update set public = false;
+
+drop policy if exists "admin-files: admins can read" on storage.objects;
+create policy "admin-files: admins can read"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'admin-files' and public.is_admin());
+
+drop policy if exists "admin-files: admins can upload" on storage.objects;
+create policy "admin-files: admins can upload"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'admin-files' and public.is_admin());
+
+drop policy if exists "admin-files: admins can replace" on storage.objects;
+create policy "admin-files: admins can replace"
+  on storage.objects for update to authenticated
+  using (bucket_id = 'admin-files' and public.is_admin())
+  with check (bucket_id = 'admin-files' and public.is_admin());
+
+drop policy if exists "admin-files: admins can delete" on storage.objects;
+create policy "admin-files: admins can delete"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'admin-files' and public.is_admin());

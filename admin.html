@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=113">
+<link rel="stylesheet" href="assets/style.css?v=114">
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
 </head>
@@ -44,6 +44,7 @@
 <button type="button" class="admin-tab" data-tab="projects">Projects</button>
 <button type="button" class="admin-tab" data-tab="people">People</button>
 <button type="button" class="admin-tab" data-tab="companies">Companies</button>
+<button type="button" class="admin-tab" data-tab="connectivity" id="connectivity-tab" hidden>Connectivity</button>
 </nav>
 
 <section class="admin-tabpanel is-active" data-panel="enquiries">
@@ -118,6 +119,19 @@
 </section>
 </section>
 
+<section class="admin-tabpanel" data-panel="connectivity">
+<section class="admin-section">
+<h2>Land and connectivity roadmap</h2>
+<p class="admin-hint">Steps, timelines, fees, bank guarantees and a cost estimator for grid connectivity in Bihar, Jharkhand, West Bengal and Karnataka. Admins only: the file sits in a private storage bucket, not in the public site.</p>
+<div class="admin-conn-bar">
+<button class="btn btn-sm outline" type="button" id="conn-open" hidden>Open full screen</button>
+<label class="btn btn-sm outline admin-conn-upload">Upload new version<input type="file" id="conn-file" accept=".html,text/html" hidden></label>
+<span class="auth-message" id="conn-message" role="status"></span>
+</div>
+<div id="conn-frame-wrap" class="admin-conn-frame"><p class="panel-empty">Open this tab to load the dashboard.</p></div>
+</section>
+</section>
+
 </div>
 </main>
 
@@ -176,6 +190,70 @@
     });
   });
 
+  // ---------------- Connectivity dashboard (admins only) ----------------
+  // The dashboard is one self-contained HTML file kept in the private
+  // Storage bucket "admin-files" (see supabase/schema.sql), so it is
+  // never in this public repo or on the public site. Storage policies
+  // only let role = 'admin' read or replace it.
+
+  var CONN_BUCKET = 'admin-files';
+  var CONN_PATH = 'connectivity-dashboard.html';
+
+  function initConnectivity(client) {
+    var tab = document.getElementById('connectivity-tab');
+    var wrap = document.getElementById('conn-frame-wrap');
+    var openBtn = document.getElementById('conn-open');
+    var fileInput = document.getElementById('conn-file');
+    var msg = document.getElementById('conn-message');
+    var loaded = false;
+    tab.hidden = false;
+
+    function show(html) {
+      wrap.innerHTML = '';
+      var frame = document.createElement('iframe');
+      frame.title = 'Land and connectivity roadmap';
+      // Sandboxed without allow-same-origin: the dashboard runs in its
+      // own opaque origin, so it can't read this page's login session.
+      frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads');
+      frame.srcdoc = html;
+      wrap.appendChild(frame);
+      openBtn.hidden = false;
+    }
+
+    function load() {
+      loaded = true;
+      wrap.innerHTML = '<p class="panel-empty">Loading&hellip;</p>';
+      client.storage.from(CONN_BUCKET).download(CONN_PATH).then(function (res) {
+        if (res.error || !res.data) {
+          wrap.innerHTML = '<p class="panel-empty">No dashboard uploaded yet, or the "' + CONN_BUCKET +
+            '" bucket is not set up. Run the Storage block at the end of supabase/schema.sql, then use Upload new version.</p>';
+          return;
+        }
+        return res.data.text().then(show);
+      });
+    }
+
+    tab.addEventListener('click', function () { if (!loaded) load(); });
+
+    openBtn.addEventListener('click', function () {
+      if (wrap.requestFullscreen) wrap.requestFullscreen();
+    });
+
+    fileInput.addEventListener('change', function () {
+      var f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      msg.textContent = 'Uploading\u2026';
+      client.storage.from(CONN_BUCKET)
+        .upload(CONN_PATH, f, { upsert: true, contentType: 'text/html', cacheControl: '0' })
+        .then(function (res) {
+          fileInput.value = '';
+          if (res.error) { msg.textContent = 'Upload failed: ' + res.error.message; return; }
+          msg.textContent = 'Uploaded.';
+          f.text().then(show);
+        });
+    });
+  }
+
   function escapeHTML(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -184,6 +262,7 @@
 
   function initAdmin(client, viewerRole) {
     var isAdminViewer = viewerRole === 'admin';
+    if (isAdminViewer) initConnectivity(client);
     var projectsList = document.getElementById('projects-list');
     var peopleList = document.getElementById('people-list');
     var enquiriesList = document.getElementById('enquiries-list');
