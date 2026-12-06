@@ -38,6 +38,7 @@ const pages = [
   { file: 'insights/land-aggregation-is-the-real-delay.html' },
   { file: 'insights/load-flow-study-before-you-file.html' },
   { file: 'insights/open-access-vs-group-captive.html' },
+  { file: 'insights/cerc-gives-stalled-connectivity-an-exit.html' },
 ];
 
 const HEADER_RE = /<header class="site">[\s\S]*?<\/header>/;
