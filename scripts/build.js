@@ -25,6 +25,7 @@ const pages = [
   { file: 'index.html' },
   { file: 'about.html' },
   { file: 'contact.html' },
+  { file: 'careers.html' },
   { file: 'insights.html' },
   { file: 'privacy.html' },
   { file: 'terms.html' },

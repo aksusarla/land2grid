@@ -946,3 +946,12 @@ body.is-signed-in .project-docs-lock{display:none}
 .admin-table th{text-align:left;font-size:.78rem;color:var(--ink-soft);text-transform:uppercase;
   letter-spacing:.03em;padding:.5rem .6rem;border-bottom:1px solid var(--line)}
 .admin-table td{padding:.65rem .6rem;border-bottom:1px solid var(--line);font-size:.92rem}
+
+/* careers page */
+.jobs-heading{font-size:1.4rem;margin-bottom:var(--space-sm)}
+.job-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1.25rem;margin-bottom:var(--space-lg)}
+.job-card .job-meta{color:var(--ink-soft);font-size:.92rem;margin-bottom:1.1rem}
+.job-actions{display:flex;flex-wrap:wrap;align-items:center;gap:1rem}
+.job-jd-link{color:var(--accent-text);font-weight:600;font-size:.92rem}
+#job-description h4{margin:1.25rem 0 .5rem;font-size:1rem}
+#job-description{scroll-margin-top:6rem}
