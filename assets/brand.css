@@ -563,3 +563,51 @@ form.contact-form input:focus,form.contact-form select:focus,form.contact-form t
 .sub-menu{border-radius:0 0 var(--radius-lg) var(--radius-lg)}
 /* offering facts strip: no inner box lines on desktop, just spacing */
 .offer-facts li{border-left-color:rgba(244,245,241,.1) !important}
+
+/* ---------- motion layer (main.js adds html.motion) ---------- */
+/* photo wipe: frame uncovers left to right, image settles from a slight zoom */
+html.motion .wipe{clip-path:inset(0 100% 0 0);transition:clip-path 1.1s cubic-bezier(.65,0,.25,1)}
+html.motion .wipe img{transform:scale(1.08);transition:transform 1.6s cubic-bezier(.2,.7,.2,1)}
+html.motion .wipe.is-in{clip-path:inset(0 0 0 0)}
+html.motion .wipe.is-in img{transform:scale(1)}
+html.motion .tiles .wipe:nth-child(2),html.motion .news-grid .news-card:nth-child(2) .wipe{transition-delay:.08s}
+html.motion .tiles .wipe:nth-child(3),html.motion .news-grid .news-card:nth-child(3) .wipe{transition-delay:.16s}
+html.motion .tiles .wipe:nth-child(4){transition-delay:.24s}
+html.motion .tile-photo.wipe.is-in:hover img,html.motion .news-card:hover .wipe.is-in img{transform:scale(1.05)}
+
+/* integrated model: a gold line draws across the three columns, numbers follow */
+.model-grid{position:relative}
+.model-grid::before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:var(--b-gold);transform-origin:0 50%}
+html.motion .model-grid::before{transform:scaleX(0);transition:transform 1.6s cubic-bezier(.65,0,.25,1)}
+html.motion .model-grid.is-in::before{transform:scaleX(1)}
+.model-grid article{position:relative}
+.model-grid article::before{content:"";position:absolute;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--b-gold);left:0}
+.model-grid article + article::before{left:-5px}
+html.motion .model-grid article::before,html.motion .model-grid .model-num{opacity:0;transition:opacity .5s ease}
+html.motion .model-grid.is-in article::before,html.motion .model-grid.is-in .model-num{opacity:1}
+html.motion .model-grid.is-in article:nth-child(1)::before,html.motion .model-grid.is-in article:nth-child(1) .model-num{transition-delay:.1s}
+html.motion .model-grid.is-in article:nth-child(2)::before,html.motion .model-grid.is-in article:nth-child(2) .model-num{transition-delay:.65s}
+html.motion .model-grid.is-in article:nth-child(3)::before,html.motion .model-grid.is-in article:nth-child(3) .model-num{transition-delay:1.2s}
+@media (max-width:48rem){.model-grid::before,.model-grid article::before{display:none}}
+
+/* India map teaser */
+.map-teaser{background:var(--b-white)}
+.teaser-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(2rem,6vw,6rem);align-items:center}
+.teaser-stats{list-style:none;padding:0;margin:2rem 0 2.25rem;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--b-ink)}
+.teaser-stats li{padding:1.25rem 1.5rem 0 0}
+.teaser-stats li + li{padding-left:1.5rem;border-left:1px solid var(--b-rule)}
+.teaser-stats strong{display:block;font-family:var(--font-display);font-weight:500;font-size:clamp(2.2rem,3.6vw,3rem);letter-spacing:-.03em;color:var(--b-forest);line-height:1}
+.teaser-stats span{display:block;color:var(--b-ink-2);font-size:.95rem;margin-top:.5rem;max-width:15rem}
+.teaser-map{background:var(--b-stone);border-radius:var(--radius-lg);padding:clamp(1rem,3vw,2.5rem)}
+.teaser-map svg{display:block;width:100%;height:auto;max-height:36rem}
+.teaser-map .state{fill:#dfe3dd;stroke:var(--b-stone);stroke-width:1.1;cursor:default;transform:none !important}
+.teaser-map .state:hover{fill:#dfe3dd}
+.teaser-map .state.has-projects,.teaser-map .state.has-projects:hover{fill:var(--b-gold)}
+html.motion .map-teaser .state.has-projects{fill:#dfe3dd;transition:fill .7s ease calc(var(--i,0) * 140ms + 200ms)}
+html.motion .map-teaser.is-in .state.has-projects{fill:var(--b-gold)}
+@media (max-width:48rem){
+  .teaser-grid{grid-template-columns:1fr}
+  .teaser-map{order:-1}
+}
+@media (prefers-reduced-motion:reduce){html.motion .wipe{clip-path:none}}
+.hero-figures strong span,.teaser-stats strong span{display:inline;font:inherit;color:inherit;margin:0;max-width:none;letter-spacing:inherit}
