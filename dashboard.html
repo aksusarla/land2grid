@@ -137,7 +137,7 @@
 <script src="assets/main.js?v=20"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/auth.js?v=2"></script>
-<script src="assets/workflow.js?v=2"></script>
+<script src="assets/workflow.js?v=3"></script>
 <script>
 // Live Projects dashboard: click a state on the map, see its sites.
 // No backend yet: PROJECTS is keyed by state name and the map's
@@ -245,8 +245,7 @@
       if (t.classList.contains('wf-typical')) {
         window.L2G_WORKFLOW.open({ state: t.getAttribute('data-state') });
       } else {
-        var p = BY_ID[t.getAttribute('data-id')];
-        if (p) window.L2G_WORKFLOW.open({ state: p.state, step: p.step, projectName: p.name });
+        window.L2G_WORKFLOW.open({ projectId: t.getAttribute('data-id') });
       }
     }, true);
 

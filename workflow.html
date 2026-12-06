@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Workflow | land2grid</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=117">
+<link rel="stylesheet" href="assets/tokens.css?v=1.1">
+<link rel="stylesheet" href="assets/recolour.css?v=1.1">
+</head>
+<body class="wf-page">
+<!--
+  Opened in a new tab from the Live Projects page and the partner portal
+  (assets/workflow.js). ?state=<State> shows that state's typical
+  workflow; ?project=<id> shows one project's steps and where it stands.
+  Signed-in only; the content itself is private in Supabase Storage.
+-->
+<div class="wf-topbar">
+<a class="logo" href="index.html" aria-label="land2grid"><img class="logo-mark" src="assets/logo-mark.svg" alt="" width="34" height="34"><span class="logo-word"><span class="logo-land">land</span><span class="logo-two">2</span><span class="logo-grid">grid</span></span></a>
+<div class="wf-topbar-title"><span class="wf-eyebrow" id="wf-eyebrow">&nbsp;</span><span class="wf-name" id="wf-name">Loading&hellip;</span></div>
+<a class="wf-back" href="dashboard.html">Live Projects</a>
+</div>
+<main class="wf-main" id="wf-main"><p class="wf-msg">Loading&hellip;</p></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/auth.js?v=2"></script>
+<script src="assets/workflow.js?v=3"></script>
+<script>
+(function () {
+  var main = document.getElementById('wf-main');
+  var eyebrow = document.getElementById('wf-eyebrow');
+  var nameEl = document.getElementById('wf-name');
+  var params = new URLSearchParams(location.search);
+  var projectId = params.get('project');
+  var state = params.get('state');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function msg(html) { main.innerHTML = '<p class="wf-msg">' + html + '</p>'; }
+
+  if (!window.L2G_AUTH || !window.L2G_AUTH.isConfigured()) { nameEl.textContent = 'Workflow'; msg('Partner login isn\'t set up yet.'); return; }
+  var client = window.L2G_AUTH.getClient();
+
+  client.auth.getSession().then(function (res) {
+    if (!(res.data && res.data.session)) {
+      nameEl.textContent = 'Sign in to continue';
+      msg('This page is for land2grid partners. <a href="login.html">Sign in</a>, then open it again from Live Projects.');
+      return;
+    }
+    if (projectId) {
+      return Promise.all([
+        client.from('projects').select('id,name,state').eq('id', projectId).maybeSingle(),
+        client.from('project_progress').select('step').eq('project_id', projectId).maybeSingle()
+          .then(function (r) { return r; }, function () { return { data: null }; })
+      ]).then(function (r) {
+        var p = r[0] && r[0].data;
+        if (!p) { nameEl.textContent = 'Project not found'; msg('We couldn\'t find that project. <a href="dashboard.html">Back to Live Projects</a>.'); return; }
+        var step = r[1] && r[1].data && r[1].data.step;
+        eyebrow.textContent = 'Where this project stands';
+        nameEl.textContent = p.name;
+        document.title = p.name + ' | land2grid';
+        return window.L2G_WORKFLOW.render(main, { state: p.state, step: step, projectName: p.name });
+      });
+    }
+    if (state) {
+      eyebrow.textContent = 'Typical project workflow';
+      nameEl.textContent = state;
+      document.title = state + ' workflow | land2grid';
+      return window.L2G_WORKFLOW.render(main, { state: state });
+    }
+    nameEl.textContent = 'Workflow';
+    msg('Open a workflow from <a href="dashboard.html">Live Projects</a>.');
+  }).catch(function () {
+    msg('Something went wrong. <a href="login.html">Try signing in again</a>.');
+  });
+})();
+</script>
+</body>
+</html>

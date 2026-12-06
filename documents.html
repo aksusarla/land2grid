@@ -79,7 +79,7 @@
 <script src="assets/main.js?v=20"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/auth.js?v=2"></script>
-<script src="assets/workflow.js?v=2"></script>
+<script src="assets/workflow.js?v=3"></script>
 <script>
 (function () {
   var root = document.getElementById('portal');
@@ -182,40 +182,21 @@
       '<div class="portal-tabs" role="tablist">' + states.map(function (s) {
         return '<button type="button" class="portal-tab" data-state="' + esc(s) + '">' + esc(s) + '</button>';
       }).join('') + '</div>' +
+      '<p><button type="button" class="btn btn-sm outline" id="wf-newtab" hidden>Open in a new tab</button></p>' +
       '<div class="admin-conn-frame portal-frame" id="wf-frame"><p class="panel-empty">Pick a state.</p></div>';
 
     root.innerHTML = h;
     bindSignout();
 
-    var cache = {};
     function openState(state) {
       document.querySelectorAll('.portal-tab').forEach(function (t) {
         t.classList.toggle('is-active', t.getAttribute('data-state') === state);
       });
       var wrap = document.getElementById('wf-frame');
-      var id = slug(state);
-      function show(html) {
-        if (!html) {
-          wrap.innerHTML = '<p class="panel-empty">The ' + esc(state) + ' workflow isn\'t available yet. Your land2grid contact can walk you through it.</p>';
-          return;
-        }
-        // Open straight on this state's route rather than the overview.
-        var boot = '<script>try{if(!location.hash)location.hash="#/' + id + '"}catch(e){}<\/script>';
-        html = html.replace(/<head>/i, '<head>' + boot);
-        wrap.innerHTML = '';
-        var f = document.createElement('iframe');
-        f.title = state + ' land and grid workflow';
-        // No allow-same-origin: the workflow can't read this page's login session.
-        f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
-        f.srcdoc = html;
-        wrap.appendChild(f);
-      }
-      if (id in cache) { show(cache[id]); return; }
-      wrap.innerHTML = '<p class="panel-empty">Loading the ' + esc(state) + ' workflow&hellip;</p>';
-      client.storage.from(BUCKET).download('states/' + id + '.html').then(function (res) {
-        if (res.error || !res.data) { cache[id] = null; show(null); return; }
-        return res.data.text().then(function (t) { cache[id] = t; show(t); });
-      });
+      window.L2G_WORKFLOW.render(wrap, { state: state });
+      var nt = document.getElementById('wf-newtab');
+      nt.hidden = false;
+      nt.onclick = function () { window.L2G_WORKFLOW.open({ state: state }); };
     }
     document.querySelectorAll('.portal-tab').forEach(function (t) {
       t.addEventListener('click', function () { openState(t.getAttribute('data-state')); });
@@ -225,7 +206,7 @@
     document.querySelectorAll('.portal-stands').forEach(function (b) {
       b.addEventListener('click', function () {
         var p = byId[b.getAttribute('data-id')];
-        if (p && window.L2G_WORKFLOW) window.L2G_WORKFLOW.open({ state: p.state, step: p._step, projectName: p.name });
+        if (p && window.L2G_WORKFLOW) window.L2G_WORKFLOW.open({ projectId: p.id });
       });
     });
     document.querySelectorAll('.portal-wf-link').forEach(function (a) {

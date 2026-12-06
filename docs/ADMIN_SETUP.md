@@ -173,8 +173,8 @@ To give a partner a state, make sure their login and a project in that state bel
 
 When a partner or team member is signed in, the Live Projects page (`dashboard.html`) shows two extra buttons. Signed-out visitors don't see them.
 
-- **Typical project workflow in <State>**, under the state's name. It opens that state's flowchart in a full-screen view.
-- **Where this project stands**, on each project card. It opens the same flowchart with the project's current step highlighted and the steps before it ticked off. A bar at the top says "Now at step N of M". The partner portal has the same button.
+- **Typical project workflow in <State>**, under the state's name. It opens `workflow.html?state=<State>` in a new tab, showing that state's full roadmap with all its tabs (Flowchart, Steps, Time and money, Estimator).
+- **Where this project stands**, on each project card. It opens `workflow.html?project=<id>` in a new tab. The page is about the project only: its name, "Now at step N of M", how many steps are done, what comes next, and the same four tabs, with finished steps ticked and the current step highlighted. State-level details (agencies, installed capacity and so on) are hidden here. The partner portal has the same button.
 
 To set a project's step, run the "Project progress" block at the end of `supabase/schema.sql` once. Then, on `admin.html` > Projects, pick **Current workflow step** on the project and press Save. The list shows that state's steps, taken from the shared state copy, so press Share with partners on the Connectivity tab first. A project with no step set opens the typical workflow and shows a note explaining that.
 
