@@ -14,10 +14,24 @@
   document.body.appendChild(bar);
 
   // ---- hero video: respect reduced motion (the poster photo stays) ----
+  // On phones, data-saver connections, or when the browser blocks autoplay
+  // (iOS Low Power Mode shows a play button over the video instead), drop
+  // the video and keep the poster photo as a still background.
+  var conn = navigator.connection || {};
+  var lite = conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '') ||
+    (window.matchMedia && window.matchMedia('(max-width: 48rem)').matches);
+  function stillOnly(v) {
+    var poster = v.getAttribute('poster');
+    var img = document.createElement('img');
+    img.className = v.className + ' is-still';
+    img.alt = ''; img.setAttribute('aria-hidden', 'true');
+    if (poster) img.src = poster;
+    v.parentNode.replaceChild(img, v);
+  }
   document.querySelectorAll('video.hero-vid').forEach(function (v) {
-    if (reduce) { v.removeAttribute('autoplay'); v.pause(); return; }
+    if (reduce || lite) { stillOnly(v); return; }
     var p = v.play && v.play();
-    if (p && p.catch) p.catch(function () {});
+    if (p && p.catch) p.catch(function () { stillOnly(v); });
   });
 
   // ---- scroll-driven step timeline ----
