@@ -1,12 +1,14 @@
-// Shared "state workflow" viewer for signed-in partners and staff.
+// Land and connectivity workflow viewer for signed-in partners and staff.
 //
-// The land and connectivity roadmap (the analytics team's dashboard)
-// is kept per state in the private Supabase Storage bucket
-// "partner-files", at states/<state-slug>.html. Storage policies in
-// supabase/schema.sql decide who can read which state. This file
-// fetches a state's copy and shows it in a full-screen, sandboxed
-// overlay, either as the typical workflow for that state or with one
-// project's current step highlighted.
+// The roadmap (the analytics team's dashboard) is stored per state in the
+// private Supabase Storage bucket "partner-files" at states/<slug>.html;
+// storage policies in supabase/schema.sql decide who can read which state.
+// Admins fall back to the full dashboard in "admin-files".
+//
+// open()   - from any page: opens workflow.html in a new tab.
+// render() - used by workflow.html (and the partner portal) to show a
+//            state's typical workflow, or one project's place in it, in a
+//            sandboxed frame.
 (function () {
   var BUCKET = 'partner-files';
   var cache = {};
@@ -20,45 +22,6 @@
     });
   }
 
-  // Admins: the full dashboard uploaded on admin.html > Connectivity.
-  // Used when a state's own copy hasn't been shared yet, cut down to
-  // that one state here in the browser.
-  var fullPromise = null;
-  function fetchFull(client) {
-    if (!fullPromise) {
-      fullPromise = client.storage.from('admin-files').download('connectivity-dashboard.html').then(function (res) {
-        return res.error || !res.data ? null : res.data.text();
-      }, function () { return null; });
-    }
-    return fullPromise;
-  }
-
-  function oneState(html, id) {
-    var span = dataSpan(html);
-    if (!span) return null;
-    var D;
-    try { D = JSON.parse(html.slice(span.from, span.to)); } catch (e) { return null; }
-    var st = (D.states || []).filter(function (x) { return x.id === id; })[0];
-    if (!st) return null;
-    return html.slice(0, span.from) + JSON.stringify(Object.assign({}, D, { states: [st] })) + html.slice(span.to);
-  }
-
-  function fetchState(state) {
-    var id = slug(state);
-    if (cache[id] !== undefined) return Promise.resolve(cache[id]);
-    var client = window.L2G_AUTH && window.L2G_AUTH.getClient();
-    if (!client) return Promise.resolve(null);
-    return client.storage.from(BUCKET).download('states/' + id + '.html').then(function (res) {
-      if (res.error || !res.data) return null;
-      return res.data.text();
-    }, function () { return null; }).then(function (t) {
-      if (t) return t;
-      return fetchFull(client).then(function (full) { return full ? oneState(full, id) : null; });
-    }).then(function (t) { cache[id] = t || null; return cache[id]; });
-  }
-
-  // Pull the dashboard's data object out of a state file, for building
-  // step pickers (admin) and progress summaries.
   function dataSpan(html) {
     var start = html.indexOf('const D=');
     if (start === -1) return null;
@@ -77,6 +40,50 @@
     if (!span) return null;
     try { return JSON.parse(html.slice(span.from, span.to)); } catch (e) { return null; }
   }
+  function oneState(html, id) {
+    var span = dataSpan(html);
+    if (!span) return null;
+    var D;
+    try { D = JSON.parse(html.slice(span.from, span.to)); } catch (e) { return null; }
+    var st = (D.states || []).filter(function (x) { return x.id === id; })[0];
+    if (!st) return null;
+    return html.slice(0, span.from) + JSON.stringify(Object.assign({}, D, { states: [st] })) + html.slice(span.to);
+  }
+
+  var fullPromise = null;
+  function fetchFull(client) {
+    if (!fullPromise) {
+      fullPromise = client.storage.from('admin-files').download('connectivity-dashboard.html').then(function (res) {
+        return res.error || !res.data ? null : res.data.text();
+      }, function () { return null; });
+    }
+    return fullPromise;
+  }
+
+  // Admins read the full dashboard (it includes the cost estimator);
+  // everyone else reads the shared per-state copy, which doesn't.
+  function fetchState(state, admin) {
+    var id = slug(state) + (admin ? ':admin' : '');
+    if (cache[id] !== undefined) return Promise.resolve(cache[id]);
+    var client = window.L2G_AUTH && window.L2G_AUTH.getClient();
+    if (!client) return Promise.resolve(null);
+    var sid = slug(state);
+    if (admin) {
+      return fetchFull(client).then(function (full) {
+        var t = full ? oneState(full, sid) : null;
+        if (t) { cache[id] = t; return t; }
+        cache[id] = undefined;
+        return fetchState(state, false);
+      });
+    }
+    id = sid;
+    return client.storage.from(BUCKET).download('states/' + id + '.html').then(function (res) {
+      return res.error || !res.data ? null : res.data.text();
+    }, function () { return null; }).then(function (t) {
+      if (t) return t;
+      return null;
+    }).then(function (t) { cache[id] = t || null; return cache[id]; });
+  }
 
   // The steps that exist in a state, in roadmap order (row, then lane).
   function stepsOf(D) {
@@ -88,117 +95,112 @@
       return (lib[a].r - lib[b].r) || (lib[a].l - lib[b].l) || (a < b ? -1 : 1);
     }).map(function (k, n) { return { id: k, num: n + 1, title: st.steps[k].t || lib[k].t || k }; });
   }
-
   function listSteps(state) {
     return fetchState(state).then(function (html) { return html ? stepsOf(parseData(html)) : null; });
   }
 
-  // Injected into the dashboard: opens on the right view and, for a
-  // project, marks its current step and every step that must already
-  // be behind it (all steps upstream of it in the flowchart).
-  function bootScript(stateId, step, projectName) {
-    var cfg = JSON.stringify({ id: stateId, step: step || null, name: projectName || null });
-    return '<script>window.L2G_PROJECT=' + cfg.replace(/</g, '\\u003c') + ';' +
-      'try{if(!location.hash)location.hash=L2G_PROJECT.step?"#/"+L2G_PROJECT.id+"/chart/"+L2G_PROJECT.step:"#/"+L2G_PROJECT.id+"/chart"}catch(e){}<\/script>';
+  // ---- What gets injected into the dashboard ----
+
+  // In <head>: config, the starting view, and a fix for in-page links.
+  // The frame's document is srcdoc, whose links resolve against the
+  // parent page's URL, so "#/bihar/plan" would leave the dashboard;
+  // catching those clicks and changing location.hash keeps every tab
+  // (Flowchart, Steps, Time and money, Estimator) working.
+  function headInject(cfg) {
+    var json = JSON.stringify(cfg).replace(/</g, '\\u003c');
+    return '<script>window.L2G_VIEW=' + json + ';(function(){var V=L2G_VIEW,base="#/"+V.id;' +
+      'function ok(h){return (h===base||h.indexOf(base+"/")===0)&&(V.admin||h.indexOf(base+"/estimate")!==0)}' +
+      'try{if(!ok(location.hash))location.hash=V.step?base+"/chart/"+V.step:base+"/chart"}catch(e){}' +
+      'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href^=\\"#\\"]");if(!a)return;' +
+      'e.preventDefault();var h=a.getAttribute("href");location.hash=ok(h)?h:base+"/chart"},true);' +
+      'window.addEventListener("hashchange",function(){if(!ok(location.hash))location.hash=base+"/chart"},true);})();<\/script>' +
+      '<style>#tabs,.l2g-bar{display:none!important}' +
+      (cfg.admin ? '' : '.tool a[href$="/estimate"]{display:none!important}') +
+      '.node.l2g-done{opacity:.6;box-shadow:inset 0 0 0 2px #1C3B2E}' +
+      '.node.l2g-done .n::after,details.step.l2g-done .num::after{content:" \\2713"}' +
+      '.node.l2g-here{outline:4px solid #F2994A;outline-offset:3px;box-shadow:0 0 0 8px rgba(242,153,74,.25)}' +
+      'details.step.l2g-done{opacity:.65}details.step.l2g-here{outline:3px solid #F2994A;outline-offset:2px;border-radius:10px}' +
+      '.l2g-sum{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 6px}' +
+      '.l2g-sum div{background:#fff;border:1px solid var(--line,#E3D9C2);border-radius:12px;padding:12px 16px;min-width:180px}' +
+      '.l2g-sum b{display:block;font:700 22px/1.2 Figtree,Inter,sans-serif;color:#1C3B2E}' +
+      '.l2g-sum span{font-size:13px;color:#54644F}.l2g-sum .here{border-color:#F2994A;box-shadow:0 0 0 3px rgba(242,153,74,.18)}' +
+      '.l2g-sum .here b{font-size:16px}.l2g-sum ul{margin:4px 0 0;padding-left:18px;font-size:13px}' +
+      '</style>';
   }
 
-  var MARK_CSS =
-    '<style>' +
-    '.node.l2g-done{opacity:.6;box-shadow:inset 0 0 0 2px #1C3B2E}' +
-    '.node.l2g-done .n::after,details.step.l2g-done .num::after{content:" \\2713"}' +
-    '.node.l2g-here{outline:4px solid #F2994A;outline-offset:3px;box-shadow:0 0 0 8px rgba(242,153,74,.25)}' +
-    'details.step.l2g-done{opacity:.65}' +
-    'details.step.l2g-here{outline:3px solid #F2994A;outline-offset:2px;border-radius:10px}' +
-    '#l2g-here-bar{position:sticky;top:0;z-index:50;background:#1C3B2E;color:#F7F1E3;font:600 14px/1.4 Inter,sans-serif;padding:10px 32px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}' +
-    '#l2g-here-bar b{color:#FBBF24}#l2g-here-bar a{color:#F7F1E3;margin-left:auto;font-weight:700}' +
-    '</style>';
+  // Before </body>, project view only: swap the state header for the
+  // project's own progress, and tick off finished steps everywhere.
+  var PROJECT_SCRIPT =
+    '<script>(function(){var V=window.L2G_VIEW;if(!V||!V.project||typeof ctx!=="function")return;' +
+    'var st=D.states[0];if(!st)return;var C=ctx(st),has=!!(V.step&&st.steps[V.step]);' +
+    'var pred={},succ={};C.edges.forEach(function(e){(pred[e[1]]=pred[e[1]]||[]).push(e[0]);(succ[e[0]]=succ[e[0]]||[]).push(e[1])});' +
+    'var done={};if(has){var cur=C.num[V.step];C.order.forEach(function(i){if(C.num[i]<cur)done[i]=1});' +
+    'var stack=(pred[V.step]||[]).slice();while(stack.length){var a=stack.pop();if(done[a]===2)continue;done[a]=2;stack.push.apply(stack,pred[a]||[])}}' +
+    'var nd=Object.keys(done).length,tot=C.order.length;' +
+    'var t=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]})};' +
+    'function sum(){var h="<div class=\\"l2g-sum\\">";' +
+    'if(has){h+="<div class=\\"here\\"><span>Now at step "+C.num[V.step]+" of "+tot+"</span><b>"+t(st.steps[V.step].t)+"</b></div>";' +
+    'h+="<div><b>"+nd+" of "+tot+"</b><span>steps done</span></div>";' +
+    'var nx=(succ[V.step]||[]).filter(function(i){return st.steps[i]}).slice(0,3);' +
+    'if(nx.length)h+="<div><span>Next</span><ul>"+nx.map(function(i){return "<li>"+t(st.steps[i].t)+"</li>"}).join("")+"</ul></div>";}' +
+    'else{h+="<div><b>"+tot+" steps</b><span>from land to first power. land2grid will mark this project&rsquo;s current step here.</span></div>";}' +
+    'return h+"</div>"}' +
+    'function tweak(){var hd=document.querySelector("header.page");if(hd&&!hd.getAttribute("data-l2g")){hd.setAttribute("data-l2g","1");' +
+    'var eb=hd.querySelector(".eyebrow");if(eb)eb.textContent="Where this project stands";' +
+    'var h1=hd.querySelector("h1");if(h1){h1.textContent=V.project;h1.insertAdjacentHTML("afterend",sum())}' +
+    'hd.querySelectorAll(".agline,.kgrp,.ksrc").forEach(function(e){e.remove()})}' +
+    'if(!has)return;C.order.forEach(function(i){[document.getElementById("n-"+i),document.getElementById("s-"+i)].forEach(function(el){if(!el)return;' +
+    'if(done[i]&&!el.classList.contains("l2g-done"))el.classList.add("l2g-done");if(i===V.step&&!el.classList.contains("l2g-here"))el.classList.add("l2g-here")})})}' +
+    'tweak();new MutationObserver(tweak).observe(document.body,{childList:true,subtree:true});' +
+    'document.title=V.project+" \\u00b7 where it stands \\u00b7 land2grid";})();<\/script>';
 
-  var MARK_SCRIPT =
-    '<script>(function(){var P=window.L2G_PROJECT;if(!P||!P.step||typeof ctx!=="function")return;' +
-    'var st=D.states[0];if(!st||!st.steps[P.step])return;var C=ctx(st),pred={};' +
-    'C.edges.forEach(function(e){(pred[e[1]]=pred[e[1]]||[]).push(e[0])});' +
-    'var done={},stack=(pred[P.step]||[]).slice();while(stack.length){var a=stack.pop();if(done[a])continue;done[a]=1;stack.push.apply(stack,pred[a]||[])}' +
-    'var bar=document.createElement("div");bar.id="l2g-here-bar";' +
-    'var t=function(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]})};' +
-    'bar.innerHTML=(P.name?"<span>"+t(P.name)+"</span>":"")+"<span>Now at step <b>"+C.num[P.step]+" of "+C.order.length+"</b>: "+t(st.steps[P.step].t)+"</span><span>"+Object.keys(done).length+" earlier steps done</span><a href=\\"#/"+st.id+"/chart/"+P.step+"\\">Show on flowchart</a>";' +
-    'document.body.insertBefore(bar,document.body.firstChild);' +
-    'function mark(){C.order.forEach(function(i){[document.getElementById("n-"+i),document.getElementById("s-"+i)].forEach(function(el){if(!el)return;' +
-    'if(done[i]&&!el.classList.contains("l2g-done"))el.classList.add("l2g-done");if(i===P.step&&!el.classList.contains("l2g-here"))el.classList.add("l2g-here")})})}' +
-    'mark();new MutationObserver(mark).observe(document.body,{childList:true,subtree:true});})();<\/script>';
-
-  var overlay;
-  function ensureOverlay() {
-    if (overlay) return overlay;
-    overlay = document.createElement('div');
-    overlay.className = 'wf-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.hidden = true;
-    overlay.innerHTML =
-      '<div class="wf-sheet">' +
-        '<div class="wf-head"><div><span class="wf-eyebrow"></span><h2 class="wf-title"></h2></div>' +
-        '<button type="button" class="wf-close" aria-label="Close">&times;</button></div>' +
-        '<div class="wf-body"></div>' +
-      '</div>';
-    document.body.appendChild(overlay);
-    overlay.querySelector('.wf-close').addEventListener('click', close);
-    overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !overlay.hidden) close(); });
-    return overlay;
-  }
-  function close() {
-    if (!overlay) return;
-    overlay.hidden = true;
-    overlay.querySelector('.wf-body').innerHTML = '';
-    document.documentElement.classList.remove('wf-open');
+  function buildDoc(html, opts) {
+    var cfg = { id: slug(opts.state), step: opts.step || null, project: opts.projectName || null, admin: !!opts.admin };
+    var doc = html.replace(/<head>/i, '<head>' + headInject(cfg));
+    if (opts.projectName) doc = doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, PROJECT_SCRIPT + '</body>');
+    return doc;
   }
 
-  // opts: { state, step (optional step id), projectName (optional) }
-  function open(opts) {
-    var o = ensureOverlay();
-    var project = !!opts.projectName;
-    o.querySelector('.wf-eyebrow').textContent = project ? opts.state + ' \u00b7 ' + 'Where this project stands' : 'Typical project workflow';
-    o.querySelector('.wf-title').textContent = project ? opts.projectName : opts.state;
-    var body = o.querySelector('.wf-body');
-    body.innerHTML = '<p class="wf-msg">Loading the ' + esc(opts.state) + ' workflow&hellip;</p>';
-    o.hidden = false;
-    document.documentElement.classList.add('wf-open');
-
-    fetchState(opts.state).then(function (html) {
-      if (o.hidden) return;
-      if (!html) {
-        var known = ['bihar', 'jharkhand', 'west-bengal', 'karnataka'].indexOf(slug(opts.state)) !== -1;
-        var getP = window.L2G_AUTH && window.L2G_AUTH.getProfile ? window.L2G_AUTH.getProfile() : Promise.resolve(null);
-        getP.then(function (prof) {
-          var staff = prof && (prof.role === 'admin' || prof.role === 'bd');
-          var m;
-          if (!known) {
-            m = 'We haven\'t mapped the ' + esc(opts.state) + ' workflow yet. Step-by-step roadmaps are ready for Bihar, Jharkhand, West Bengal and Karnataka.';
-          } else if (staff) {
-            m = 'The ' + esc(opts.state) + ' roadmap hasn\'t been loaded into the site yet. On the <a href="admin.html">admin page</a>, open Connectivity and upload the latest dashboard file, then press Share with partners.';
-          } else {
-            m = 'The ' + esc(opts.state) + ' roadmap is being set up for your account. Your land2grid contact can walk you through it in the meantime, or write to <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.';
-          }
-          body.innerHTML = '<p class="wf-msg">' + m + '</p>';
-        });
-        return;
-      }
-      var stateId = slug(opts.state);
-      var note = '';
-      if (project && !opts.step) {
-        note = '<p class="wf-note">land2grid hasn\'t marked this project\'s current step yet, so this shows the typical workflow for ' + esc(opts.state) + '.</p>';
-      }
-      var doc = html.replace(/<head>/i, '<head>' + bootScript(stateId, opts.step, project ? opts.projectName : null) + (opts.step ? MARK_CSS : ''));
-      if (opts.step) doc = doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, MARK_SCRIPT + '</body>');
-      body.innerHTML = note;
-      var f = document.createElement('iframe');
-      f.title = opts.state + ' workflow';
-      // No allow-same-origin: the dashboard can't read this page's login session.
-      f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
-      f.srcdoc = doc;
-      body.appendChild(f);
+  function missingMessage(state) {
+    var known = ['bihar', 'jharkhand', 'west-bengal', 'karnataka'].indexOf(slug(state)) !== -1;
+    var getP = window.L2G_AUTH && window.L2G_AUTH.getProfile ? window.L2G_AUTH.getProfile() : Promise.resolve(null);
+    return getP.then(function (prof) {
+      var staff = prof && (prof.role === 'admin' || prof.role === 'bd');
+      if (!known) return 'We haven\'t mapped the ' + esc(state) + ' workflow yet. Step-by-step roadmaps are ready for Bihar, Jharkhand, West Bengal and Karnataka.';
+      if (staff) return 'The ' + esc(state) + ' roadmap hasn\'t been loaded yet. On the <a href="admin.html">admin page</a>, open Connectivity and upload the latest dashboard file.';
+      return 'This workflow is being set up for your account. Your land2grid contact can walk you through it in the meantime, or write to <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.';
     });
   }
 
-  window.L2G_WORKFLOW = { open: open, listSteps: listSteps, slug: slug };
+  // Show a workflow inside `container` (replaces its contents).
+  // opts: { state, step, projectName }
+  function render(container, opts) {
+    container.innerHTML = '<p class="wf-msg">Loading&hellip;</p>';
+    var getP = window.L2G_AUTH && window.L2G_AUTH.getProfile ? window.L2G_AUTH.getProfile() : Promise.resolve(null);
+    return getP.then(function (prof) {
+      opts = Object.assign({}, opts, { admin: !!(prof && prof.role === 'admin') });
+      return fetchState(opts.state, opts.admin);
+    }).then(function (html) {
+      if (!html) {
+        return missingMessage(opts.state).then(function (m) { container.innerHTML = '<p class="wf-msg">' + m + '</p>'; });
+      }
+      container.innerHTML = '';
+      var f = document.createElement('iframe');
+      f.title = (opts.projectName || opts.state) + ' workflow';
+      // No allow-same-origin: the dashboard can't read the login session.
+      f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads');
+      f.srcdoc = buildDoc(html, opts);
+      container.appendChild(f);
+    });
+  }
+
+  // From the Live Projects page / partner portal: open in a new tab.
+  // opts: { state } for the typical workflow, or { projectId } for one project.
+  function open(opts) {
+    var base = (window.L2G_WORKFLOW_BASE || '') + 'workflow.html';
+    var q = opts.projectId ? '?project=' + encodeURIComponent(opts.projectId) : '?state=' + encodeURIComponent(opts.state);
+    window.open(base + q, '_blank', 'noopener');
+  }
+
+  window.L2G_WORKFLOW = { open: open, render: render, listSteps: listSteps, slug: slug };
 })();
