@@ -155,12 +155,29 @@ Supabase Storage bucket that only `admin` accounts can read.
 BD and partner accounts don't see the tab, and Storage refuses their
 requests even if they call the API directly.
 
+## 9. Partner portal: state workflows and project status
+
+After signing in, partners land on `documents.html`, the partner portal. It shows:
+
+- **Your projects**: every project tagged with the partner's company (Projects tab, Company field), with its status badge, land, grid connectivity and PPA status, last-updated date, and that project's documents.
+- **State workflows**: the land and connectivity roadmap for each state where the partner's company has a project, and only those states. land2grid staff (admin and BD) see every project and every state.
+
+One-time setup:
+
+1. In Supabase **SQL Editor**, run the block at the end of `supabase/schema.sql` that starts with "Partner portal". It creates the private `partner-files` bucket and its access rules, and is safe to run more than once.
+2. On `admin.html`, open **Connectivity** and press **Share with partners**, or upload a new version. Either one saves one copy per state at `partner-files/states/<state>.html`, and each copy contains only that state's data.
+
+To give a partner a state, make sure their login and a project in that state belong to the same company. The state name on the project has to match the dashboard's state name, for example "West Bengal". Whenever you upload a new dashboard version, the per-state copies update too.
+
 ## How access is locked down
 
 - **Anyone** (no login) can see project names, capacity, land/connectivity/
   PPA status, and the map. That's the public dashboard.
-- **Documents** are only visible to someone who is signed in, any role,
-  partner or admin.
+- **Documents** are visible to staff on every project, and to a partner
+  only on projects tagged with their own company.
+- **State workflows** (partner portal) are visible to staff for every
+  state, and to a partner only for states where their company has a
+  project. Storage enforces this, not the page.
 - **Editing** anything (projects, documents, who's an admin) requires the
   `admin` role. Partners are view-only everywhere, including on
   `admin.html` itself, a partner who navigates there sees a message and a

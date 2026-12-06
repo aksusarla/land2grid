@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=114">
+<link rel="stylesheet" href="assets/style.css?v=116">
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
 </head>
@@ -122,9 +122,10 @@
 <section class="admin-tabpanel" data-panel="connectivity">
 <section class="admin-section">
 <h2>Land and connectivity roadmap</h2>
-<p class="admin-hint">Steps, timelines, fees, bank guarantees and a cost estimator for grid connectivity in Bihar, Jharkhand, West Bengal and Karnataka. Admins only: the file sits in a private storage bucket, not in the public site.</p>
+<p class="admin-hint">Steps, timelines, fees, bank guarantees and a cost estimator for grid connectivity in Bihar, Jharkhand, West Bengal and Karnataka. The full file is admins only. Uploading a new version also saves a separate copy of each state for partners: a partner signed in on the <a href="documents.html">partner page</a> sees only the states where their company has a project.</p>
 <div class="admin-conn-bar">
 <button class="btn btn-sm outline" type="button" id="conn-open" hidden>Open full screen</button>
+<button class="btn btn-sm outline" type="button" id="conn-share" hidden>Share with partners</button>
 <label class="btn btn-sm outline admin-conn-upload">Upload new version<input type="file" id="conn-file" accept=".html,text/html" hidden></label>
 <span class="auth-message" id="conn-message" role="status"></span>
 </div>
@@ -208,7 +209,21 @@
     var loaded = false;
     tab.hidden = false;
 
+    var shareBtn = document.getElementById('conn-share');
+    var currentHTML = null;
+    shareBtn.addEventListener('click', function () {
+      if (!currentHTML) return;
+      msg.textContent = 'Sharing each state with partners\u2026';
+      publishStateCopies(client, currentHTML).then(function (names) {
+        msg.textContent = 'Shared: ' + names.join(', ') + '. Each partner only sees states where their company has a project.';
+      }, function (e) {
+        msg.textContent = 'Sharing failed: ' + e.message + '. Has the "Partner portal" block at the end of supabase/schema.sql been run?';
+      });
+    });
+
     function show(html) {
+      currentHTML = html;
+      shareBtn.hidden = false;
       wrap.innerHTML = '';
       var frame = document.createElement('iframe');
       frame.title = 'Land and connectivity roadmap';
@@ -248,10 +263,71 @@
         .then(function (res) {
           fileInput.value = '';
           if (res.error) { msg.textContent = 'Upload failed: ' + res.error.message; return; }
-          msg.textContent = 'Uploaded.';
-          f.text().then(show);
+          msg.textContent = 'Uploaded. Sharing each state with partners\u2026';
+          f.text().then(function (html) {
+            show(html);
+            publishStateCopies(client, html).then(function (names) {
+              msg.textContent = 'Uploaded. Partners can now see: ' + names.join(', ') + ' (each partner only sees states where their company has a project).';
+            }, function (e) {
+              msg.textContent = 'Uploaded for admins, but sharing with partners failed: ' + e.message +
+                '. Run the "Partner portal" block at the end of supabase/schema.sql, then press Share with partners.';
+            });
+          });
         });
     });
+  }
+
+  // ---------------- Per-state copies for partners ----------------
+  // The dashboard keeps all its data in one `const D={...}` object with
+  // D.states = [{id:'bihar', name:'Bihar', ...}, ...]. For partners we
+  // write one copy per state into the private "partner-files" bucket at
+  // states/<id>.html, each with D.states cut down to that single state,
+  // so a partner's browser never receives another state's data. Storage
+  // policies (supabase/schema.sql) decide which partner can read which.
+  var PARTNER_BUCKET = 'partner-files';
+
+  function findDataObject(html) {
+    var start = html.indexOf('const D=');
+    if (start === -1) return null;
+    var i = html.indexOf('{', start);
+    var depth = 0, inStr = false, esc = false;
+    for (var j = i; j < html.length; j++) {
+      var c = html[j];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (c === '\\') esc = true;
+        else if (c === '"') inStr = false;
+        continue;
+      }
+      if (c === '"') inStr = true;
+      else if (c === '{') depth++;
+      else if (c === '}') { depth--; if (depth === 0) return { from: i, to: j + 1 }; }
+    }
+    return null;
+  }
+
+  function splitByState(html) {
+    var span = findDataObject(html);
+    if (!span) throw new Error('could not find the dashboard data (const D=...) in this file');
+    var D = JSON.parse(html.slice(span.from, span.to));
+    if (!D.states || !D.states.length) throw new Error('the dashboard data has no states');
+    return D.states.map(function (st) {
+      var one = Object.assign({}, D, { states: [st] });
+      var out = html.slice(0, span.from) + JSON.stringify(one) + html.slice(span.to);
+      out = out.replace(/<title>[^<]*<\/title>/, '<title>' + escapeHTML(st.name) + ' land and grid roadmap · land2grid</title>');
+      return { id: st.id, name: st.name, html: out };
+    });
+  }
+
+  function publishStateCopies(client, html) {
+    var parts;
+    try { parts = splitByState(html); } catch (e) { return Promise.reject(e); }
+    return Promise.all(parts.map(function (p) {
+      var blob = new Blob([p.html], { type: 'text/html' });
+      return client.storage.from(PARTNER_BUCKET)
+        .upload('states/' + p.id + '.html', blob, { upsert: true, contentType: 'text/html', cacheControl: '0' })
+        .then(function (res) { if (res.error) throw new Error(p.name + ': ' + res.error.message); return p.name; });
+    }));
   }
 
   function escapeHTML(s) {

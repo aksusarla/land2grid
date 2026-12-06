@@ -441,3 +441,67 @@ drop policy if exists "admin-files: admins can delete" on storage.objects;
 create policy "admin-files: admins can delete"
   on storage.objects for delete to authenticated
   using (bucket_id = 'admin-files' and public.is_admin());
+
+-- ---------------------------------------------------------------
+-- Partner portal: state workflows + project status (documents.html)
+-- ---------------------------------------------------------------
+-- Private "partner-files" bucket holding one copy of the land and
+-- connectivity roadmap per state, at states/<state-slug>.html (for
+-- example states/west-bengal.html). admin.html writes these
+-- automatically whenever an admin uploads the full dashboard on the
+-- Connectivity tab, each copy containing only that one state's data.
+--
+-- Who can read which file:
+--   - staff (admin or bd): every state.
+--   - a partner: only the states where their company has a project
+--     (projects.company_id = their profiles.company_id). Adding a
+--     project for that company in a new state opens that state's
+--     workflow to them; nothing else to configure.
+-- Only admins can write. Safe to re-run.
+
+create or replace function public.state_slug(s text)
+returns text
+language sql
+immutable
+as $$
+  select lower(regexp_replace(trim(coalesce(s, '')), '\s+', '-', 'g'));
+$$;
+
+insert into storage.buckets (id, name, public)
+values ('partner-files', 'partner-files', false)
+on conflict (id) do update set public = false;
+
+drop policy if exists "partner-files: staff can read" on storage.objects;
+create policy "partner-files: staff can read"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'partner-files' and public.is_staff());
+
+drop policy if exists "partner-files: partner can read own states" on storage.objects;
+create policy "partner-files: partner can read own states"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'partner-files'
+    and (storage.foldername(name))[1] = 'states'
+    and exists (
+      select 1 from public.projects p
+      where p.company_id is not null
+        and p.company_id = public.my_company_id()
+        and public.state_slug(p.state) || '.html' = storage.filename(name)
+    )
+  );
+
+drop policy if exists "partner-files: admins can upload" on storage.objects;
+create policy "partner-files: admins can upload"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'partner-files' and public.is_admin());
+
+drop policy if exists "partner-files: admins can replace" on storage.objects;
+create policy "partner-files: admins can replace"
+  on storage.objects for update to authenticated
+  using (bucket_id = 'partner-files' and public.is_admin())
+  with check (bucket_id = 'partner-files' and public.is_admin());
+
+drop policy if exists "partner-files: admins can delete" on storage.objects;
+create policy "partner-files: admins can delete"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'partner-files' and public.is_admin());
