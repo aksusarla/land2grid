@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="../assets/style.css?v=113">
 <link rel="stylesheet" href="../assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="../assets/recolour.css?v=1.1">
-<link rel="stylesheet" href="../assets/offerings.css?v=2">
+<link rel="stylesheet" href="../assets/offerings.css?v=3">
 </head>
 <body>
 
@@ -56,6 +56,7 @@
 <div class="service-hero offer-hero">
 <img src="https://images.pexels.com/photos/35105440/pexels-photo-35105440.jpeg?auto=compress&amp;w=1600&amp;h=900&amp;fit=crop&amp;dpr=1" alt="Large solar installation in a rural landscape with mountains behind" fetchpriority="high" width="1600" height="900">
 <div class="service-hero-overlay"></div>
+<canvas class="hero-dots" aria-hidden="true"></canvas>
 <div class="wrap">
 <p class="crumbs"><a href="what-we-do.html">Integrated RE Platform</a> <span aria-hidden="true">/</span> For IPPs &amp; EPCs</p>
 <div class="page-head">
@@ -117,16 +118,53 @@
 </div>
 </section>
 
-<section>
+<section class="journey">
 <div class="wrap">
 <span class="eyebrow">How it works</span>
-<h2>Four steps, one team.</h2>
-<ol class="offer-steps">
-<li><strong>Scope</strong><p>You share your SPV, capacity, state and timeline.</p></li>
-<li><strong>Plan</strong><p>We map candidate land and substations and agree milestones.</p></li>
-<li><strong>Execute</strong><p>Land, connectivity and customer work run together, reported to you.</p></li>
-<li><strong>Handover</strong><p>Your SPV holds the land, the connection and a buyer.</p></li>
+<h2>From first call to done, step by step.</h2>
+<div class="journey-grid">
+<ol class="journey-rail" aria-label="Steps">
+<li class="j-track" aria-hidden="true"><span class="j-fill"></span></li>
+<li class="j-step" data-step="0"><a href="#step-1"><span class="j-dot"></span><span class="j-label">Kick-off</span></a></li>
+<li class="j-step" data-step="1"><a href="#step-2"><span class="j-dot"></span><span class="j-label">Land and substation mapping</span></a></li>
+<li class="j-step" data-step="2"><a href="#step-3"><span class="j-dot"></span><span class="j-label">Land secured</span></a></li>
+<li class="j-step" data-step="3"><a href="#step-4"><span class="j-dot"></span><span class="j-label">Connectivity filed</span></a></li>
+<li class="j-step" data-step="4"><a href="#step-5"><span class="j-dot"></span><span class="j-label">Buyer engaged</span></a></li>
+<li class="j-step" data-step="5"><a href="#step-6"><span class="j-dot"></span><span class="j-label">Ready to build</span></a></li>
 </ol>
+<div class="journey-cards">
+<article class="j-card" id="step-1" data-step="0" style="--i:0">
+<img src="https://images.pexels.com/photos/35105440/pexels-photo-35105440.jpeg?auto=compress&amp;w=1200&amp;h=800&amp;fit=crop&amp;dpr=1" alt="" loading="lazy" width="1200" height="800">
+<div class="j-body"><h3>Kick-off</h3><p>Your SPV, capacity, state and timeline agreed.</p></div>
+<div class="j-bar"><span class="j-clock"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="j-num">Step 01</span><a class="j-btn" href="../contact.html">Talk to us</a></div>
+</article>
+<article class="j-card" id="step-2" data-step="1" style="--i:1">
+<img src="https://images.pexels.com/photos/2183113/pexels-photo-2183113.jpeg?auto=compress&amp;w=1200&amp;h=800&amp;fit=crop&amp;dpr=1" alt="" loading="lazy" width="1200" height="800">
+<div class="j-body"><h3>Land and substation mapping</h3><p>Candidate parcels checked against confirmed grid headroom.</p></div>
+<div class="j-bar"><span class="j-clock"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="j-num">Step 02</span><a class="j-btn" href="../contact.html">Talk to us</a></div>
+</article>
+<article class="j-card" id="step-3" data-step="2" style="--i:2">
+<img src="https://images.pexels.com/photos/8065430/pexels-photo-8065430.jpeg?auto=compress&amp;w=1200&amp;h=800&amp;fit=crop&amp;dpr=1" alt="" loading="lazy" width="1200" height="800">
+<div class="j-body"><h3>Land secured</h3><p>Title cleared and land registered or leased to your SPV.</p></div>
+<div class="j-bar"><span class="j-clock"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="j-num">Step 03</span><a class="j-btn" href="../contact.html">Talk to us</a></div>
+</article>
+<article class="j-card" id="step-4" data-step="3" style="--i:3">
+<img src="https://images.pexels.com/photos/16719781/pexels-photo-16719781.jpeg?auto=compress&amp;w=1200&amp;h=800&amp;fit=crop&amp;dpr=1" alt="" loading="lazy" width="1200" height="800">
+<div class="j-body"><h3>Connectivity filed</h3><p>Load flow study done and the application in the right queue.</p></div>
+<div class="j-bar"><span class="j-clock"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="j-num">Step 04</span><a class="j-btn" href="../contact.html">Talk to us</a></div>
+</article>
+<article class="j-card" id="step-5" data-step="4" style="--i:4">
+<img src="https://images.pexels.com/photos/36594160/pexels-photo-36594160.jpeg?auto=compress&amp;w=1200&amp;h=800&amp;fit=crop&amp;dpr=1" alt="" loading="lazy" width="1200" height="800">
+<div class="j-body"><h3>Buyer engaged</h3><p>A C&amp;I offtaker qualified and in PPA discussions.</p></div>
+<div class="j-bar"><span class="j-clock"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="j-num">Step 05</span><a class="j-btn" href="../contact.html">Talk to us</a></div>
+</article>
+<article class="j-card" id="step-6" data-step="5" style="--i:5">
+<img src="https://images.pexels.com/photos/11644973/pexels-photo-11644973.jpeg?auto=compress&amp;w=1200&amp;h=800&amp;fit=crop&amp;dpr=1" alt="" loading="lazy" width="1200" height="800">
+<div class="j-body"><h3>Ready to build</h3><p>Your SPV holds the land, the connection and a buyer.</p></div>
+<div class="j-bar"><span class="j-clock"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="j-num">Step 06</span><a class="j-btn" href="../contact.html">Talk to us</a></div>
+</article>
+</div>
+</div>
 </div>
 </section>
 
@@ -196,5 +234,6 @@
 </footer>
 
 <script src="../assets/main.js?v=21"></script>
+<script src="../assets/offerings.js?v=1"></script>
 </body>
 </html>
