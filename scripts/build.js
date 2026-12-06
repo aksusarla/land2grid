@@ -26,6 +26,8 @@ const pages = [
   { file: 'about.html' },
   { file: 'contact.html' },
   { file: 'careers.html' },
+  { file: 'careers/land-acquisition-manager-north.html' },
+  { file: 'careers/land-acquisition-manager-east.html' },
   { file: 'insights.html' },
   { file: 'privacy.html' },
   { file: 'terms.html' },
