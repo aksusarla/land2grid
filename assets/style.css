@@ -524,6 +524,9 @@ footer.site .footer-address{color:var(--on-dark-soft);font-size:.9rem;margin:1.1
 footer.site .footer-brand>a[href^="mailto:"],footer.site .footer-brand>a[href^="tel:"]{color:var(--on-dark-soft);text-decoration:none;font-size:.9rem}
 footer.site .footer-brand>a[href^="mailto:"]:hover,footer.site .footer-brand>a[href^="tel:"]:hover{color:var(--on-dark)}
 footer.site .footer-brand p.footer-phone{margin-top:.35rem;user-select:all;-webkit-user-select:all}
+footer.site a.footer-whatsapp{display:inline-flex;align-items:center;gap:.5rem;margin-top:.6rem;color:var(--on-dark-soft);text-decoration:none;font-size:.9rem;min-height:2.75rem}
+footer.site a.footer-whatsapp:hover{color:var(--on-dark)}
+footer.site a.footer-whatsapp svg{flex:none;color:#25D366}
 .phone-copy{user-select:all;-webkit-user-select:all;font-weight:600;color:var(--ink)}
 .copy-btn{margin-left:.5rem;font:inherit;font-size:.8rem;padding:.15rem .6rem;border:1px solid currentColor;border-radius:999px;background:none;color:var(--ink-soft);cursor:pointer}
 .direct-contact a{color:var(--ink);text-decoration:none;font-weight:600}
