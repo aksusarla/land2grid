@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="assets/style.css?v=113">
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
+<link rel="stylesheet" href="assets/offerings.css?v=1">
 </head>
 <body>
 
@@ -24,7 +25,26 @@
 <nav class="primary" aria-label="Primary">
 <a href="index.html" class="nav-home">Home</a>
 <a href="about.html">About Us</a>
-<a href="services/what-we-do.html">What We Do</a>
+<div class="nav-item has-sub">
+<a href="services/what-we-do.html" class="nav-parent">What We Do</a>
+<button type="button" class="sub-toggle" aria-expanded="false" aria-controls="wwd-menu" aria-label="Show What We Do menu"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="sub-menu" id="wwd-menu">
+<div class="sub-col">
+<span class="sub-head">For IPPs &amp; EPCs</span>
+<a href="services/ready-to-build-spv.html"><strong>Ready SPVs</strong><span>Land and grid in place, ready to build</span></a>
+<a href="services/spv-development.html"><strong>SPV Development</strong><span>Land and connectivity on your own SPV</span></a>
+<a href="services/ci-customer-acquisition.html"><strong>Customer Acquisition</strong><span>C&amp;I buyers for your power</span></a>
+<a href="services/land-acquisition.html"><strong>Land Acquisition</strong><span>Land for infra projects in target states</span></a>
+</div>
+<div class="sub-col">
+<span class="sub-head">For C&amp;I consumers</span>
+<a href="services/power-trading.html"><strong>Power Trading</strong><span>Day-ahead, bilateral and GDAM power</span></a>
+<a href="services/bess-integration.html"><strong>BESS Integration</strong><span>Battery storage on capex or opex</span></a>
+<a href="services/solar-bess-epc.html"><strong>Solar + BESS EPC</strong><span>Turnkey plants up to 10 MWp</span></a>
+</div>
+<a class="sub-all" href="services/what-we-do.html">See the full Integrated RE Platform &rarr;</a>
+</div>
+</div>
 <a href="insights.html">News &amp; Insights</a>
 <a href="login.html">Login</a>
 </nav>
@@ -107,6 +127,6 @@
 </div>
 </footer>
 
-<script src="assets/main.js?v=20"></script>
+<script src="assets/main.js?v=21"></script>
 </body>
 </html>

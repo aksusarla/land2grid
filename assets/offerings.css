@@ -1,0 +1,74 @@
+/* Integrated RE Platform: "What We Do" dropdown in the header and the
+   offering pages under services/. Kept in its own file so it can change
+   without touching style.css. */
+
+/* ---- header dropdown ---- */
+.nav-item{position:relative;display:flex;align-items:center;gap:.3rem}
+.sub-toggle{display:inline-flex;align-items:center;justify-content:center;width:1.5rem;height:1.5rem;padding:0;
+  background:none;border:0;color:var(--on-dark-soft);cursor:pointer;border-radius:var(--r-sm)}
+.sub-toggle svg{transition:transform .15s ease}
+.nav-item:hover .sub-toggle,.sub-toggle:focus-visible{color:var(--on-dark)}
+.sub-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sub-menu{position:absolute;top:100%;left:-1.25rem;margin-top:.9rem;width:38rem;z-index:50;
+  display:grid;grid-template-columns:1fr 1fr;gap:.25rem 1.5rem;padding:1.25rem 1.25rem 1rem;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);
+  opacity:0;visibility:hidden;transform:translateY(-.35rem);transition:opacity .15s ease,transform .15s ease,visibility .15s}
+/* invisible bridge so the pointer can travel from the link to the panel */
+.sub-menu::before{content:"";position:absolute;left:0;right:0;top:-1rem;height:1rem}
+.nav-item:hover .sub-menu,.nav-item:focus-within .sub-menu,.nav-item.is-open .sub-menu{opacity:1;visibility:visible;transform:none}
+.nav-item:hover .sub-toggle svg,.nav-item.is-open .sub-toggle svg{transform:rotate(180deg)}
+.sub-col{display:flex;flex-direction:column;gap:.1rem}
+.sub-head{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-text);
+  padding:0 .6rem .4rem}
+nav.primary .sub-menu a{display:block;white-space:normal;color:var(--ink);padding:.55rem .6rem;border-radius:var(--r-md);
+  transition:background .12s ease}
+nav.primary .sub-menu a::after{display:none}
+nav.primary .sub-menu a:hover,nav.primary .sub-menu a:focus-visible,nav.primary .sub-menu a.active{background:var(--paper);color:var(--ink)}
+.sub-menu a strong{display:block;font-family:var(--font-display);font-weight:700;font-size:.95rem}
+.sub-menu a span{display:block;font-size:.8rem;color:var(--ink-soft);margin-top:.1rem}
+nav.primary .sub-menu a.sub-all{grid-column:1/-1;margin-top:.5rem;padding-top:.8rem;border-top:1px solid var(--line);
+  border-radius:0;font-weight:600;font-size:.88rem;color:var(--color-link)}
+
+@media (max-width:56.25rem){
+  .nav-item{width:100%;flex-wrap:wrap;border-bottom:1px solid var(--line-on-dark)}
+  nav.primary .nav-item > .nav-parent{flex:1;width:auto;border-bottom:0}
+  .sub-toggle{width:2.5rem;height:2.5rem;color:var(--on-dark)}
+  .sub-menu{position:static;width:100%;margin:0 0 .75rem;padding:0;grid-template-columns:1fr;gap:.75rem;
+    background:none;border:0;box-shadow:none;display:none;opacity:1;visibility:visible;transform:none;transition:none}
+  .sub-menu::before{display:none}
+  .nav-item:hover .sub-menu,.nav-item:focus-within .sub-menu{display:none}
+  .nav-item.is-open .sub-menu{display:grid}
+  .nav-item:hover .sub-toggle svg{transform:none}
+  .nav-item.is-open .sub-toggle svg{transform:rotate(180deg)}
+  .sub-head{color:var(--color-on-dark-muted);padding:0 0 .2rem .75rem}
+  nav.primary .sub-menu a{color:var(--on-dark);padding:.55rem .75rem;border-bottom:0;width:100%}
+  nav.primary .sub-menu a:hover,nav.primary .sub-menu a.active{background:rgba(247,241,227,.08);color:var(--on-dark)}
+  .sub-menu a span{display:none}
+  nav.primary .sub-menu a.sub-all{border-top:0;margin-top:0;color:var(--accent)}
+}
+
+/* ---- offering pages ---- */
+.crumbs{font-size:.85rem;color:var(--ink-soft);margin-bottom:var(--space-sm)}
+.crumbs a{color:var(--ink-soft)}
+.offer-for{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:var(--space-sm)}
+.offer-for span{font-size:.8rem;font-weight:600;padding:.3rem .75rem;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.offer-steps{list-style:none;padding:0;margin:var(--space-md) 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:1rem;counter-reset:step}
+.offer-steps li{counter-increment:step;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:1.25rem}
+.offer-steps li::before{content:counter(step,decimal-leading-zero);display:block;font-family:var(--font-display);font-weight:800;color:var(--accent-text);font-size:.85rem;margin-bottom:.4rem}
+.offer-steps strong{display:block;margin-bottom:.25rem}
+.offer-steps p{color:var(--ink-soft);font-size:.92rem;margin:0}
+.offer-group + .offer-group{margin-top:var(--space-xl)}
+.offer-group h3{font-size:1.3rem;margin-bottom:.35rem}
+.offer-group > p{color:var(--ink-soft);max-width:44rem}
+.offer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15.5rem,1fr));gap:1rem;margin-top:var(--space-sm)}
+.offer-card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:1.4rem;text-decoration:none;color:var(--ink);transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.offer-card:hover{transform:translateY(-.2rem);box-shadow:var(--shadow-md);border-color:var(--accent)}
+.offer-card .num{font-family:var(--font-display);font-weight:800;font-size:.8rem;color:var(--accent-text)}
+.offer-card h4{font-size:1.15rem;margin:.35rem 0 .4rem}
+.offer-card p{color:var(--ink-soft);font-size:.92rem;margin:0 0 .9rem;flex:1}
+.offer-card .go{font-weight:600;font-size:.88rem;color:var(--color-link)}
+.related{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:var(--space-sm)}
+.related a{padding:.5rem 1rem;border:1px solid var(--line);border-radius:999px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:.9rem}
+.related a:hover{border-color:var(--accent)}
+.offer-note{font-size:.85rem;color:var(--ink-soft);margin-top:var(--space-sm);max-width:44rem}

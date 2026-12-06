@@ -4,7 +4,14 @@
 
 ## Services
 
-- [What we do](https://land2grid.com/services/what-we-do.html): land, grid connectivity and industrial offtake, run end to end by one team
+- [What we do: Integrated RE Platform](https://land2grid.com/services/what-we-do.html): one platform for developers (land, grid, buyers, ready SPVs) and C&I consumers (power trading, BESS, solar EPC)
+- [Ready SPVs](https://land2grid.com/services/ready-to-build-spv.html): project SPVs with land, grid connectivity and a C&I customer in place
+- [SPV development](https://land2grid.com/services/spv-development.html): land and connectivity secured on your own SPV
+- [Customer acquisition](https://land2grid.com/services/ci-customer-acquisition.html): C&I buyers for IPPs and EPCs
+- [Land acquisition](https://land2grid.com/services/land-acquisition.html): land in target states for infrastructure projects
+- [Power trading](https://land2grid.com/services/power-trading.html): Day-Ahead, bilateral and GDAM power for C&I consumers
+- [BESS integration](https://land2grid.com/services/bess-integration.html): battery storage for C&I consumers on capex or opex, through partners
+- [Solar + BESS EPC](https://land2grid.com/services/solar-bess-epc.html): turnkey plants up to 10 MWp
 - [Land management](https://land2grid.com/services/land-management.html): site identification, landowner negotiation, title and survey diligence
 - [Grid connectivity](https://land2grid.com/services/grid-connectivity.html): CTU/STU connectivity applications, substation and evacuation planning
 - [Industrial customer acquisition](https://land2grid.com/services/customer-acquisition.html): open access and captive demand mapping, PPA structuring support
