@@ -20,20 +20,46 @@
     });
   }
 
+  // Admins: the full dashboard uploaded on admin.html > Connectivity.
+  // Used when a state's own copy hasn't been shared yet, cut down to
+  // that one state here in the browser.
+  var fullPromise = null;
+  function fetchFull(client) {
+    if (!fullPromise) {
+      fullPromise = client.storage.from('admin-files').download('connectivity-dashboard.html').then(function (res) {
+        return res.error || !res.data ? null : res.data.text();
+      }, function () { return null; });
+    }
+    return fullPromise;
+  }
+
+  function oneState(html, id) {
+    var span = dataSpan(html);
+    if (!span) return null;
+    var D;
+    try { D = JSON.parse(html.slice(span.from, span.to)); } catch (e) { return null; }
+    var st = (D.states || []).filter(function (x) { return x.id === id; })[0];
+    if (!st) return null;
+    return html.slice(0, span.from) + JSON.stringify(Object.assign({}, D, { states: [st] })) + html.slice(span.to);
+  }
+
   function fetchState(state) {
     var id = slug(state);
     if (cache[id] !== undefined) return Promise.resolve(cache[id]);
     var client = window.L2G_AUTH && window.L2G_AUTH.getClient();
     if (!client) return Promise.resolve(null);
     return client.storage.from(BUCKET).download('states/' + id + '.html').then(function (res) {
-      if (res.error || !res.data) { cache[id] = null; return null; }
-      return res.data.text().then(function (t) { cache[id] = t; return t; });
-    }, function () { cache[id] = null; return null; });
+      if (res.error || !res.data) return null;
+      return res.data.text();
+    }, function () { return null; }).then(function (t) {
+      if (t) return t;
+      return fetchFull(client).then(function (full) { return full ? oneState(full, id) : null; });
+    }).then(function (t) { cache[id] = t || null; return cache[id]; });
   }
 
   // Pull the dashboard's data object out of a state file, for building
   // step pickers (admin) and progress summaries.
-  function parseData(html) {
+  function dataSpan(html) {
     var start = html.indexOf('const D=');
     if (start === -1) return null;
     var i = html.indexOf('{', start), depth = 0, inStr = false, bs = false;
@@ -42,9 +68,14 @@
       if (inStr) { if (bs) bs = false; else if (c === '\\') bs = true; else if (c === '"') inStr = false; continue; }
       if (c === '"') inStr = true;
       else if (c === '{') depth++;
-      else if (c === '}') { depth--; if (depth === 0) { try { return JSON.parse(html.slice(i, j + 1)); } catch (e) { return null; } } }
+      else if (c === '}') { depth--; if (depth === 0) return { from: i, to: j + 1 }; }
     }
     return null;
+  }
+  function parseData(html) {
+    var span = dataSpan(html);
+    if (!span) return null;
+    try { return JSON.parse(html.slice(span.from, span.to)); } catch (e) { return null; }
   }
 
   // The steps that exist in a state, in roadmap order (row, then lane).
@@ -136,8 +167,20 @@
     fetchState(opts.state).then(function (html) {
       if (o.hidden) return;
       if (!html) {
-        body.innerHTML = '<p class="wf-msg">The ' + esc(opts.state) + ' workflow isn\'t shared with your account yet. ' +
-          'Your land2grid contact can open it for you, or write to <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.</p>';
+        var known = ['bihar', 'jharkhand', 'west-bengal', 'karnataka'].indexOf(slug(opts.state)) !== -1;
+        var getP = window.L2G_AUTH && window.L2G_AUTH.getProfile ? window.L2G_AUTH.getProfile() : Promise.resolve(null);
+        getP.then(function (prof) {
+          var staff = prof && (prof.role === 'admin' || prof.role === 'bd');
+          var m;
+          if (!known) {
+            m = 'We haven\'t mapped the ' + esc(opts.state) + ' workflow yet. Step-by-step roadmaps are ready for Bihar, Jharkhand, West Bengal and Karnataka.';
+          } else if (staff) {
+            m = 'The ' + esc(opts.state) + ' roadmap hasn\'t been loaded into the site yet. On the <a href="admin.html">admin page</a>, open Connectivity and upload the latest dashboard file, then press Share with partners.';
+          } else {
+            m = 'The ' + esc(opts.state) + ' roadmap is being set up for your account. Your land2grid contact can walk you through it in the meantime, or write to <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.';
+          }
+          body.innerHTML = '<p class="wf-msg">' + m + '</p>';
+        });
         return;
       }
       var stateId = slug(opts.state);
