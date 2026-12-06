@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=113">
+<link rel="stylesheet" href="assets/style.css?v=116">
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
 </head>
@@ -136,7 +136,8 @@
 
 <script src="assets/main.js?v=20"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/auth.js"></script>
+<script src="assets/auth.js?v=2"></script>
+<script src="assets/workflow.js?v=2"></script>
 <script>
 // Live Projects dashboard: click a state on the map, see its sites.
 // No backend yet: PROJECTS is keyed by state name and the map's
@@ -228,6 +229,26 @@
       });
     });
     var dots = document.querySelectorAll('.project-dot');
+
+    // Signed-in only: open a state's typical workflow, or one project's
+    // place in it (assets/workflow.js). Buttons are hidden by CSS until
+    // body.is-signed-in, and the files behind them are private in
+    // Supabase Storage, so a signed-out visitor gets nothing either way.
+    var BY_ID = {};
+    Object.keys(PROJECTS).forEach(function (stateName) {
+      PROJECTS[stateName].forEach(function (p) { if (p.id) BY_ID[p.id] = p; });
+    });
+    panel.addEventListener('click', function (e) {
+      var t = e.target.closest('.wf-typical, .wf-project');
+      if (!t || !window.L2G_WORKFLOW) return;
+      e.stopPropagation();
+      if (t.classList.contains('wf-typical')) {
+        window.L2G_WORKFLOW.open({ state: t.getAttribute('data-state') });
+      } else {
+        var p = BY_ID[t.getAttribute('data-id')];
+        if (p) window.L2G_WORKFLOW.open({ state: p.state, step: p.step, projectName: p.name });
+      }
+    }, true);
 
     function currentViewBox() {
       var vb = svg.viewBox.baseVal;
@@ -340,6 +361,7 @@
             chip('customer', 'PPA', p.ppa) +
           '</div>' +
           (p.lastUpdated ? '<p class="project-updated">' + formatUpdated(p.lastUpdated) + '</p>' : '') +
+          (p.id ? '<button type="button" class="btn btn-sm wf-btn signed-only wf-project" data-id="' + p.id + '">Where this project stands &rarr;</button>' : '') +
           docsHTML(p.documents) +
         '</div>'
       );
@@ -364,6 +386,7 @@
       if (!list) {
         panel.innerHTML =
           '<span class="panel-state">' + stateName + '</span>' +
+          '<button type="button" class="wf-typical signed-only" data-state="' + stateName + '">Typical project workflow in ' + stateName + ' &rarr;</button>' +
           '<p class="panel-empty">No active sites here yet. <a href="contact.html">Tell us what you\'re looking for</a> and we\'ll check the live list.</p>';
         return;
       }
@@ -374,6 +397,7 @@
 
       panel.innerHTML =
         '<span class="panel-state">' + stateName + '</span>' +
+        '<button type="button" class="wf-typical signed-only" data-state="' + stateName + '">Typical project workflow in ' + stateName + ' &rarr;</button>' +
         '<p class="panel-sub">' + list.length + ' active site' + (list.length === 1 ? '' : 's') + '</p>' +
         '<div class="panel-cards">' + cardsHTML + '</div>';
 
@@ -609,6 +633,12 @@
         if (res.error) throw res.error;
         var rows = res.data || [];
         var docsByProject = {};
+        var progress = {};
+        var progressPromise = signedIn
+          ? c.from('project_progress').select('project_id,step').then(function (pres) {
+              (pres.data || []).forEach(function (r) { progress[r.project_id] = r.step; });
+            }, function () {})
+          : Promise.resolve();
         var docsPromise = signedIn
           ? c.from('documents').select('project_id,name,url').then(function (dres) {
               (dres.data || []).forEach(function (d) {
@@ -618,10 +648,13 @@
               });
             })
           : Promise.resolve();
-        return docsPromise.then(function () {
+        return Promise.all([docsPromise, progressPromise]).then(function () {
           var grouped = {};
           rows.forEach(function (r) {
             (grouped[r.state] = grouped[r.state] || []).push({
+              id: r.id,
+              state: r.state,
+              step: progress[r.id] || null,
               name: r.name,
               capacity: r.capacity,
               badge: r.badge,

@@ -441,3 +441,120 @@ drop policy if exists "admin-files: admins can delete" on storage.objects;
 create policy "admin-files: admins can delete"
   on storage.objects for delete to authenticated
   using (bucket_id = 'admin-files' and public.is_admin());
+
+-- ---------------------------------------------------------------
+-- Partner portal: state workflows + project status (documents.html)
+-- ---------------------------------------------------------------
+-- Private "partner-files" bucket holding one copy of the land and
+-- connectivity roadmap per state, at states/<state-slug>.html (for
+-- example states/west-bengal.html). admin.html writes these
+-- automatically whenever an admin uploads the full dashboard on the
+-- Connectivity tab, each copy containing only that one state's data.
+--
+-- Who can read which file:
+--   - staff (admin or bd): every state.
+--   - a partner: only the states where their company has a project
+--     (projects.company_id = their profiles.company_id). Adding a
+--     project for that company in a new state opens that state's
+--     workflow to them; nothing else to configure.
+-- Only admins can write. Safe to re-run.
+
+create or replace function public.state_slug(s text)
+returns text
+language sql
+immutable
+as $$
+  select lower(regexp_replace(trim(coalesce(s, '')), '\s+', '-', 'g'));
+$$;
+
+insert into storage.buckets (id, name, public)
+values ('partner-files', 'partner-files', false)
+on conflict (id) do update set public = false;
+
+drop policy if exists "partner-files: staff can read" on storage.objects;
+create policy "partner-files: staff can read"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'partner-files' and public.is_staff());
+
+drop policy if exists "partner-files: partner can read own states" on storage.objects;
+create policy "partner-files: partner can read own states"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'partner-files'
+    and (storage.foldername(name))[1] = 'states'
+    and exists (
+      select 1 from public.projects p
+      where p.company_id is not null
+        and p.company_id = public.my_company_id()
+        and public.state_slug(p.state) || '.html' = storage.filename(name)
+    )
+  );
+
+drop policy if exists "partner-files: admins can upload" on storage.objects;
+create policy "partner-files: admins can upload"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'partner-files' and public.is_admin());
+
+drop policy if exists "partner-files: admins can replace" on storage.objects;
+create policy "partner-files: admins can replace"
+  on storage.objects for update to authenticated
+  using (bucket_id = 'partner-files' and public.is_admin())
+  with check (bucket_id = 'partner-files' and public.is_admin());
+
+drop policy if exists "partner-files: admins can delete" on storage.objects;
+create policy "partner-files: admins can delete"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'partner-files' and public.is_admin());
+
+-- ---------------------------------------------------------------
+-- Project progress: where each project stands in its state workflow
+-- ---------------------------------------------------------------
+-- One row per project with the step ID it is currently on (for
+-- example 'G-03'), using the step IDs of the land and connectivity
+-- roadmap. Kept out of public.projects on purpose: projects are
+-- readable by anyone (the public map), progress is not.
+--   - staff (admin or bd): read and edit every project's progress.
+--   - a partner: read progress only for their own company's projects.
+-- Safe to re-run.
+create table if not exists public.project_progress (
+  project_id uuid primary key references public.projects(id) on delete cascade,
+  step text,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.project_progress enable row level security;
+grant select, insert, update, delete on public.project_progress to authenticated;
+grant select, insert, update, delete on public.project_progress to service_role;
+
+drop policy if exists "project_progress: staff can read" on public.project_progress;
+create policy "project_progress: staff can read"
+  on public.project_progress for select
+  using (public.is_staff());
+
+drop policy if exists "project_progress: partner can read own company's" on public.project_progress;
+create policy "project_progress: partner can read own company's"
+  on public.project_progress for select
+  using (
+    exists (
+      select 1 from public.projects p
+      where p.id = project_progress.project_id
+        and p.company_id is not null
+        and p.company_id = public.my_company_id()
+    )
+  );
+
+drop policy if exists "project_progress: staff can insert" on public.project_progress;
+create policy "project_progress: staff can insert"
+  on public.project_progress for insert
+  with check (public.is_staff());
+
+drop policy if exists "project_progress: staff can update" on public.project_progress;
+create policy "project_progress: staff can update"
+  on public.project_progress for update
+  using (public.is_staff())
+  with check (public.is_staff());
+
+drop policy if exists "project_progress: staff can delete" on public.project_progress;
+create policy "project_progress: staff can delete"
+  on public.project_progress for delete
+  using (public.is_staff());

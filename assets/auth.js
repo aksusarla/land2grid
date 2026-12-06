@@ -37,7 +37,7 @@
     return c.auth.getSession().then(function (res) {
       var session = res.data && res.data.session;
       if (!session) return null;
-      return c.from('profiles').select('id,email,role').eq('id', session.user.id).single()
+      return c.from('profiles').select('id,email,role,company_id').eq('id', session.user.id).single()
         .then(function (r) {
           if (r.error || !r.data) return { id: session.user.id, email: session.user.email, role: 'partner' };
           return r.data;
