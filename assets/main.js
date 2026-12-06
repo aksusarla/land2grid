@@ -71,6 +71,34 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // "What We Do" dropdown: hover/focus opens it on desktop via CSS; the
+  // chevron button toggles it for touch screens and inside the mobile
+  // drawer. Escape or a click elsewhere closes it.
+  var subItems = document.querySelectorAll('.nav-item.has-sub');
+  subItems.forEach(function (item) {
+    var btn = item.querySelector('.sub-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = !item.classList.contains('is-open');
+      item.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  var closeSubs = function () {
+    subItems.forEach(function (item) {
+      item.classList.remove('is-open');
+      var btn = item.querySelector('.sub-toggle');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+  };
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('.nav-item.has-sub')) closeSubs();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSubs();
+  });
+
   // mark current nav link as active: compare by filename so this
   // works the same whether the site sits at a domain root or under
   // a GitHub Pages project subpath (e.g. /land2grid/)
@@ -81,6 +109,13 @@ document.addEventListener('DOMContentLoaded', function () {
     var hrefFile = href.split('/').filter(Boolean).pop() || 'index.html';
     if (hrefFile === hereFile) {
       link.classList.add('active');
+    }
+  });
+  // highlight "What We Do" itself when on any of its offering pages
+  document.querySelectorAll('.nav-item.has-sub').forEach(function (item) {
+    if (item.querySelector('.sub-menu a.active')) {
+      var parent = item.querySelector('.nav-parent');
+      if (parent) parent.classList.add('active');
     }
   });
 

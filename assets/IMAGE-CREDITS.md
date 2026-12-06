@@ -34,3 +34,33 @@ Each image is referenced directly from Pexels' own CDN rather than
 vendored into this repo, the same approach used for the homepage hero
 videos (see `VIDEO-CREDITS.md`). A visitor's browser fetches it straight
 from Pexels when the page loads.
+
+# Integrated RE Platform offering pages
+
+Hero photos on the seven offering pages under `services/`, all from
+Pexels (Pexels License, as above), loaded from Pexels' CDN:
+
+- Ready SPVs (`ready-to-build-spv.html`): "Aerial View of Renewable Energy Solar Farm at Sunrise", https://www.pexels.com/photo/35105456
+- SPV Development (`spv-development.html`): "Expansive Solar Farm in Rural Landscape", https://www.pexels.com/photo/35105440
+- Customer Acquisition (`ci-customer-acquisition.html`): industrial plant photo, https://www.pexels.com/photo/2183113 (same as above)
+- Land Acquisition (`land-acquisition.html`): barren land photo, https://www.pexels.com/photo/8065430 (same as above)
+- Power Trading (`power-trading.html`): "Electricity Pylons against the Sky at Dusk", https://www.pexels.com/photo/16719781
+- BESS Integration (`bess-integration.html`): "Industrial Worker Inspecting Batteries in Warehouse", https://www.pexels.com/photo/36594160
+- Solar + BESS EPC (`solar-bess-epc.html`): "Workers Installing Solar on the Roof", https://www.pexels.com/photo/11644973
+
+None of these show a land2grid site. Swap in real project photos when available.
+The line icons on these pages and in the header menu are drawn inline as SVG for this site.
+
+## Offering page banner videos
+
+The banners on the offering pages and the What We Do page are looping Pexels
+videos (Pexels License), with the photo above kept as the poster image:
+
+- Ready SPVs: https://www.pexels.com/video/12858696
+- SPV Development: https://www.pexels.com/video/18438145
+- Customer Acquisition: https://www.pexels.com/video/2406491
+- Land Acquisition: https://www.pexels.com/video/3827839
+- Power Trading: https://www.pexels.com/video/4849151
+- BESS Integration: https://www.pexels.com/video/36167827
+- Solar + BESS EPC: https://www.pexels.com/video/8853483
+- What We Do: https://www.pexels.com/video/17577684
