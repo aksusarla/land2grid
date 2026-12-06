@@ -63,7 +63,7 @@ videos (Pexels License), with the photo above kept as the poster image:
 - Power Trading: https://www.pexels.com/video/4849151
 - BESS Integration: https://www.pexels.com/video/36167827
 - Solar + BESS EPC: https://www.pexels.com/video/8853483
-- What We Do: https://www.pexels.com/video/17577684
+- What We Do: video removed Dec 2026 (it showed a desert solar tower). The hero is now the still farmland photo, Mandave, Maharashtra, Pankaj Kadam, Unsplash: https://unsplash.com/photos/IYLBjfGbvMk
 
 ## Home page and What We Do cards (December 2026 redesign)
 

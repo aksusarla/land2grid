@@ -17,13 +17,27 @@ document.addEventListener('DOMContentLoaded', function () {
   var heroWrap = document.getElementById('hero-video');
   if (heroWrap) {
     var vids = heroWrap.querySelectorAll('.hero-video-el');
+    // Phones and data-saver connections get the two lightest clips, and if
+    // the browser refuses to autoplay (iOS Low Power Mode) the videos are
+    // removed so the still poster in CSS shows instead of a play button.
+    var conn = navigator.connection || {};
+    var small = window.matchMedia && window.matchMedia('(max-width: 48rem)').matches;
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (conn.saveData || reduceMotion) { HERO_CLIPS = []; }
+    else if (small) { HERO_CLIPS = HERO_CLIPS.filter(function (u) { return /coverr/.test(u); }); }
+    var giveUp = function () {
+      heroWrap.classList.add('is-still');
+      [].forEach.call(vids, function (v) { v.removeAttribute('src'); v.load(); v.remove(); });
+    };
+    if (!HERO_CLIPS.length) { giveUp(); }
     if (vids.length === 2 && HERO_CLIPS.length) {
       var active = 0;
       var idx = 0;
       vids[0].src = HERO_CLIPS[0];
-      vids[0].play().catch(function () {});
+      vids[0].play().catch(giveUp);
 
       setInterval(function () {
+        if (heroWrap.classList.contains('is-still')) return;
         var nextIdx = (idx + 1) % HERO_CLIPS.length;
         var incoming = vids[1 - active];
         var outgoing = vids[active];
@@ -150,7 +164,7 @@ document.addEventListener('DOMContentLoaded', function () {
   cookieBanner.setAttribute('role', 'region');
   cookieBanner.setAttribute('aria-label', 'Cookie consent');
   cookieBanner.innerHTML =
-    '<p>We use cookies for basic site functionality and, if you agree, to understand how the site is used.</p>' +
+    '<p>We only use browser storage that the site needs to work, such as remembering this choice. No analytics or advertising cookies.</p>' +
     '<div class="cookie-actions">' +
     '<button type="button" class="cookie-reject">Reject</button>' +
     '<button type="button" class="cookie-accept">Accept</button>' +
