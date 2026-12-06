@@ -966,6 +966,8 @@ body.is-signed-in .project-docs-lock{display:none}
 .portal-status div{display:flex;justify-content:space-between;gap:1rem}
 .portal-status dt{color:var(--ink-soft);font-size:.88rem}
 .portal-status dd{margin:0;font-weight:600;font-size:.9rem;text-align:right}
+.portal-stands{margin:0 0 1rem;background:var(--signal);color:var(--signal-ink)}
+.portal-stands:hover{background:var(--accent)}
 .portal-docs h4{font-size:.88rem;margin-bottom:.4rem}
 .portal-docs ul{margin:0;padding-left:1.1rem;font-size:.9rem}
 .portal-docs p{color:var(--ink-soft);font-size:.88rem}
@@ -977,3 +979,29 @@ body.is-signed-in .project-docs-lock{display:none}
 .portal-tab{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.5rem 1rem;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
 .portal-tab.is-active{background:var(--dark);color:var(--on-dark);border-color:var(--dark)}
 .portal-frame{margin-bottom:var(--space-xl)}
+
+/* signed-in only workflow buttons (dashboard.html, documents.html) */
+.signed-only{display:none !important}
+body.is-signed-in .signed-only{display:inline-flex !important}
+.wf-typical{align-items:center;gap:.35rem;margin:.35rem 0 .15rem;padding:0;border:0;background:none;cursor:pointer;
+  font:inherit;font-size:.9rem;font-weight:700;color:var(--accent-text);text-decoration:underline;text-underline-offset:3px}
+.wf-typical:hover{color:var(--ink)}
+.wf-btn{margin:.9rem 0 .2rem}
+.project-card .wf-btn{background:var(--signal);color:var(--signal-ink)}
+.project-card .wf-btn:hover{background:var(--accent)}
+
+/* workflow overlay (assets/workflow.js) */
+html.wf-open{overflow:hidden}
+.wf-overlay{position:fixed;inset:0;z-index:1000;background:rgba(16,42,54,.6);display:flex;align-items:stretch;justify-content:center;padding:clamp(0rem,2vw,1.5rem)}
+.wf-overlay[hidden]{display:none}
+.wf-sheet{background:var(--paper);width:100%;max-width:96rem;border-radius:var(--r-lg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.wf-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1rem 1.5rem;background:var(--dark);color:var(--on-dark)}
+.wf-eyebrow{display:block;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.wf-title{color:var(--on-dark);font-size:1.35rem;margin:.15rem 0 0}
+.wf-close{border:0;background:rgba(245,246,242,.12);color:var(--on-dark);width:2.5rem;height:2.5rem;border-radius:50%;font-size:1.5rem;line-height:1;cursor:pointer;flex:none}
+.wf-close:hover{background:rgba(245,246,242,.24)}
+.wf-body{flex:1;display:flex;flex-direction:column;min-height:0}
+.wf-body iframe{flex:1;width:100%;border:0;background:#fff;min-height:0}
+.wf-msg{padding:2rem 1.5rem;color:var(--ink-soft)}
+.wf-msg a,.wf-note a{color:var(--accent-text);font-weight:600}
+.wf-note{margin:0;padding:.65rem 1.5rem;background:rgba(242,153,74,.14);color:var(--ink);font-size:.9rem}

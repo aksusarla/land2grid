@@ -137,7 +137,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/auth.js"></script>
+<script src="assets/auth.js?v=2"></script>
+<script src="assets/workflow.js?v=1"></script>
 <script>
 (function () {
   var gate = document.getElementById('admin-gate');
@@ -348,6 +349,7 @@
 
     var projects = [];
     var documentsByProject = {};
+    var progressByProject = {};
     var profiles = [];
     var enquiries = [];
     var companies = [];
@@ -400,8 +402,11 @@
         client.from('documents').select('*'),
         client.from('profiles').select('*').order('created_at'),
         client.from('enquiries').select('*').order('created_at', { ascending: false }),
-        client.from('companies').select('*').order('name')
+        client.from('companies').select('*').order('name'),
+        client.from('project_progress').select('project_id,step').then(function (r) { return r; }, function () { return { data: [] }; })
       ]).then(function (results) {
+        progressByProject = {};
+        ((results[5] && results[5].data) || []).forEach(function (r) { progressByProject[r.project_id] = r.step; });
         var pRes = results[0], dRes = results[1], profRes = results[2], enqRes = results[3], compRes = results[4];
         projects = pRes.data || [];
         documentsByProject = {};
@@ -536,6 +541,10 @@
               field('Longitude', 'longitude', p.longitude, 'number') +
               field('Last updated', 'last_updated', p.last_updated, 'date') +
               '<label>Company<select data-field="company_id">' + companyOptions(p.company_id) + '</select></label>' +
+              '<label>Current workflow step<select data-progress="step" data-state="' + escapeHTML(p.state) + '">' +
+                '<option value="">Not set</option>' +
+                (progressByProject[p.id] ? '<option value="' + escapeHTML(progressByProject[p.id]) + '" selected>' + escapeHTML(progressByProject[p.id]) + '</option>' : '') +
+              '</select></label>' +
               '<label class="admin-checkbox"><input type="checkbox" data-field="badge_done"' +
                 (p.badge_done ? ' checked' : '') + '> Stage is complete (shows green)</label>' +
             '</div>' +
@@ -562,6 +571,34 @@
       }).join('');
 
       projectsList.querySelectorAll('.admin-card').forEach(wireProjectCard);
+      fillStepPickers();
+    }
+
+    // Step pickers list the steps of each project's state, read from that
+    // state's copy of the roadmap in the partner-files bucket (written by
+    // Share with partners on the Connectivity tab).
+    function fillStepPickers() {
+      if (!window.L2G_WORKFLOW) return;
+      var byState = {};
+      projectsList.querySelectorAll('select[data-progress="step"]').forEach(function (sel) {
+        var st = sel.getAttribute('data-state');
+        (byState[st] = byState[st] || []).push(sel);
+      });
+      Object.keys(byState).forEach(function (st) {
+        window.L2G_WORKFLOW.listSteps(st).then(function (steps) {
+          byState[st].forEach(function (sel) {
+            var cur = sel.value;
+            if (!steps || !steps.length) {
+              sel.title = 'No ' + st + ' workflow found. Upload the dashboard on the Connectivity tab (or press Share with partners) first.';
+              return;
+            }
+            sel.innerHTML = '<option value="">Not set</option>' + steps.map(function (x) {
+              return '<option value="' + escapeHTML(x.id) + '"' + (x.id === cur ? ' selected' : '') + '>' +
+                x.num + '. ' + escapeHTML(x.title) + ' (' + escapeHTML(x.id) + ')</option>';
+            }).join('');
+          });
+        });
+      });
     }
 
     function field(label, name, value, type) {
@@ -613,10 +650,19 @@
           return { name: name, url: url };
         }).filter(function (d) { return d.name && d.url; });
 
+        var stepSel = card.querySelector('[data-progress="step"]');
+        var step = stepSel ? stepSel.value || null : undefined;
+
         showRowMessage(card, 'Saving…');
         client.from('projects').update(updates).eq('id', id)
           .then(function (res) {
             if (res.error) throw res.error;
+            if (step === undefined || step === (progressByProject[id] || null)) return;
+            return client.from('project_progress')
+              .upsert({ project_id: id, step: step, updated_at: new Date().toISOString() })
+              .then(function (pr) { if (pr.error) throw pr.error; });
+          })
+          .then(function () {
             // Simplest correct approach for a short per-project list:
             // replace this project's documents wholesale rather than
             // diffing row by row.

@@ -78,7 +78,8 @@
 
 <script src="assets/main.js?v=20"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/auth.js"></script>
+<script src="assets/auth.js?v=2"></script>
+<script src="assets/workflow.js?v=1"></script>
 <script>
 (function () {
   var root = document.getElementById('portal');
@@ -116,12 +117,16 @@
       return Promise.all([
         client.from('projects').select('*').order('state').order('name'),
         client.from('documents').select('*'),
+        client.from('project_progress').select('project_id,step').then(function (r) { return r; }, function () { return { data: [] }; }),
         companyId ? client.from('companies').select('name').eq('id', companyId).maybeSingle() : Promise.resolve({ data: null })
       ]).then(function (r) {
         var all = (r[0] && r[0].data) || [];
         var docs = (r[1] && r[1].data) || [];
-        var company = r[2] && r[2].data && r[2].data.name;
+        var progress = {};
+        ((r[2] && r[2].data) || []).forEach(function (x) { progress[x.project_id] = x.step; });
+        var company = r[3] && r[3].data && r[3].data.name;
         var mine = staff ? all : all.filter(function (p) { return companyId && p.company_id === companyId; });
+        mine.forEach(function (p) { p._step = progress[p.id] || null; });
         render(session, profile, staff, company, mine, docs);
       });
     });
@@ -160,6 +165,7 @@
         '<div><dt>Grid connectivity</dt><dd>' + esc(p.connectivity) + '</dd></div>' +
         '<div><dt>Power purchase (PPA)</dt><dd>' + esc(p.ppa) + '</dd></div>' +
         '</dl>' +
+        '<button type="button" class="btn btn-sm portal-stands" data-id="' + esc(p.id) + '">Where this project stands &rarr;</button>' +
         '<div class="portal-docs"><h4>Documents</h4>' +
         (pd.length ? '<ul>' + pd.map(function (d) {
           return '<li><a href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + esc(d.name) + '</a></li>';
@@ -213,6 +219,14 @@
     }
     document.querySelectorAll('.portal-tab').forEach(function (t) {
       t.addEventListener('click', function () { openState(t.getAttribute('data-state')); });
+    });
+    var byId = {};
+    projects.forEach(function (p) { byId[p.id] = p; });
+    document.querySelectorAll('.portal-stands').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var p = byId[b.getAttribute('data-id')];
+        if (p && window.L2G_WORKFLOW) window.L2G_WORKFLOW.open({ state: p.state, step: p._step, projectName: p.name });
+      });
     });
     document.querySelectorAll('.portal-wf-link').forEach(function (a) {
       a.addEventListener('click', function () { openState(a.getAttribute('data-state')); });

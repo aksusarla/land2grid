@@ -505,3 +505,56 @@ drop policy if exists "partner-files: admins can delete" on storage.objects;
 create policy "partner-files: admins can delete"
   on storage.objects for delete to authenticated
   using (bucket_id = 'partner-files' and public.is_admin());
+
+-- ---------------------------------------------------------------
+-- Project progress: where each project stands in its state workflow
+-- ---------------------------------------------------------------
+-- One row per project with the step ID it is currently on (for
+-- example 'G-03'), using the step IDs of the land and connectivity
+-- roadmap. Kept out of public.projects on purpose: projects are
+-- readable by anyone (the public map), progress is not.
+--   - staff (admin or bd): read and edit every project's progress.
+--   - a partner: read progress only for their own company's projects.
+-- Safe to re-run.
+create table if not exists public.project_progress (
+  project_id uuid primary key references public.projects(id) on delete cascade,
+  step text,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.project_progress enable row level security;
+grant select, insert, update, delete on public.project_progress to authenticated;
+grant select, insert, update, delete on public.project_progress to service_role;
+
+drop policy if exists "project_progress: staff can read" on public.project_progress;
+create policy "project_progress: staff can read"
+  on public.project_progress for select
+  using (public.is_staff());
+
+drop policy if exists "project_progress: partner can read own company's" on public.project_progress;
+create policy "project_progress: partner can read own company's"
+  on public.project_progress for select
+  using (
+    exists (
+      select 1 from public.projects p
+      where p.id = project_progress.project_id
+        and p.company_id is not null
+        and p.company_id = public.my_company_id()
+    )
+  );
+
+drop policy if exists "project_progress: staff can insert" on public.project_progress;
+create policy "project_progress: staff can insert"
+  on public.project_progress for insert
+  with check (public.is_staff());
+
+drop policy if exists "project_progress: staff can update" on public.project_progress;
+create policy "project_progress: staff can update"
+  on public.project_progress for update
+  using (public.is_staff())
+  with check (public.is_staff());
+
+drop policy if exists "project_progress: staff can delete" on public.project_progress;
+create policy "project_progress: staff can delete"
+  on public.project_progress for delete
+  using (public.is_staff());
