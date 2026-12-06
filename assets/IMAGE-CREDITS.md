@@ -64,3 +64,11 @@ videos (Pexels License), with the photo above kept as the poster image:
 - BESS Integration: https://www.pexels.com/video/36167827
 - Solar + BESS EPC: https://www.pexels.com/video/8853483
 - What We Do: https://www.pexels.com/video/17577684
+
+## Home page and What We Do cards (December 2026 redesign)
+
+The home page offering tiles, audience photo, closing call-to-action band
+(`assets/brand.css`, `.contact`) and the What We Do offering cards reuse the
+same Pexels photos listed above, cropped through Pexels' CDN parameters. The
+"Latest from the field" card for the CERC article reuses the substation photo
+(https://www.pexels.com/photo/18468536). No new image sources were added.

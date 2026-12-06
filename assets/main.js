@@ -306,3 +306,14 @@ if (location.hash && document.fonts && document.fonts.ready) {
     if (target) target.scrollIntoView({ behavior: 'auto', block: 'start' });
   });
 }
+
+// Header: transparent over a full-bleed hero, solid once the page scrolls.
+(function () {
+  var root = document.documentElement;
+  var ticking = false;
+  function update() { ticking = false; root.classList.toggle('is-scrolled', window.scrollY > 24); }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  update();
+})();
