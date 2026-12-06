@@ -931,6 +931,12 @@ body.is-signed-in .project-docs-lock{display:none}
 .admin-tab.is-active{color:var(--ink);border-bottom-color:var(--grid)}
 .admin-tabpanel{display:none}
 .admin-tabpanel.is-active{display:block}
+.admin-conn-bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0 1rem}
+.admin-conn-upload{cursor:pointer}
+.admin-conn-frame{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.admin-conn-frame iframe{display:block;width:100%;height:calc(100vh - 220px);min-height:640px;border:0}
+.admin-conn-frame .panel-empty{padding:1.5rem}
+.admin-conn-frame:fullscreen iframe{height:100vh}
 .admin-tabpanel .admin-section:first-of-type{margin-top:0;padding-top:0;border-top:0}
 
 .admin-table{width:100%;border-collapse:collapse;margin-top:1rem}
