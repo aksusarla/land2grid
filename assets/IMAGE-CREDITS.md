@@ -50,3 +50,17 @@ Pexels (Pexels License, as above), loaded from Pexels' CDN:
 
 None of these show a land2grid site. Swap in real project photos when available.
 The line icons on these pages and in the header menu are drawn inline as SVG for this site.
+
+## Offering page banner videos
+
+The banners on the offering pages and the What We Do page are looping Pexels
+videos (Pexels License), with the photo above kept as the poster image:
+
+- Ready SPVs: https://www.pexels.com/video/12858696
+- SPV Development: https://www.pexels.com/video/18438145
+- Customer Acquisition: https://www.pexels.com/video/2406491
+- Land Acquisition: https://www.pexels.com/video/3827839
+- Power Trading: https://www.pexels.com/video/4849151
+- BESS Integration: https://www.pexels.com/video/36167827
+- Solar + BESS EPC: https://www.pexels.com/video/8853483
+- What We Do: https://www.pexels.com/video/17577684
