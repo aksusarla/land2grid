@@ -956,6 +956,8 @@ a.job-card{display:block;color:inherit;text-decoration:none}
 a.job-card:hover .job-view{text-decoration:underline}
 .job-actions{display:flex;flex-wrap:wrap;align-items:center;gap:1rem}
 .job-actions--end{margin:var(--space-md) 0 var(--space-lg)}
+.job-apply-note{color:var(--ink-soft);font-size:.92rem}
+.job-apply-note a{color:var(--accent-text);font-weight:600}
 .job-back{display:inline-block;color:var(--ink-soft);text-decoration:none;font-size:.92rem;margin-bottom:var(--space-sm)}
 .job-back:hover{color:var(--ink)}
 .detail-block h4{margin:1.25rem 0 .5rem;font-size:1rem}
