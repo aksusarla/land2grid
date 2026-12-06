@@ -64,3 +64,32 @@ videos (Pexels License), with the photo above kept as the poster image:
 - BESS Integration: https://www.pexels.com/video/36167827
 - Solar + BESS EPC: https://www.pexels.com/video/8853483
 - What We Do: https://www.pexels.com/video/17577684
+
+## Home page and What We Do cards (December 2026 redesign)
+
+The home page offering tiles, audience photo, closing call-to-action band
+(`assets/brand.css`, `.contact`) and the What We Do offering cards reuse the
+same Pexels photos listed above, cropped through Pexels' CDN parameters. The
+"Latest from the field" card for the CERC article reuses the substation photo
+(https://www.pexels.com/photo/18468536). No new image sources were added.
+
+## Photo swaps (review round 2, December 2026)
+
+Three photos were replaced site-wide because they sent the wrong message
+(a coal plant, a desert dune, a cluttered battery workshop):
+
+- Customer Acquisition (was Pexels 2183113): "Several rows of solar panels on a roof",
+  Michael Pointner, Unsplash. https://unsplash.com/photos/t-rzp15L7qg
+- Land Acquisition (was Pexels 8065430): aerial view of farmland and a road in
+  Mandave, Maharashtra, Pankaj Kadam, Unsplash. https://unsplash.com/photos/IYLBjfGbvMk
+- BESS Integration (was Pexels 36594160): the Pexels substation photo above
+  (https://www.pexels.com/photo/18468536). No free, commercially licensed photo of a
+  containerised BESS unit was found on Pexels or Unsplash (the only ones are Unsplash+,
+  which is paid); swap in a licensed or own photo when available.
+- Home "Open access or group captive" insight card: "Solar panels on a roof",
+  Soren H, Unsplash. https://unsplash.com/photos/omfN1pW-n2Y
+- Closing call-to-action band: now the Ready SPVs solar farm photo (Pexels 35105456)
+  instead of the pylons photo.
+
+Unsplash License: free for commercial and non-commercial use, no attribution
+required, cannot be sold unaltered or used to build a competing service.

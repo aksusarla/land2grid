@@ -306,3 +306,61 @@ if (location.hash && document.fonts && document.fonts.ready) {
     if (target) target.scrollIntoView({ behavior: 'auto', block: 'start' });
   });
 }
+
+// Header: transparent over a full-bleed hero, solid once the page scrolls.
+(function () {
+  var root = document.documentElement;
+  var ticking = false;
+  function update() { ticking = false; root.classList.toggle('is-scrolled', window.scrollY > 24); }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  update();
+})();
+
+// Motion layer (brand.css): everything plays once, only when it scrolls
+// into view, and is skipped entirely under prefers-reduced-motion.
+//  - [data-count]  numbers count up from zero
+//  - [data-anim]   sections get .is-in (map states fill, model line draws)
+//  - photo frames  uncover with a soft left-to-right wipe
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || typeof IntersectionObserver === 'undefined') return;
+  var root = document.documentElement;
+  root.classList.add('motion');
+
+  function countUp(el) {
+    var target = parseFloat(el.getAttribute('data-count')) || 0;
+    var start = null, dur = 1400;
+    function step(ts) {
+      if (start === null) start = ts;
+      var t = Math.min(1, (ts - start) / dur);
+      var eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = Math.round(target * eased);
+      if (t < 1) requestAnimationFrame(step);
+    }
+    el.textContent = '0';
+    requestAnimationFrame(step);
+  }
+
+  function ready() {
+    var wipes = document.querySelectorAll('.tile-photo, .news-card .news-photo, .offer-card .card-photo, .split-media');
+    [].forEach.call(wipes, function (el) { el.classList.add('wipe'); });
+    var targets = [].slice.call(document.querySelectorAll('[data-anim], [data-count], .wipe'));
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var el = e.target;
+        io.unobserve(el);
+        if (el.hasAttribute('data-count')) countUp(el);
+        else el.classList.add('is-in');
+      });
+    }, { threshold: 0.25, rootMargin: '0px 0px -6% 0px' });
+    targets.forEach(function (el) { io.observe(el); });
+    // never leave anything hidden if the observer misses it
+    setTimeout(function () {
+      targets.forEach(function (el) { if (!el.hasAttribute('data-count')) el.classList.add('is-in'); });
+    }, 6000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+})();
