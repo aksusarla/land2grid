@@ -60,16 +60,28 @@
     return fullPromise;
   }
 
-  function fetchState(state) {
-    var id = slug(state);
+  // Admins read the full dashboard (it includes the cost estimator);
+  // everyone else reads the shared per-state copy, which doesn't.
+  function fetchState(state, admin) {
+    var id = slug(state) + (admin ? ':admin' : '');
     if (cache[id] !== undefined) return Promise.resolve(cache[id]);
     var client = window.L2G_AUTH && window.L2G_AUTH.getClient();
     if (!client) return Promise.resolve(null);
+    var sid = slug(state);
+    if (admin) {
+      return fetchFull(client).then(function (full) {
+        var t = full ? oneState(full, sid) : null;
+        if (t) { cache[id] = t; return t; }
+        cache[id] = undefined;
+        return fetchState(state, false);
+      });
+    }
+    id = sid;
     return client.storage.from(BUCKET).download('states/' + id + '.html').then(function (res) {
       return res.error || !res.data ? null : res.data.text();
     }, function () { return null; }).then(function (t) {
       if (t) return t;
-      return fetchFull(client).then(function (full) { return full ? oneState(full, id) : null; });
+      return null;
     }).then(function (t) { cache[id] = t || null; return cache[id]; });
   }
 
@@ -97,12 +109,13 @@
   function headInject(cfg) {
     var json = JSON.stringify(cfg).replace(/</g, '\\u003c');
     return '<script>window.L2G_VIEW=' + json + ';(function(){var V=L2G_VIEW,base="#/"+V.id;' +
-      'function ok(h){return h===base||h.indexOf(base+"/")===0}' +
+      'function ok(h){return (h===base||h.indexOf(base+"/")===0)&&(V.admin||h.indexOf(base+"/estimate")!==0)}' +
       'try{if(!ok(location.hash))location.hash=V.step?base+"/chart/"+V.step:base+"/chart"}catch(e){}' +
       'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href^=\\"#\\"]");if(!a)return;' +
       'e.preventDefault();var h=a.getAttribute("href");location.hash=ok(h)?h:base+"/chart"},true);' +
       'window.addEventListener("hashchange",function(){if(!ok(location.hash))location.hash=base+"/chart"},true);})();<\/script>' +
-      '<style>#tabs{display:none!important}' +
+      '<style>#tabs,.l2g-bar{display:none!important}' +
+      (cfg.admin ? '' : '.tool a[href$="/estimate"]{display:none!important}') +
       '.node.l2g-done{opacity:.6;box-shadow:inset 0 0 0 2px #1C3B2E}' +
       '.node.l2g-done .n::after,details.step.l2g-done .num::after{content:" \\2713"}' +
       '.node.l2g-here{outline:4px solid #F2994A;outline-offset:3px;box-shadow:0 0 0 8px rgba(242,153,74,.25)}' +
@@ -142,7 +155,7 @@
     'document.title=V.project+" \\u00b7 where it stands \\u00b7 land2grid";})();<\/script>';
 
   function buildDoc(html, opts) {
-    var cfg = { id: slug(opts.state), step: opts.step || null, project: opts.projectName || null };
+    var cfg = { id: slug(opts.state), step: opts.step || null, project: opts.projectName || null, admin: !!opts.admin };
     var doc = html.replace(/<head>/i, '<head>' + headInject(cfg));
     if (opts.projectName) doc = doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, PROJECT_SCRIPT + '</body>');
     return doc;
@@ -163,7 +176,11 @@
   // opts: { state, step, projectName }
   function render(container, opts) {
     container.innerHTML = '<p class="wf-msg">Loading&hellip;</p>';
-    return fetchState(opts.state).then(function (html) {
+    var getP = window.L2G_AUTH && window.L2G_AUTH.getProfile ? window.L2G_AUTH.getProfile() : Promise.resolve(null);
+    return getP.then(function (prof) {
+      opts = Object.assign({}, opts, { admin: !!(prof && prof.role === 'admin') });
+      return fetchState(opts.state, opts.admin);
+    }).then(function (html) {
       if (!html) {
         return missingMessage(opts.state).then(function (m) { container.innerHTML = '<p class="wf-msg">' + m + '</p>'; });
       }

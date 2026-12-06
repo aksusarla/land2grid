@@ -138,7 +138,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/auth.js?v=2"></script>
-<script src="assets/workflow.js?v=3"></script>
+<script src="assets/workflow.js?v=4"></script>
 <script>
 (function () {
   var gate = document.getElementById('admin-gate');
@@ -313,7 +313,11 @@
     var D = JSON.parse(html.slice(span.from, span.to));
     if (!D.states || !D.states.length) throw new Error('the dashboard data has no states');
     return D.states.map(function (st) {
-      var one = Object.assign({}, D, { states: [st] });
+      // Partner copies leave out the cost estimator (D.lib.est): it's
+      // for admins only, who read the full file instead.
+      var lib = Object.assign({}, D.lib);
+      delete lib.est;
+      var one = Object.assign({}, D, { lib: lib, states: [st] });
       var out = html.slice(0, span.from) + JSON.stringify(one) + html.slice(span.to);
       out = out.replace(/<title>[^<]*<\/title>/, '<title>' + escapeHTML(st.name) + ' land and grid roadmap · land2grid</title>');
       return { id: st.id, name: st.name, html: out };
