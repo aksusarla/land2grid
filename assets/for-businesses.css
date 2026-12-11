@@ -69,3 +69,11 @@
 /* the form sits on the stone band, so inputs go white with a hairline */
 .biz-form-grid form.contact-form input,.biz-form-grid form.contact-form select,.biz-form-grid form.contact-form textarea{background:#fff !important;border-color:var(--b-rule,#dadfd9) !important}
 .biz-form-grid .biz-aside{background:#fff}
+
+/* photo tiles for industry segments */
+.biz-segments li{padding:0;overflow:hidden;gap:.35rem}
+.biz-segments img{display:block;width:100%;aspect-ratio:10/7;height:auto;object-fit:cover;background:var(--b-stone-2,#e9ebe6);transition:transform .5s ease}
+.biz-segments li:hover img{transform:scale(1.04)}
+.biz-segments strong{padding:1rem 1.25rem 0}
+.biz-segments span{padding:0 1.25rem 1.25rem;margin-top:0}
+.biz-why-img{display:block;width:100%;aspect-ratio:12/7;height:auto;object-fit:cover;margin-bottom:var(--space-md);background:var(--b-forest-2,#0e241d)}

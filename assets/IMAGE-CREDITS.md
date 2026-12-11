@@ -93,3 +93,19 @@ Three photos were replaced site-wide because they sent the wrong message
 
 Unsplash License: free for commercial and non-commercial use, no attribution
 required, cannot be sold unaltered or used to build a competing service.
+
+## For Businesses page (`for-businesses.html`, December 2026)
+
+All from Unsplash (Unsplash License, free, no attribution required), loaded
+from Unsplash's CDN. None show a land2grid client or site.
+
+- Hero: "several rows of solar panels on a roof", Michael Pointner, https://unsplash.com/photos/t-rzp15L7qg
+- Factories: "People in blue uniforms working at an assembly line in a large factory", Remy Gieling, https://unsplash.com/photos/people-working-at-factory-assembly-line-KP6XQIEjjPA
+- Cement: "Industrial silos and conveyor belt against a blue sky", Sergej, https://unsplash.com/photos/industrial-silos-and-conveyor-belt-against-blue-sky-nw_76CnfyQQ
+- Steel: "a factory with a lot of steel being made", Morteza Mohammadi, https://unsplash.com/photos/a-factory-with-a-lot-of-steel-being-made-P8jEvckndSE
+- Textiles: "Close-up of threads on a large industrial loom", Bergstrand Consultancy, https://unsplash.com/photos/close-up-of-threads-on-a-large-industrial-loom-SH5YIbACAuk
+- Data centres: "server room aisle with metal equipment racks", İsmail Enes Ayhan, https://unsplash.com/photos/server-room-aisle-with-metal-equipment-racks-lVZjvw-u9V8
+- Hospitals: "Modern hospital building with trees in foreground", LEDC, https://unsplash.com/photos/modern-hospital-building-with-trees-in-foreground-aYvI1HC7wM0
+- Malls: "Modern shopping mall interior with escalators and shops", Andy Wang, https://unsplash.com/photos/interior-of-a-modern-shopping-mall-with-escalators-and-shops-brqQcWhP7UI
+- Offices: "tall skyscrapers reach toward the sky", Surya Teja, https://unsplash.com/photos/tall-skyscrapers-reach-toward-the-sky-XPLHtM9iIA8
+- "Why Land2Grid" band: the Pexels substation photo above (https://www.pexels.com/photo/18468536)
