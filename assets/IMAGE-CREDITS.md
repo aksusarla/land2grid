@@ -109,3 +109,6 @@ from Unsplash's CDN. None show a land2grid client or site.
 - Malls: "Modern shopping mall interior with escalators and shops", Andy Wang, https://unsplash.com/photos/interior-of-a-modern-shopping-mall-with-escalators-and-shops-brqQcWhP7UI
 - Offices: "tall skyscrapers reach toward the sky", Surya Teja, https://unsplash.com/photos/tall-skyscrapers-reach-toward-the-sky-XPLHtM9iIA8
 - "Why Land2Grid" band: the Pexels substation photo above (https://www.pexels.com/photo/18468536)
+- Videos (Pexels License), with the photos above kept as posters:
+  - Hero: "Aerial view of a modern solar-powered factory", Toàn BDS, https://www.pexels.com/video/aerial-view-of-a-modern-solar-powered-factory-30899663/
+  - "Why Land2Grid" band: "Aerial view of modern factory with solar panels", Thilak S, https://www.pexels.com/video/aerial-view-of-modern-factory-with-solar-panels-37939612/
