@@ -1,0 +1,79 @@
+/* for-businesses.html: C&I power buyer page.
+   Builds on style.css, tokens.css, offerings.css and brand.css; only the
+   pieces that page needs and the other pages don't live here. */
+
+/* hero: keep the promise big and the copy short */
+.biz-hero h1{max-width:18ch}
+.biz-hero .offer-cta .btn{font-size:1.02rem}
+
+/* section intro paragraph under an h2 */
+.biz-lede{color:var(--ink-soft);font-size:1.1rem;max-width:44rem;margin-top:var(--space-sm)}
+
+/* problem grid */
+.biz-problems{list-style:none;padding:0;margin:var(--space-lg) 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:0;border-top:1px solid var(--line)}
+.biz-problems li{padding:1.75rem 1.5rem 1.75rem 0;border-bottom:1px solid var(--line)}
+.biz-problems li + li{padding-left:1.5rem;border-left:1px solid var(--line)}
+.biz-problems .biz-num{display:block;font-family:var(--font-display);font-weight:600;font-size:.85rem;letter-spacing:.06em;color:var(--b-gold-ink,#8a5a12);margin-bottom:.75rem}
+.biz-problems h3{font-size:1.2rem;margin:0 0 .5rem}
+.biz-problems p{color:var(--ink-soft);margin:0;font-size:.98rem}
+@media (max-width:62rem){
+  .biz-problems li,.biz-problems li + li{padding:1.5rem 0;border-left:0}
+}
+
+/* model chips inside "what we do" */
+.biz-models{display:flex;flex-wrap:wrap;gap:.5rem;margin:var(--space-md) 0 0;padding:0;list-style:none}
+.biz-models li{padding:.45rem .95rem;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:.92rem}
+
+/* why land2grid: dark band, two columns */
+.biz-why{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(2rem,5vw,5rem);align-items:start}
+.biz-why-points{list-style:none;padding:0;margin:0}
+.biz-why-points li{padding:1.25rem 0;border-top:1px solid var(--b-rule-dark,rgba(244,245,241,.16))}
+.biz-why-points li:last-child{border-bottom:1px solid var(--b-rule-dark,rgba(244,245,241,.16))}
+.biz-why-points strong{display:block;color:var(--b-on-dark,#f4f5f1);font-family:var(--font-display);font-weight:600;font-size:1.1rem;margin-bottom:.3rem}
+.biz-why-points span{color:var(--b-on-dark-2,#b5c2ba)}
+.biz-why .offer-cta{margin-top:var(--space-md);display:flex;flex-wrap:wrap;gap:.75rem}
+.band-dark .biz-why .btn-ghost{color:var(--b-on-dark,#f4f5f1);border:1px solid rgba(244,245,241,.5)}
+.band-dark .biz-why .btn-ghost:hover{background:var(--b-on-dark,#f4f5f1);color:var(--b-ink,#0f2219)}
+.biz-todo{margin-top:var(--space-md);padding:1rem 1.25rem;border:1px dashed var(--b-gold,#fbbf24);color:var(--b-gold,#fbbf24) !important;font-size:.95rem}
+@media (max-width:62rem){.biz-why{grid-template-columns:1fr}}
+
+/* who it's for: segment tiles */
+.biz-segments{list-style:none;padding:0;margin:var(--space-lg) 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr));gap:1rem}
+.biz-segments li{display:flex;flex-direction:column;gap:.85rem;padding:1.5rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);transition:border-color .2s ease,transform .2s ease}
+.biz-segments li:hover{border-color:var(--b-gold,#fbbf24);transform:translateY(-2px)}
+.biz-segments svg{width:2rem;height:2rem;color:var(--b-gold-ink,#8a5a12)}
+.biz-segments strong{font-family:var(--font-display);font-weight:600;font-size:1.05rem}
+.biz-segments span{color:var(--ink-soft);font-size:.92rem;margin-top:-.5rem}
+
+/* enquiry form */
+.biz-form-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(2rem,5vw,5rem);align-items:start;margin-top:var(--space-lg)}
+.biz-form-grid form.contact-form{max-width:none}
+.biz-form-grid .row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.biz-form-grid .form-hint{font-size:.8rem;color:var(--ink-soft);margin:.3rem 0 0}
+.biz-aside{padding:1.75rem;background:var(--b-stone,#f3f4f1);border-left:3px solid var(--b-gold,#fbbf24)}
+.biz-aside h3{font-size:1.15rem;margin:0 0 .75rem}
+.biz-aside h3 + ul{margin-top:0}
+.biz-aside ul{padding-left:1.1rem;margin:.5rem 0 1.5rem;color:var(--ink-soft)}
+.biz-aside li{margin:.35rem 0}
+.biz-aside p{color:var(--ink-soft);margin:.4rem 0}
+@media (max-width:62rem){.biz-form-grid{grid-template-columns:1fr}}
+@media (max-width:40rem){.biz-form-grid .row{grid-template-columns:1fr;gap:0}}
+
+/* closing band tagline */
+.biz-tagline{font-family:var(--font-display);font-size:.95rem;letter-spacing:.02em;color:var(--b-gold-ink,#8a5a12);margin-top:var(--space-sm)}
+
+/* primary button on the dark band keeps the brand gold */
+.band-dark .biz-why .btn{background:var(--b-gold,#fbbf24);color:var(--b-ink,#0f2219);padding:.85rem 1.4rem}
+.band-dark .biz-why .btn:hover{background:var(--l2g-ember,#f2994a)}
+
+/* the form sits on the stone band, so inputs go white with a hairline */
+.biz-form-grid form.contact-form input,.biz-form-grid form.contact-form select,.biz-form-grid form.contact-form textarea{background:#fff !important;border-color:var(--b-rule,#dadfd9) !important}
+.biz-form-grid .biz-aside{background:#fff}
+
+/* photo tiles for industry segments */
+.biz-segments li{padding:0;overflow:hidden;gap:.35rem}
+.biz-segments img{display:block;width:100%;aspect-ratio:10/7;height:auto;object-fit:cover;background:var(--b-stone-2,#e9ebe6);transition:transform .5s ease}
+.biz-segments li:hover img{transform:scale(1.04)}
+.biz-segments strong{padding:1rem 1.25rem 0}
+.biz-segments span{padding:0 1.25rem 1.25rem;margin-top:0}
+.biz-why-img{display:block;width:100%;aspect-ratio:12/7;height:auto;object-fit:cover;margin-bottom:var(--space-md);background:var(--b-forest-2,#0e241d)}
