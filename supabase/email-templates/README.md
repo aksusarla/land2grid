@@ -7,4 +7,4 @@ Paste each into Supabase > Authentication > Emails > Templates. Subject lines:
 - `invite-user.html`: **You're invited to land2grid**
 - `change-email.html`: **Confirm your new land2grid email address**
 
-The logo loads from https://land2grid.com/assets/logo-full.png, so keep that file in place.
+The logo loads from https://land2grid.com/assets/email-logo.png, so keep that file in place.
