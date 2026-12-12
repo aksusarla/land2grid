@@ -39,3 +39,11 @@ To change the nav, logo, footer links, address, etc.:
 3. Commit the regenerated `.html` files along with the partial.
 
 If you add a new page, add it to the `pages` list in `scripts/build.js`, give it an empty `<header class="site">...</header>` / `<footer class="site band-navy">...</footer>` pair (or copy one from an existing page), and run the build script to fill them in.
+
+## Accounts and secure project access
+
+Company users register at `signup.html` (company email only), verify
+their email with a 6-digit code, and wait for approval on `admin.html` >
+Users. Project data lives in Supabase and is protected by row-level
+security: visitors see a preview, approved users see project details.
+Setup, deployment and testing: `docs/AUTH_SETUP.md`.

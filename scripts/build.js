@@ -36,7 +36,7 @@ const pages = [
   { file: 'thank-you.html', footer: 'minimal' },
   { file: 'dashboard.html' },
   { file: 'admin.html' },
-  { file: 'login.html' },
+  { file: 'account.html' },
   { file: 'documents.html' },
   { file: 'services/what-we-do.html' },
   { file: 'services/ready-to-build-spv.html' },

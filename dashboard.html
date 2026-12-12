@@ -24,7 +24,8 @@
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
 <link rel="stylesheet" href="assets/offerings.css?v=5">
-<link rel="stylesheet" href="assets/brand.css?v=7">
+<link rel="stylesheet" href="assets/brand.css?v=8">
+<link rel="stylesheet" href="assets/account.css?v=1">
 </head>
 <body>
 
@@ -60,6 +61,11 @@
 <a href="careers.html">Careers</a>
 </nav>
 <a href="dashboard.html" class="nav-find active"><span class="full">Live Projects</span><span class="short">Projects</span></a>
+<div class="nav-auth" id="nav-auth">
+<a class="nav-login" href="login.html">Log in</a>
+<a class="nav-signup" href="signup.html">Sign up</a>
+</div>
+<script src="assets/session-nav.js?v=1" defer></script>
 </div>
 </header>
 
@@ -163,7 +169,8 @@
 <a href="dashboard.html">Live projects</a>
 <a href="insights.html">News &amp; insights</a>
 <a href="careers.html">Careers</a>
-<a href="login.html">Partner login</a>
+<a href="login.html">Log in</a>
+<a href="signup.html">Create an account</a>
 </div>
 <div class="footer-col">
 <h4>Contact</h4>
@@ -180,20 +187,17 @@
 </footer>
 
 <script src="assets/main.js?v=24"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/auth.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="assets/auth.js?v=3"></script>
 <script src="assets/workflow.js?v=5"></script>
 <script>
 // Live Projects dashboard: click a state on the map, see its sites.
 // No backend yet: PROJECTS is keyed by state name and the map's
 // data-state attributes are matched against those keys directly.
 (function () {
-  // Project data now lives in data/projects.json, not in this file, so
-  // adding or updating a site is a one-file data edit (or a pull from a
-  // shared Google Sheet via scripts/sync_from_sheet.py) rather than a
-  // hand-edit of this script. cache:'no-store' plus a timestamp query
-  // param means a data change shows up on the next load, with no
-  // separate cache-busting version to remember to bump here.
+  // Project data lives in Supabase and is managed from admin.html.
+  // Approved accounts receive the real rows; visitors and pending
+  // accounts receive only per-state totals (see the loader at the end).
   var PROJECTS = {};
 
   var ICON = {
@@ -242,13 +246,14 @@
     if (!window.L2G_AUTH || !window.L2G_AUTH.isConfigured()) return;
     var client = window.L2G_AUTH.getClient();
     if (!client) return;
-    client.auth.getSession().then(function (res) {
-      if (res.data && res.data.session) {
-        document.body.classList.add('is-signed-in');
-      }
+    // body.is-signed-in means "approved account": it reveals the
+    // workflow buttons and documents. Visitors and pending accounts
+    // never receive real project rows from the database in any case.
+    window.L2G_AUTH.getAccess().then(function (a) {
+      document.body.classList.toggle('is-signed-in', !!a.approved);
     });
     client.auth.onAuthStateChange(function (event, session) {
-      document.body.classList.toggle('is-signed-in', !!session);
+      if (!session) document.body.classList.remove('is-signed-in');
     });
   })();
 
@@ -284,6 +289,12 @@
       PROJECTS[stateName].forEach(function (p) { if (p.id) BY_ID[p.id] = p; });
     });
     panel.addEventListener('click', function (e) {
+      if (PREVIEW && e.target.closest('.pv-open, .wf-typical, .project-docs-lock a')) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.L2G_AUTH.openGate({ mode: PREVIEW === 'pending' ? 'pending' : 'visitor', next: 'dashboard.html' });
+        return;
+      }
       var t = e.target.closest('.wf-typical, .wf-project');
       if (!t || !window.L2G_WORKFLOW) return;
       e.stopPropagation();
@@ -385,7 +396,7 @@
             body +
             '<div class="project-docs-lock">' +
               '<p>Sign in to view shared documents</p>' +
-              '<a class="btn btn-sm" href="login.html">Partner login</a>' +
+              '<a class="btn btn-sm" href="login.html?next=dashboard.html">Log in</a>' +
             '</div>' +
           '</div>' +
         '</div>'
@@ -393,6 +404,25 @@
     }
 
     function projectCardHTML(p, i, isActive, stateLabel) {
+      if (p.preview) {
+        return (
+          '<div class="project-card is-preview' + (isActive ? ' is-active' : '') + '" data-index="' + i + '" tabindex="0" role="button">' +
+            '<div class="project-card-head">' +
+              '<span>' + (stateLabel ? '<span class="project-state-tag">' + stateLabel + '</span>' : '') +
+              '<span class="project-name"><span class="pv-tag">Sample</span>' + p.name + '</span>' +
+              '<span class="project-meta">' + p.capacity + ' MW</span></span>' +
+              '<span class="project-badge">Members only</span>' +
+            '</div>' +
+            '<div class="project-chips" aria-hidden="true">' +
+              chip('land', 'Land', 'Identified, under DD') +
+              chip('grid', 'Connectivity', 'Applied, LFS underway') +
+              chip('customer', 'PPA', 'Under discussion') +
+            '</div>' +
+            '<div class="pv-unlock"><span>Name, site, status and documents are visible to approved members.</span>' +
+            '<button type="button" class="a-link pv-open"><b>Log in to view</b></button></div>' +
+          '</div>'
+        );
+      }
       return (
         '<div class="project-card' + (isActive ? ' is-active' : '') + '" data-index="' + i + '" tabindex="0" role="button">' +
           '<div class="project-card-head">' +
@@ -432,7 +462,7 @@
       if (!list) {
         panel.innerHTML =
           '<span class="panel-state">' + stateName + '</span>' +
-          '<button type="button" class="wf-typical signed-only" data-state="' + stateName + '">Typical project workflow in ' + stateName + ' &rarr;</button>' +
+          '<button type="button" class="wf-typical signed-only' + (PREVIEW ? ' is-preview' : '') + '" data-state="' + stateName + '">' + (PREVIEW ? '&#128274; ' : '') + 'Typical project workflow in ' + stateName + ' &rarr;</button>' +
           '<p class="panel-empty">No active sites here yet. <a href="contact.html">Tell us what you\'re looking for</a> and we\'ll check the live list.</p>';
         return;
       }
@@ -443,7 +473,7 @@
 
       panel.innerHTML =
         '<span class="panel-state">' + stateName + '</span>' +
-        '<button type="button" class="wf-typical signed-only" data-state="' + stateName + '">Typical project workflow in ' + stateName + ' &rarr;</button>' +
+        '<button type="button" class="wf-typical signed-only' + (PREVIEW ? ' is-preview' : '') + '" data-state="' + stateName + '">' + (PREVIEW ? '&#128274; ' : '') + 'Typical project workflow in ' + stateName + ' &rarr;</button>' +
         '<p class="panel-sub">' + list.length + ' active site' + (list.length === 1 ? '' : 's') + '</p>' +
         '<div class="panel-cards">' + cardsHTML + '</div>';
 
@@ -671,13 +701,10 @@
     initFilters();
   }
 
-  // Project data lives in Supabase (the admin page writes straight to
-  // it), with data/projects.json kept only as a fallback for as long as
-  // Supabase isn't configured yet, see docs/ADMIN_SETUP.md. Once it is
-  // configured, the JSON file is no longer read at all. Document links
-  // are fetched separately and only when signed in: the database denies
-  // the query entirely for a signed-out visitor (not just a client-side
-  // blur), so there's nothing to leak by inspecting the page source.
+  // Access is enforced by the database (row-level security), not by
+  // this page: a visitor's request for project rows, documents or
+  // progress is refused outright, so there is nothing to find in the
+  // page source or the network tab.
   // Same equirectangular projection the map's own paths were drawn
   // from (and that scripts/sync_from_sheet.py uses), turns a real
   // lat/lon into the SVG position a project dot is drawn at.
@@ -689,63 +716,115 @@
     ];
   }
 
-  function loadFromSupabase() {
-    var c = window.L2G_AUTH.getClient();
-    return c.auth.getSession().then(function (sessionRes) {
-      var signedIn = !!(sessionRes.data && sessionRes.data.session);
-      return c.from('projects').select('*').then(function (res) {
-        if (res.error) throw res.error;
-        var rows = res.data || [];
-        var docsByProject = {};
-        var progress = {};
-        var progressPromise = signedIn
-          ? c.from('project_progress').select('project_id,step').then(function (pres) {
-              (pres.data || []).forEach(function (r) { progress[r.project_id] = r.step; });
-            }, function () {})
-          : Promise.resolve();
-        var docsPromise = signedIn
-          ? c.from('documents').select('project_id,name,url').then(function (dres) {
-              (dres.data || []).forEach(function (d) {
-                (docsByProject[d.project_id] = docsByProject[d.project_id] || []).push(
-                  { name: d.name, url: d.url }
-                );
-              });
-            })
-          : Promise.resolve();
-        return Promise.all([docsPromise, progressPromise]).then(function () {
-          var grouped = {};
-          rows.forEach(function (r) {
-            (grouped[r.state] = grouped[r.state] || []).push({
-              id: r.id,
-              state: r.state,
-              step: progress[r.id] || null,
-              name: r.name,
-              capacity: r.capacity,
-              badge: r.badge,
-              badgeDone: r.badge_done,
-              land: r.land,
-              connectivity: r.connectivity,
-              ppa: r.ppa,
-              pos: projectLatLon(r.latitude, r.longitude),
-              lastUpdated: r.last_updated,
-              documents: docsByProject[r.id] || []
-            });
-          });
-          return grouped;
+  var PREVIEW = false;
+
+  // Approved accounts get the real rows. Everyone else gets per-state
+  // totals from public_pipeline_summary() (the only project data the
+  // database gives a visitor) rendered as clearly-labelled sample cards.
+  function loadFull(c) {
+    return c.from('projects').select('*').then(function (res) {
+      if (res.error) throw res.error;
+      var rows = res.data || [];
+      var docsByProject = {};
+      var progress = {};
+      var progressPromise = c.from('project_progress').select('project_id,step').then(function (pres) {
+        (pres.data || []).forEach(function (r) { progress[r.project_id] = r.step; });
+      }, function () {});
+      var docsPromise = c.from('documents').select('project_id,name,url').then(function (dres) {
+        (dres.data || []).forEach(function (d) {
+          var safe = /^https?:\/\//i.test(d.url || '') ? d.url : '#';
+          (docsByProject[d.project_id] = docsByProject[d.project_id] || []).push({ name: escHTML(d.name), url: safe });
         });
+      }, function () {});
+      return Promise.all([docsPromise, progressPromise]).then(function () {
+        var grouped = {};
+        rows.forEach(function (r) {
+          (grouped[r.state] = grouped[r.state] || []).push({
+            id: r.id,
+            state: r.state,
+            step: progress[r.id] || null,
+            name: escHTML(r.name),
+            capacity: Number(r.capacity) || 0,
+            badge: escHTML(r.badge),
+            badgeDone: r.badge_done,
+            land: escHTML(r.land),
+            connectivity: escHTML(r.connectivity),
+            ppa: escHTML(r.ppa),
+            pos: projectLatLon(r.latitude, r.longitude),
+            lastUpdated: r.last_updated,
+            documents: docsByProject[r.id] || []
+          });
+        });
+        return grouped;
       });
     });
   }
 
-  function loadFromJSONFile() {
-    return fetch('data/projects.json?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (payload) { return payload.projects || payload; });
+  function loadPreview(c) {
+    return c.rpc('public_pipeline_summary').then(function (res) {
+      if (res.error) throw res.error;
+      var grouped = {};
+      (res.data || []).forEach(function (row) {
+        var n = Math.max(0, row.projects | 0), total = Math.round(Number(row.capacity_mw) || 0);
+        var b = BOUNDS[row.state];
+        if (!n || !b) return;
+        var cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, w = (b[2] - b[0]) * 0.22, h = (b[3] - b[1]) * 0.22;
+        var each = Math.floor(total / n);
+        grouped[row.state] = [];
+        for (var i = 0; i < n; i++) {
+          // Deterministic spread around the state's centre: illustrative
+          // positions, not real sites.
+          var a = (i * 2.399) % (Math.PI * 2), r = n === 1 ? 0 : 0.4 + 0.6 * ((i % 3) / 2);
+          grouped[row.state].push({
+            preview: true,
+            name: 'Project ' + String.fromCharCode(65 + (i % 26)) + (i >= 26 ? Math.floor(i / 26) : ''),
+            capacity: i === n - 1 ? total - each * (n - 1) : each,
+            badge: 'Members only',
+            pos: [cx + Math.cos(a) * w * r, cy + Math.sin(a) * h * r],
+            documents: []
+          });
+        }
+      });
+      return grouped;
+    });
   }
 
-  var usingSupabase = window.L2G_AUTH && window.L2G_AUTH.isConfigured();
-  (usingSupabase ? loadFromSupabase() : loadFromJSONFile())
-    .then(function (payload) { init(payload); })
+  function escHTML(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function showPreviewBar(mode, data) {
+    var layout = document.querySelector('.dash-layout');
+    if (!layout || document.getElementById('preview-bar')) return;
+    var sites = 0, mw = 0;
+    Object.keys(data).forEach(function (k) { data[k].forEach(function (p) { sites++; mw += p.capacity; }); });
+    var bar = document.createElement('div');
+    bar.className = 'preview-bar';
+    bar.id = 'preview-bar';
+    bar.innerHTML = mode === 'pending'
+      ? '<div><strong>Your account is awaiting approval</strong><span>You&rsquo;re seeing a preview. Project names, sites, status and flowcharts unlock once our team approves your account.</span></div>' +
+        '<div class="pb-actions"><a class="btn alt" href="account.html">View account status</a></div>'
+      : '<div><strong>You&rsquo;re viewing a preview of the live pipeline</strong><span>' + sites + ' projects and ' + mw + ' MW across ' + Object.keys(data).length + ' states. Log in for project names, sites, land, grid and PPA status, flowcharts and documents.</span></div>' +
+        '<div class="pb-actions"><a class="btn alt" href="login.html?next=dashboard.html">Log in</a><a class="btn outline" href="signup.html?next=dashboard.html">Create account</a></div>';
+    layout.parentNode.insertBefore(bar, layout);
+    var stage = document.getElementById('filter-stage');
+    if (stage) stage.hidden = true;
+    document.querySelectorAll('.project-dot').forEach(function (d) { d.classList.add('is-preview'); });
+  }
+
+  var client0 = window.L2G_AUTH && window.L2G_AUTH.getClient();
+  (client0 ? window.L2G_AUTH.getAccess() : Promise.reject(new Error('Supabase not configured')))
+    .then(function (access) {
+      if (access.approved) return loadFull(client0);
+      PREVIEW = access.signedIn ? 'pending' : 'visitor';
+      return loadPreview(client0);
+    })
+    .then(function (payload) {
+      init(payload);
+      if (PREVIEW) showPreviewBar(PREVIEW, payload);
+    })
     .catch(function (err) {
       console.error('Failed to load project data', err);
       panel.innerHTML =

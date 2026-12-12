@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="assets/style.css?v=116">
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
+<link rel="stylesheet" href="assets/account.css?v=1">
 </head>
 <body>
 
@@ -42,7 +43,7 @@
 <nav class="admin-tabs" aria-label="Admin sections">
 <button type="button" class="admin-tab is-active" data-tab="enquiries">Enquiries</button>
 <button type="button" class="admin-tab" data-tab="projects">Projects</button>
-<button type="button" class="admin-tab" data-tab="people">People</button>
+<button type="button" class="admin-tab" data-tab="people">Users <span class="seg-n" id="users-tab-n" hidden></span></button>
 <button type="button" class="admin-tab" data-tab="companies">Companies</button>
 <button type="button" class="admin-tab" data-tab="connectivity" id="connectivity-tab" hidden>Connectivity</button>
 </nav>
@@ -56,13 +57,6 @@
 </section>
 
 <section class="admin-tabpanel" data-panel="projects">
-<section class="admin-section" id="import-section" hidden>
-<h2>One-time: import existing data</h2>
-<p class="admin-hint">The project table is empty. If you've been using <code>data/projects.json</code>, import it once to carry that data over, after this, admin.html is the source of truth and the JSON file is no longer read.</p>
-<button class="btn" type="button" id="import-btn">Import data/projects.json</button>
-<p class="auth-message" id="import-message" role="status"></p>
-</section>
-
 
 <section class="admin-section">
 <h2>Add a project</h2>
@@ -93,25 +87,48 @@
 
 <section class="admin-tabpanel" data-panel="people">
 <section class="admin-section">
-<h2>People</h2>
-<p class="admin-hint" id="people-hint">Inviting someone sends them an email to set a password. Partners can only view their own company's documents once signed in.</p>
-<form class="admin-form admin-inline-form" id="invite-form">
-<label>Email<input name="email" type="email" required placeholder="partner@example.com"></label>
-<label>Role<select name="role" id="invite-role"><option value="partner">Partner</option><option value="bd">BD team</option><option value="admin">Admin</option></select></label>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap">
+<div><h2>Users</h2>
+<p class="admin-hint" id="people-hint" style="margin-bottom:0">Everyone who has registered or been invited. New registrations wait here for approval and see no project information until you approve them. Approving gives access to every project and state flowchart; documents and project progress follow the company you assign.</p></div>
+<button class="a-btn sm ghost" type="button" id="invite-toggle">Invite a user</button>
+</div>
+<form class="admin-form admin-inline-form" id="invite-form" hidden style="margin-top:1rem">
+<label>Company email<input name="email" type="email" required placeholder="name@company.com"></label>
+<label>Role<select name="role" id="invite-role"><option value="partner">User</option><option value="bd">BD team</option><option value="admin">Admin</option></select></label>
 <label id="invite-company-wrap">Company<select name="company_id" id="invite-company"><option value="">No company</option></select></label>
-<button class="btn" type="button" id="invite-submit">Invite</button>
+<button class="btn" type="button" id="invite-submit">Send invite</button>
 </form>
 <p class="auth-message" id="invite-message" role="status"></p>
-<div id="people-list"></div>
+<div class="users-toolbar">
+<div class="seg" id="users-seg" role="tablist" aria-label="Filter users by status">
+<button type="button" data-filter="all" class="is-on">All <span class="n" data-n="all">0</span></button>
+<button type="button" data-filter="pending">Pending <span class="n" data-n="pending">0</span></button>
+<button type="button" data-filter="approved">Approved <span class="n" data-n="approved">0</span></button>
+<button type="button" data-filter="rejected">Rejected <span class="n" data-n="rejected">0</span></button>
+<button type="button" data-filter="suspended">Suspended <span class="n" data-n="suspended">0</span></button>
+</div>
+<label class="users-search"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4" stroke-linecap="round"/></svg><input type="search" id="users-q" placeholder="Search name, company, email or phone" aria-label="Search users"></label>
+</div>
+<div class="users-table-wrap" id="people-list"><div class="users-empty"><span class="skeleton" style="width:40%;margin:0 auto"></span></div></div>
 </section>
 </section>
+
+<div class="drawer" id="u-drawer" hidden>
+<div class="drawer-bg" data-close></div>
+<aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="ud-name">
+<div class="drawer-head"><div><h3 id="ud-name">User</h3><p id="ud-email"></p></div><button type="button" class="gate-x" data-close aria-label="Close" style="position:static">&times;</button></div>
+<div class="drawer-body" id="ud-body"></div>
+<div class="drawer-foot" id="ud-foot"></div>
+</aside>
+</div>
 
 <section class="admin-tabpanel" data-panel="companies">
 <section class="admin-section">
 <h2>Companies</h2>
-<p class="admin-hint">The partner companies you work with. Assign a partner's login and a project to the same company (People and Projects tabs) so that company only ever sees its own documents.</p>
+<p class="admin-hint">The companies you work with. Assign a user and a project to the same company (Users and Projects tabs) so that company sees its own documents and project progress. Email domains help verify new registrations: a user whose email matches is flagged as a domain match.</p>
 <form class="admin-form admin-inline-form" id="add-company-form">
 <label>Company name<input name="name" required placeholder="Acme Renewables"></label>
+<label>Email domains <input name="domains" placeholder="acme.in, acmegroup.com"></label>
 <button class="btn" type="button" id="add-company-submit">Add company</button>
 </form>
 <p class="auth-message" id="add-company-message" role="status"></p>
@@ -136,8 +153,9 @@
 </div>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/auth.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="assets/auth.js?v=3"></script>
+<script src="assets/auth-ui.js?v=1"></script>
 <script src="assets/workflow.js?v=5"></script>
 <script>
 (function () {
@@ -155,13 +173,13 @@
 
   client.auth.getSession().then(function (res) {
     var session = res.data && res.data.session;
-    if (!session) { window.location.href = 'login.html'; return; }
+    if (!session) { window.location.href = 'login.html?next=admin.html'; return; }
 
     window.L2G_AUTH.getProfile().then(function (profile) {
-      if (!profile || (profile.role !== 'admin' && profile.role !== 'bd')) {
+      if (!profile || profile.status !== 'approved' || (profile.role !== 'admin' && profile.role !== 'bd')) {
         gate.innerHTML =
-          '<p class="panel-empty">You\'re signed in, but this page is for admins and the BD team only. ' +
-          '<a href="documents.html">Go to Documents</a> instead.</p>';
+          '<p class="panel-empty">You\'re signed in, but this page is for the land2grid admin and BD team only. ' +
+          '<a href="account.html">Go to your account</a> instead.</p>';
         return;
       }
       gate.hidden = true;
@@ -175,7 +193,7 @@
   });
 
   signoutBtn.addEventListener('click', function () {
-    client.auth.signOut().then(function () { window.location.href = 'login.html'; });
+    window.L2G_AUTH.signOut().then(function () { window.location.href = 'login.html?signedout=1'; });
   });
 
   // ---------------- Tabs ----------------
@@ -348,8 +366,6 @@
     var peopleList = document.getElementById('people-list');
     var enquiriesList = document.getElementById('enquiries-list');
     var companiesList = document.getElementById('companies-list');
-    var importSection = document.getElementById('import-section');
-    var importMessage = document.getElementById('import-message');
 
     var projects = [];
     var documentsByProject = {};
@@ -365,6 +381,11 @@
       document.getElementById('invite-role').value = 'partner';
       document.getElementById('invite-role').parentElement.hidden = true;
     }
+    document.getElementById('invite-toggle').addEventListener('click', function () {
+      var f = document.getElementById('invite-form');
+      f.hidden = !f.hidden;
+      if (!f.hidden) f.querySelector('input').focus();
+    });
     document.getElementById('invite-role').addEventListener('change', function (e) {
       document.getElementById('invite-company-wrap').hidden = e.target.value !== 'partner';
     });
@@ -420,7 +441,6 @@
         profiles = profRes.data || [];
         enquiries = enqRes.data || [];
         companies = compRes.data || [];
-        importSection.hidden = projects.length > 0;
         renderProjects();
         renderPeople();
         renderEnquiries();
@@ -445,16 +465,28 @@
         if (p.company_id) countByCompany[p.company_id] = (countByCompany[p.company_id] || 0) + 1;
       });
       companiesList.innerHTML =
-        '<table class="admin-table"><thead><tr><th>Company</th><th>Partner logins</th><th></th></tr></thead><tbody>' +
+        '<table class="admin-table"><thead><tr><th>Company</th><th>Email domains</th><th>Users</th><th></th></tr></thead><tbody>' +
         companies.map(function (c) {
           return '<tr data-id="' + c.id + '">' +
             '<td>' + escapeHTML(c.name) + '</td>' +
+            '<td><input data-domains value="' + escapeHTML((c.email_domains || []).join(', ')) + '" placeholder="acme.in" style="min-width:12rem"></td>' +
             '<td>' + (countByCompany[c.id] || 0) + '</td>' +
-            '<td><button type="button" class="admin-btn-sm btn-remove-company">Delete</button></td>' +
+            '<td><button type="button" class="admin-btn-sm btn-save-company">Save</button> <button type="button" class="admin-btn-sm btn-remove-company">Delete</button></td>' +
           '</tr>';
         }).join('') +
         '</tbody></table>';
 
+      companiesList.querySelectorAll('.btn-save-company').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var row = btn.closest('tr');
+          var domains = parseDomains(row.querySelector('[data-domains]').value);
+          client.from('companies').update({ email_domains: domains }).eq('id', row.getAttribute('data-id')).then(function (res) {
+            if (res.error) { window.L2G_UI.toast(res.error.message, 'err'); return; }
+            window.L2G_UI.toast('Company saved');
+            loadAll();
+          });
+        });
+      });
       companiesList.querySelectorAll('.btn-remove-company').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var row = btn.closest('tr');
@@ -474,7 +506,8 @@
       var name = form.querySelector('[name="name"]').value.trim();
       if (!name) { msg.textContent = 'Enter a company name first.'; return; }
       msg.textContent = 'Adding…';
-      client.from('companies').insert({ name: name }).then(function (res) {
+      var domains = parseDomains(form.querySelector('[name="domains"]').value);
+      client.from('companies').insert({ name: name, email_domains: domains }).then(function (res) {
         if (res.error) { msg.textContent = res.error.message; return; }
         msg.textContent = '';
         form.reset();
@@ -720,131 +753,255 @@
       });
     });
 
-    // ---------------- Import from data/projects.json (one-time) ----------------
+    function parseDomains(v) {
+      return String(v || '').toLowerCase().split(/[\s,;]+/).map(function (d) { return d.replace(/^@/, '').trim(); })
+        .filter(function (d) { return /^[a-z0-9.\-]+\.[a-z]{2,}$/.test(d); });
+    }
 
-    document.getElementById('import-btn').addEventListener('click', function () {
-      importMessage.textContent = 'Reading data/projects.json…';
-      fetch('data/projects.json?t=' + Date.now(), { cache: 'no-store' })
-        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-        .then(function (payload) {
-          var byState = payload.projects || payload;
-          var rows = [];
-          var docsByRow = [];
-          Object.keys(byState).forEach(function (state) {
-            byState[state].forEach(function (p) {
-              rows.push({
-                state: state,
-                name: p.name,
-                capacity: p.capacity,
-                badge: p.badge || 'Early stage',
-                badge_done: !!p.badgeDone,
-                land: p.land || 'Not set',
-                connectivity: p.connectivity || 'Not set',
-                ppa: p.ppa || 'Not set',
-                // data/projects.json stores an already-projected [x, y]
-                // pair, not lat/lon, so there's nothing accurate to put
-                // here, leave at 0,0 and fix up lat/lon by hand after
-                // import (one-time cost, only for rows brought in this way).
-                latitude: 0,
-                longitude: 0,
-                last_updated: p.lastUpdated || new Date().toISOString().slice(0, 10)
-              });
-              docsByRow.push(p.documents || []);
-            });
-          });
-          if (!rows.length) throw new Error('No projects found in the file.');
-          importMessage.textContent = 'Importing ' + rows.length + ' project(s)…';
-          return client.from('projects').insert(rows).select().then(function (res) {
-            if (res.error) throw res.error;
-            var inserted = res.data;
-            var docRows = [];
-            inserted.forEach(function (row, i) {
-              (docsByRow[i] || []).forEach(function (d) {
-                docRows.push({ project_id: row.id, name: d.name, url: d.url });
-              });
-            });
-            return docRows.length ? client.from('documents').insert(docRows) : Promise.resolve();
-          });
-        })
-        .then(function () {
-          importMessage.textContent = 'Imported. Latitude/longitude defaulted to 0,0, ' +
-            'edit each project below to set its real position on the map.';
-          loadAll();
-        })
-        .catch(function (err) { importMessage.textContent = err.message || 'Import failed.'; });
+    // ---------------- Users ----------------
+    var U = window.L2G_UI;
+    var userFilter = 'all';
+    var userQuery = '';
+    var segEl = document.getElementById('users-seg');
+    segEl.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-filter]');
+      if (!b) return;
+      userFilter = b.getAttribute('data-filter');
+      segEl.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-on', x === b); x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+      renderPeople();
     });
+    document.getElementById('users-q').addEventListener('input', function (e) { userQuery = e.target.value.trim().toLowerCase(); renderPeople(); });
 
-    // ---------------- People ----------------
+    function domainOf(email) { return String(email || '').toLowerCase().split('@')[1] || ''; }
+    function domainMatch(p) {
+      var d = domainOf(p.email);
+      if (!d) return null;
+      return companies.filter(function (c) { return (c.email_domains || []).indexOf(d) !== -1; })[0] || null;
+    }
+    function canManage(p) { return isAdminViewer || p.role === 'partner'; }
 
     function renderPeople() {
-      if (!profiles.length) {
-        peopleList.innerHTML = '<p class="panel-empty">No one has signed in yet.</p>';
+      var counts = { all: profiles.length, pending: 0, approved: 0, rejected: 0, suspended: 0 };
+      profiles.forEach(function (p) { counts[p.status] = (counts[p.status] || 0) + 1; });
+      Object.keys(counts).forEach(function (k) {
+        var n = segEl.querySelector('[data-n="' + k + '"]');
+        if (n) { n.textContent = counts[k]; n.classList.toggle('has', k === 'pending' && counts[k] > 0); }
+      });
+      var tabN = document.getElementById('users-tab-n');
+      tabN.textContent = counts.pending;
+      tabN.hidden = !counts.pending;
+
+      var list = profiles.filter(function (p) {
+        if (userFilter !== 'all' && p.status !== userFilter) return false;
+        if (!userQuery) return true;
+        return [p.full_name, p.company_name, p.email, p.phone, companyName(p.company_id)].join(' ').toLowerCase().indexOf(userQuery) !== -1;
+      }).sort(function (a, b) {
+        if (a.status === 'pending' && b.status !== 'pending') return -1;
+        if (b.status === 'pending' && a.status !== 'pending') return 1;
+        return new Date(b.created_at) - new Date(a.created_at);
+      });
+
+      if (!list.length) {
+        peopleList.innerHTML = '<div class="users-empty"><strong>' +
+          (userQuery ? 'No users match that search' : userFilter === 'pending' ? 'You’re all caught up' : 'No users here yet') +
+          '</strong>' + (userFilter === 'pending' && !userQuery ? 'New registrations will appear here for approval.' : 'Try a different filter or search.') + '</div>';
         return;
       }
       peopleList.innerHTML =
-        '<table class="admin-table"><thead><tr><th>Email</th><th>Role</th><th>Company</th><th></th></tr></thead><tbody>' +
-        profiles.map(function (p) {
-          // BD can edit a partner's role/company, but can't touch an
-          // admin or another BD row at all (not even to view-edit it), 
-          // matches what the admin-users function itself will allow.
-          var canEditRole = isAdminViewer || p.role === 'partner';
-          var roleCell = canEditRole
-            ? '<select data-role>' +
-                ['partner', 'bd', 'admin'].map(function (r) {
-                  if (r !== 'partner' && !isAdminViewer) return '';
-                  return '<option value="' + r + '"' + (p.role === r ? ' selected' : '') + '>' + r + '</option>';
-                }).join('') +
-              '</select>'
-            : escapeHTML(p.role);
-          var companyCell = p.role === 'partner'
-            ? '<select data-company>' + companyOptions(p.company_id) + '</select>'
-            : '-';
-          var canRemove = isAdminViewer || p.role === 'partner';
-          return '<tr data-id="' + p.id + '">' +
-            '<td>' + escapeHTML(p.email) + '</td>' +
-            '<td>' + roleCell + '</td>' +
-            '<td>' + companyCell + '</td>' +
-            '<td>' +
-              (canEditRole || p.role === 'partner' ? '<button type="button" class="admin-btn-sm btn-save-person">Save</button> ' : '') +
-              (canRemove ? '<button type="button" class="admin-btn-sm btn-remove-person">Remove access</button>' : '') +
-            '</td>' +
+        '<table class="users"><thead><tr><th>User</th><th>Company</th><th>Mobile</th><th>Email</th><th>Status</th><th>Role</th><th>Registered</th><th>Last login</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>' +
+        list.map(function (p) {
+          var match = domainMatch(p);
+          var assigned = p.company_id ? companyName(p.company_id) : '';
+          var actions = '';
+          if (canManage(p)) {
+            if (p.status === 'pending') actions = '<button type="button" class="u-btn approve" data-act="approved">Approve</button><button type="button" class="u-btn reject" data-act="rejected">Reject</button>';
+            else if (p.status === 'approved') actions = '<button type="button" class="u-btn suspend" data-act="suspended">Suspend</button>';
+            else actions = '<button type="button" class="u-btn" data-act="approved">Reinstate</button>';
+          }
+          return '<tr data-id="' + p.id + '" class="' + (p.status === 'pending' ? 'is-pending' : '') + '" tabindex="0">' +
+            '<td><div class="u-who"><span class="u-av" aria-hidden="true">' + escapeHTML(U.initials(p.full_name, p.email)) + '</span><div><strong>' + escapeHTML(p.full_name || '—') + '</strong><span>' + escapeHTML(p.email) + '</span></div></div></td>' +
+            '<td>' + escapeHTML(p.company_name || '—') +
+              (assigned ? '<span class="u-sub">Assigned: ' + escapeHTML(assigned) + '</span>' : '') +
+              (match ? '<span class="u-match">Domain matches ' + escapeHTML(match.name) + '</span>' : (p.status === 'pending' ? '<span class="u-match warn">Domain not on file</span>' : '')) + '</td>' +
+            '<td>' + escapeHTML(p.phone || '—') + '</td>' +
+            '<td>' + (p.email_verified ? '<span class="u-verified">&#10003; Verified</span>' : '<span class="u-verified no">Unverified</span>') + '</td>' +
+            '<td>' + U.statusPill(p.status) + '</td>' +
+            '<td>' + escapeHTML(U.ROLE_LABEL[p.role] || p.role) + '</td>' +
+            '<td>' + U.formatDate(p.created_at) + '</td>' +
+            '<td>' + U.relative(p.last_login_at) + '</td>' +
+            '<td><div class="u-actions">' + actions + '</div></td>' +
           '</tr>';
-        }).join('') +
-        '</tbody></table><p class="auth-message" id="people-message" role="status"></p>';
+        }).join('') + '</tbody></table>';
 
-      peopleList.querySelectorAll('.btn-save-person').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var row = btn.closest('tr');
-          var id = row.getAttribute('data-id');
-          var body = { action: 'update_profile', userId: id };
-          var roleSel = row.querySelector('[data-role]');
-          var companySel = row.querySelector('[data-company]');
-          if (roleSel) body.role = roleSel.value;
-          if (companySel) body.company_id = companySel.value || null;
-          document.getElementById('people-message').textContent = 'Saving…';
-          client.functions.invoke('admin-users', { body: body }).then(function (res) {
-            var msg = document.getElementById('people-message');
-            functionErrorMessage(res, 'Could not save.').then(function (err) {
-              if (err) { msg.textContent = err; return; }
-              msg.textContent = 'Saved.';
+      peopleList.querySelectorAll('tbody tr').forEach(function (tr) {
+        tr.addEventListener('click', function (e) {
+          var act = e.target.closest('[data-act]');
+          var p = byId(tr.getAttribute('data-id'));
+          if (act) { e.stopPropagation(); quickStatus(p, act.getAttribute('data-act'), act); return; }
+          openDrawer(p);
+        });
+        tr.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target === tr) openDrawer(byId(tr.getAttribute('data-id'))); });
+      });
+    }
+    function byId(id) { return profiles.filter(function (p) { return p.id === id; })[0]; }
+
+    function setStatus(p, status, reason) {
+      return client.rpc('admin_set_account_status', { p_user_id: p.id, p_status: status, p_reason: reason || null }).then(function (res) {
+        if (res.error) throw res.error;
+      });
+    }
+    var STATUS_VERB = { approved: 'approved', rejected: 'rejected', suspended: 'suspended', pending: 'moved to pending' };
+    function statusError(err) {
+      var m = String((err && err.message) || '');
+      if (/admin_only/.test(m)) return 'Only an admin can change a staff account.';
+      if (/own_status/.test(m)) return 'You can’t change your own status.';
+      return m || 'Could not update the account.';
+    }
+    function quickStatus(p, status, btn) {
+      // Rejecting or suspending asks for a short reason in the drawer.
+      if (status !== 'approved') { openDrawer(p, status); return; }
+      btn.disabled = true;
+      setStatus(p, 'approved').then(function () {
+        U.toast((p.full_name || p.email) + ' approved');
+        loadAll();
+      }).catch(function (err) { btn.disabled = false; U.toast(statusError(err), 'err'); });
+    }
+
+    var drawer = document.getElementById('u-drawer');
+    var lastRow = null;
+    drawer.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeDrawer(); });
+    drawer.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
+    function closeDrawer() {
+      drawer.classList.remove('is-open');
+      setTimeout(function () { drawer.hidden = true; }, 250);
+      if (lastRow && lastRow.focus) lastRow.focus();
+    }
+    function openDrawer(p, intent) {
+      if (!p) return;
+      lastRow = document.activeElement;
+      var match = domainMatch(p);
+      var manage = canManage(p);
+      document.getElementById('ud-name').textContent = p.full_name || p.email;
+      document.getElementById('ud-email').innerHTML = escapeHTML(p.email) + ' &nbsp;' + U.statusPill(p.status);
+      var roleField = isAdminViewer
+        ? '<div class="f"><label for="ud-role">Role</label><select id="ud-role">' + ['partner', 'bd', 'admin'].map(function (r) {
+            return '<option value="' + r + '"' + (p.role === r ? ' selected' : '') + '>' + U.ROLE_LABEL[r] + '</option>'; }).join('') + '</select></div>'
+        : '';
+      var suggest = (!p.company_id && p.company_name && !companies.some(function (c) { return c.name.toLowerCase() === p.company_name.toLowerCase(); }))
+        ? '<button type="button" class="a-link" id="ud-newco" style="font-size:.85rem">+ Create company &ldquo;' + escapeHTML(p.company_name) + '&rdquo;' + (domainOf(p.email) ? ' with @' + escapeHTML(domainOf(p.email)) : '') + '</button>'
+        : '';
+      document.getElementById('ud-body').innerHTML =
+        '<h4>Registration</h4><dl class="dl" style="grid-template-columns:8.5rem 1fr">' +
+          '<dt>Full name</dt><dd>' + escapeHTML(p.full_name || '—') + '</dd>' +
+          '<dt>Company (stated)</dt><dd>' + escapeHTML(p.company_name || '—') + '</dd>' +
+          '<dt>Email domain</dt><dd>@' + escapeHTML(domainOf(p.email)) + (match ? ' <span class="u-match">Matches ' + escapeHTML(match.name) + '</span>' : ' <span class="u-match warn">Not on file</span>') + '</dd>' +
+          '<dt>Mobile</dt><dd>' + (p.phone ? '<a href="tel:' + escapeHTML(p.phone) + '">' + escapeHTML(p.phone) + '</a>' : '—') + '</dd>' +
+          '<dt>Email verified</dt><dd>' + (p.email_verified ? '<span class="u-verified">&#10003; Yes</span>' : '<span class="u-verified no">Not yet</span>') + '</dd>' +
+          '<dt>Registered</dt><dd>' + U.formatDate(p.created_at, true) + '</dd>' +
+          '<dt>Last login</dt><dd>' + U.formatDate(p.last_login_at, true) + '</dd>' +
+        '</dl>' +
+        (p.status_reason ? '<div class="a-alert info" style="margin-top:1rem"><span></span><div><strong>Status note:</strong> ' + escapeHTML(p.status_reason) + '</div></div>' : '') +
+        (manage ? '<h4>Access</h4>' + roleField +
+          '<div class="f"><label for="ud-company">Company <span class="f-aside">Controls documents and project progress</span></label><select id="ud-company">' + companyOptions(p.company_id) + '</select>' + suggest + '</div>' +
+          '<button type="button" class="a-btn ghost sm" id="ud-save">Save role and company</button>' +
+          '<h4>Status</h4>' +
+          '<div class="f"><label for="ud-reason">Note <span class="f-aside">Shown to the user on rejection or suspension</span></label><textarea id="ud-reason" rows="2" maxlength="500" placeholder="e.g. Couldn’t verify employment with the stated company">' + (intent && intent !== 'approved' ? '' : '') + '</textarea></div>'
+          : '<p class="admin-hint">Only an admin can manage staff accounts.</p>') +
+        '<h4>Activity</h4><ul class="audit" id="ud-audit"><li><span class="skeleton" style="width:70%"></span></li></ul>';
+
+      var foot = document.getElementById('ud-foot');
+      foot.innerHTML = '';
+      if (manage) {
+        var buttons = [];
+        if (p.status !== 'approved') buttons.push(['approved', p.status === 'pending' ? 'Approve' : 'Reinstate', 'a-btn']);
+        if (p.status === 'pending') buttons.push(['rejected', 'Reject', 'a-btn ghost']);
+        if (p.status === 'approved') buttons.push(['suspended', 'Suspend', 'a-btn ghost']);
+        if (p.status === 'rejected' || p.status === 'suspended') buttons.push(['pending', 'Move to pending', 'a-btn ghost']);
+        foot.innerHTML = buttons.map(function (b) { return '<button type="button" class="' + b[2] + '" data-set="' + b[0] + '"><span class="label">' + b[1] + '</span></button>'; }).join('') +
+          '<button type="button" class="a-btn ghost" data-remove style="flex:0 0 auto;color:var(--a-bad)">Delete account</button>';
+        foot.querySelectorAll('[data-set]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var status = b.getAttribute('data-set');
+            var reason = (document.getElementById('ud-reason') || {}).value || '';
+            if ((status === 'rejected' || status === 'suspended') && !reason.trim()) {
+              var r = document.getElementById('ud-reason');
+              U.setField(r, 'invalid');
+              r.focus();
+              U.toast('Add a short note explaining why', 'err');
+              return;
+            }
+            U.setLoading(b, true);
+            setStatus(p, status, reason).then(function () {
+              U.toast((p.full_name || p.email) + ' ' + STATUS_VERB[status]);
+              closeDrawer();
+              loadAll();
+            }).catch(function (err) { U.setLoading(b, false); U.toast(statusError(err), 'err'); });
+          });
+        });
+        foot.querySelector('[data-remove]').addEventListener('click', function () {
+          if (!confirm('Permanently delete ' + (p.full_name || p.email) + '’s account? They will no longer be able to log in, and their registration will be removed.')) return;
+          client.functions.invoke('admin-users', { body: { action: 'remove', userId: p.id } }).then(function (res) {
+            functionErrorMessage(res, 'Could not delete the account.').then(function (err) {
+              if (err) { U.toast(err, 'err'); return; }
+              U.toast('Account deleted');
+              closeDrawer();
               loadAll();
             });
           });
         });
-      });
-      peopleList.querySelectorAll('.btn-remove-person').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var row = btn.closest('tr');
-          var id = row.getAttribute('data-id');
-          if (!confirm('Remove this person\'s access? They will no longer be able to sign in.')) return;
-          client.functions.invoke('admin-users', { body: { action: 'remove', userId: id } })
-            .then(function (res) {
-              functionErrorMessage(res, 'Could not remove access.').then(function (err) {
-                if (err) { document.getElementById('people-message').textContent = err; return; }
-                loadAll();
-              });
+        var save = document.getElementById('ud-save');
+        save.addEventListener('click', function () {
+          var body = { action: 'update_profile', userId: p.id, company_id: document.getElementById('ud-company').value || null };
+          var roleSel = document.getElementById('ud-role');
+          if (roleSel) body.role = roleSel.value;
+          U.setLoading(save, true);
+          client.functions.invoke('admin-users', { body: body }).then(function (res) {
+            functionErrorMessage(res, 'Could not save.').then(function (err) {
+              U.setLoading(save, false);
+              if (err) { U.toast(err, 'err'); return; }
+              U.toast('Saved');
+              loadAll().then(function () { openDrawer(byId(p.id)); });
             });
+          });
         });
+        var newco = document.getElementById('ud-newco');
+        if (newco) newco.addEventListener('click', function () {
+          var d = domainOf(p.email);
+          client.from('companies').insert({ name: p.company_name, email_domains: d ? [d] : [] }).select().single().then(function (res) {
+            if (res.error) { U.toast(res.error.message, 'err'); return; }
+            companies.push(res.data);
+            var sel = document.getElementById('ud-company');
+            sel.innerHTML = companyOptions(res.data.id);
+            newco.remove();
+            U.toast('Company created. Press Save to assign it.');
+          });
+        });
+      }
+
+      client.from('account_events').select('action,detail,created_at,actor_id').eq('user_id', p.id).order('created_at', { ascending: false }).limit(25).then(function (res) {
+        var ul = document.getElementById('ud-audit');
+        if (!ul) return;
+        var rows = res.data || [];
+        if (!rows.length) { ul.innerHTML = '<li><span></span><span style="color:var(--b-ink-3)">No activity recorded yet.</span></li>'; return; }
+        ul.innerHTML = rows.map(function (ev) {
+          var d = ev.detail || {};
+          var actor = ev.actor_id ? (byId(ev.actor_id) ? (byId(ev.actor_id).full_name || byId(ev.actor_id).email) : 'Staff') : 'System';
+          var text, cls = '';
+          if (ev.action === 'registered') text = 'Registered';
+          else if (ev.action === 'status_changed') { text = 'Status: ' + (U.STATUS_LABEL[d.to] || d.to) + (d.reason ? ' — “' + escapeHTML(d.reason) + '”' : ''); cls = d.to; }
+          else if (ev.action === 'role_changed') text = 'Role: ' + (U.ROLE_LABEL[d.to] || d.to);
+          else if (ev.action === 'company_changed') text = 'Company: ' + escapeHTML(companyName(d.to));
+          else text = escapeHTML(ev.action);
+          return '<li><span class="ad ' + escapeHTML(cls) + '"></span><span>' + text + ' <span style="color:var(--b-ink-3)">by ' + escapeHTML(actor) + '</span></span><time>' + U.formatDate(ev.created_at, true) + '</time></li>';
+        }).join('');
+      });
+
+      drawer.hidden = false;
+      requestAnimationFrame(function () {
+        drawer.classList.add('is-open');
+        var target = intent ? document.querySelector('#ud-foot [data-set="' + intent + '"]') : null;
+        if (intent && intent !== 'approved') { var r = document.getElementById('ud-reason'); if (r) r.focus(); }
+        else (target || drawer.querySelector('.gate-x')).focus();
       });
     }
 
@@ -855,22 +1012,38 @@
       var role = form.querySelector('[name="role"]').value;
       var companyId = form.querySelector('[name="company_id"]').value || null;
       if (!email) { msg.textContent = 'Enter an email first.'; return; }
+      var local = window.L2G_AUTH.checkEmailLocal(email);
+      if (!local.ok) { msg.textContent = local.message; return; }
       msg.textContent = 'Sending invite…';
       client.functions.invoke('admin-users', {
         body: { action: 'invite', email: email, role: role, company_id: companyId }
       })
         .then(function (res) {
-          functionErrorMessage(res, 'Could not send the invite. Has the admin-users function been deployed? See docs/ADMIN_SETUP.md.').then(function (err) {
+          functionErrorMessage(res, 'Could not send the invite. Has the admin-users function been deployed? See docs/AUTH_SETUP.md.').then(function (err) {
             if (err) { msg.textContent = err; return; }
-            msg.textContent = 'Invited ' + email + '.';
+            msg.textContent = 'Invited ' + email + '. Invited users are approved automatically.';
             form.reset();
             loadAll();
           });
         })
         .catch(function () {
-          msg.textContent = 'Could not reach the invite function. Has it been deployed? See docs/ADMIN_SETUP.md.';
+          msg.textContent = 'Could not reach the invite function. Has it been deployed? See docs/AUTH_SETUP.md.';
         });
     });
+
+    var firstLoad = true;
+    var _loadAll = loadAll;
+    loadAll = function () {
+      return _loadAll().then(function () {
+        if (firstLoad) {
+          firstLoad = false;
+          if (profiles.some(function (p) { return p.status === 'pending'; })) {
+            document.querySelector('.admin-tab[data-tab="people"]').click();
+            segEl.querySelector('[data-filter="pending"]').click();
+          }
+        }
+      });
+    };
 
     loadAll();
   }

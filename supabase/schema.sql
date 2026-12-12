@@ -558,3 +558,9 @@ drop policy if exists "project_progress: staff can delete" on public.project_pro
 create policy "project_progress: staff can delete"
   on public.project_progress for delete
   using (public.is_staff());
+
+-- ---------------------------------------------------------------
+-- Accounts and access (self-registration, approval, private projects)
+-- ---------------------------------------------------------------
+-- Continued in supabase/migrations/20261212_accounts_and_access.sql.
+-- Run that file after this one. See docs/AUTH_SETUP.md.

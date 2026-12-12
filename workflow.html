@@ -13,7 +13,8 @@
 <link rel="stylesheet" href="assets/style.css?v=117">
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
-<link rel="stylesheet" href="assets/brand.css?v=7">
+<link rel="stylesheet" href="assets/brand.css?v=8">
+<link rel="stylesheet" href="assets/account.css?v=1">
 </head>
 <body class="wf-page">
 <!--
@@ -29,8 +30,8 @@
 </div>
 <main class="wf-main" id="wf-main"><p class="wf-msg">Loading&hellip;</p></main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/auth.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="assets/auth.js?v=3"></script>
 <script src="assets/workflow.js?v=5"></script>
 <script>
 (function () {
@@ -49,14 +50,41 @@
   function msg(html) { main.innerHTML = '<p class="wf-msg">' + html + '</p>'; }
 
   if (!window.L2G_AUTH || !window.L2G_AUTH.isConfigured()) { nameEl.textContent = 'Workflow'; msg('Partner login isn\'t set up yet.'); return; }
+  // Visitors and accounts awaiting approval see an illustrative sample
+  // only. The real state flowcharts live in private storage that the
+  // database releases to approved accounts, so nothing real is on this
+  // page until then.
+  function showSample(pending) {
+    eyebrow.textContent = 'Sample flowchart';
+    nameEl.textContent = 'How a project moves from land to grid';
+    document.title = 'Sample project workflow | land2grid';
+    main.innerHTML =
+      '<section class="sample-flow">' +
+        '<div class="sf-head"><div><h2>A typical project path</h2><p>An illustrative outline. Approved members see every step, agency, timeline, fee and guarantee for each state.</p></div>' +
+        '<span class="pill neutral">Sample data</span></div>' +
+        '<ol class="sf-steps">' +
+          '<li><strong>Land</strong><span>Site search, aggregation, title diligence and lease or purchase.</span><i class="sf-lock"></i><i class="sf-lock"></i></li>' +
+          '<li><strong>Grid connectivity</strong><span>Substation capacity check, application, load-flow study and approval.</span><i class="sf-lock"></i><i class="sf-lock"></i></li>' +
+          '<li><strong>Offtake</strong><span>C&amp;I buyer, open access or group captive structure and PPA.</span><i class="sf-lock"></i><i class="sf-lock"></i></li>' +
+          '<li><strong>Ready to build</strong><span>SPV, permits and financial close, ready for EPC.</span><i class="sf-lock"></i><i class="sf-lock"></i></li>' +
+        '</ol>' +
+        '<div class="sf-cta"><p>' + (pending ? 'Your account is awaiting approval. Full flowcharts unlock once it&rsquo;s approved.' : 'Log in to see the detailed, state-specific flowchart.') + '</p>' +
+        '<button type="button" class="btn" id="sf-unlock">' + (pending ? 'View account status' : 'Log in to continue') + '</button></div>' +
+      '</section>';
+    document.getElementById('sf-unlock').addEventListener('click', function () {
+      window.L2G_AUTH.openGate({ mode: pending ? 'pending' : 'visitor', next: 'workflow.html' + location.search });
+    });
+    window.L2G_AUTH.openGate({ mode: pending ? 'pending' : 'visitor', next: 'workflow.html' + location.search });
+  }
   var client = window.L2G_AUTH.getClient();
 
   client.auth.getSession().then(function (res) {
     if (!(res.data && res.data.session)) {
-      nameEl.textContent = 'Sign in to continue';
-      msg('This page is for land2grid partners. <a href="login.html">Sign in</a>, then open it again from Live Projects.');
+      showSample(false);
       return;
     }
+    return window.L2G_AUTH.getProfile().then(function (profile) {
+    if (!profile || profile.status !== 'approved') { showSample(true); return; }
     if (projectId) {
       return Promise.all([
         client.from('projects').select('id,name,state').eq('id', projectId).maybeSingle(),
@@ -80,6 +108,7 @@
     }
     nameEl.textContent = 'Workflow';
     msg('Open a workflow from <a href="dashboard.html">Live Projects</a>.');
+    });
   }).catch(function () {
     msg('Something went wrong. <a href="login.html">Try signing in again</a>.');
   });

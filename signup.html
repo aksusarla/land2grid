@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Create your account | land2grid</title>
+<meta name="description" content="Create a land2grid account with your company email.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=116">
+<link rel="stylesheet" href="assets/tokens.css?v=1.1">
+<link rel="stylesheet" href="assets/brand.css?v=8">
+<link rel="stylesheet" href="assets/account.css?v=1">
+</head>
+<body class="auth-page">
+<div class="auth-shell">
+<aside class="auth-brand" aria-hidden="false">
+<a class="auth-logo" href="index.html" aria-label="land2grid home"><img src="assets/logo-mark.svg" alt="" width="36" height="36"><span class="logo-word"><span class="logo-land">land</span><span class="logo-two">2</span><span class="logo-grid">grid</span></span></a>
+<div class="auth-brand-copy">
+<span class="kicker">Integrated RE platform</span>
+<h2>Land, grid and offtake, in one view.</h2>
+<p>The project workspace for IPPs, EPCs, developers, C&amp;I consumers and investors building renewable energy across India.</p>
+<ul class="auth-proof">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg><div>Project intelligence<span>Land, connectivity and PPA status for every site in the pipeline.</span></div></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h6v5H4zM14 13h6v5h-6zM10 8.5h2.5a1.5 1.5 0 0 1 1.5 1.5v5.5"/></svg><div>State connectivity flowcharts<span>Steps, timelines, fees and guarantees, state by state.</span></div></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="1.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg><div>Verified company access<span>Every account is reviewed. Documents are shared per company.</span></div></li>
+</ul>
+</div>
+<div class="auth-stats"><div><strong>9</strong><span>States</span></div><div><strong>3</strong><span>Value-chain pillars</span></div><div><strong>1</strong><span>Accountable team</span></div></div>
+</aside>
+<main class="auth-main">
+<div class="auth-top">
+<a class="auth-logo auth-mlogo" href="index.html" aria-label="land2grid home"><img src="assets/logo-mark.svg" alt="" width="30" height="30"><span class="logo-word"><span class="logo-land">land</span><span class="logo-two">2</span><span class="logo-grid">grid</span></span></a>
+<a class="auth-back" href="index.html">&larr; Back to website</a>
+<span>Already registered? <a href="login.html" id="to-login">Log in</a></span>
+</div>
+<div class="auth-center">
+<section class="auth-box wide" aria-labelledby="su-title">
+<ol class="auth-steps" aria-label="Registration progress"><li class="is-on" aria-current="step">1. Your details</li><li>2. Verify email</li><li>3. Approval</li></ol>
+<h1 id="su-title">Create your account</h1>
+<p class="lede">Register with your company email. Our team reviews every account before project information is shared.</p>
+<div class="a-alert" id="su-alert" hidden></div>
+<form id="su-form" novalidate>
+<div class="f-row">
+<div class="f">
+<label for="su-name">Full name</label>
+<input id="su-name" type="text" autocomplete="name" required maxlength="120" placeholder="Priya Sharma">
+<p class="f-msg" data-hint=""></p>
+</div>
+<div class="f">
+<label for="su-company">Company name</label>
+<input id="su-company" type="text" autocomplete="organization" required maxlength="160" placeholder="Acme Renewables Pvt Ltd">
+<p class="f-msg" data-hint=""></p>
+</div>
+</div>
+<div class="f">
+<label for="su-email">Official company email</label>
+<div class="f-input"><input id="su-email" type="email" inputmode="email" autocomplete="email" required placeholder="name@company.com"><span class="f-status ok" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 10.5 3.2 3.2L15 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="f-status spin" aria-hidden="true"></span></div>
+<p class="f-msg" data-hint="Personal providers such as Gmail, Yahoo or Outlook aren&rsquo;t accepted." aria-live="polite">Personal providers such as Gmail, Yahoo or Outlook aren&rsquo;t accepted.</p>
+</div>
+<div class="f">
+<label for="su-phone" id="su-phone-label">Mobile number</label>
+<div class="f-phone">
+<select id="su-cc" aria-label="Country code" autocomplete="tel-country-code">
+<option value="91" selected>&#127470;&#127475; +91</option>
+<option value="971">&#127462;&#127466; +971</option>
+<option value="65">&#127480;&#127468; +65</option>
+<option value="44">&#127468;&#127463; +44</option>
+<option value="1">&#127482;&#127480; +1</option>
+<option value="49">&#127465;&#127466; +49</option>
+<option value="33">&#127467;&#127479; +33</option>
+<option value="31">&#127475;&#127473; +31</option>
+<option value="45">&#127465;&#127472; +45</option>
+<option value="34">&#127466;&#127480; +34</option>
+<option value="39">&#127470;&#127481; +39</option>
+<option value="81">&#127471;&#127477; +81</option>
+<option value="82">&#127472;&#127479; +82</option>
+<option value="86">&#127464;&#127475; +86</option>
+<option value="61">&#127462;&#127482; +61</option>
+<option value="966">&#127480;&#127462; +966</option>
+<option value="974">&#127478;&#127462; +974</option>
+<option value="977">&#127475;&#127477; +977</option>
+<option value="880">&#127463;&#127465; +880</option>
+<option value="94">&#127473;&#127472; +94</option>
+<option value="other">Other&hellip;</option>
+</select>
+<input id="su-phone" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="98765 43210" aria-labelledby="su-phone-label">
+</div>
+<input id="su-cc-other" type="text" inputmode="numeric" placeholder="Country code, e.g. 353" aria-label="Other country code" hidden style="margin-top:.5rem">
+<p class="f-msg" data-hint=""></p>
+</div>
+<div class="f-row">
+<div class="f">
+<label for="su-password">Password</label>
+<div class="f-input"><input id="su-password" type="password" autocomplete="new-password" required minlength="10" aria-describedby="su-pw-rules"><button type="button" class="f-pw-toggle" data-pw-toggle="su-password" aria-pressed="false">Show</button></div>
+<div class="pw-meter" id="su-meter" data-score="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<p class="f-msg" data-hint=""></p>
+</div>
+<div class="f">
+<label for="su-confirm">Confirm password</label>
+<div class="f-input"><input id="su-confirm" type="password" autocomplete="new-password" required><button type="button" class="f-pw-toggle" data-pw-toggle="su-confirm" aria-pressed="false">Show</button></div>
+<p class="f-msg" data-hint=""></p>
+</div>
+</div>
+<ul class="pw-rules" id="su-pw-rules" style="margin:-.5rem 0 1.1rem">
+<li data-rule="len">10+ characters</li><li data-rule="case">Upper &amp; lower case</li><li data-rule="num">A number</li><li data-rule="sym">A symbol</li>
+</ul>
+<label class="f-check"><input type="checkbox" id="su-terms" required><span>I confirm I&rsquo;m registering on behalf of the company named above, and I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+<button class="a-btn" type="submit" id="su-submit"><span class="label">Create account</span><span class="arrow" aria-hidden="true">&rarr;</span></button>
+</form>
+<p class="a-alt">Already have an account? <a href="login.html" id="to-login-2">Log in</a></p>
+</section>
+</div>
+<div class="auth-foot"><span>&copy; 2026 land2grid. Your details are used only to verify and manage your account.</span><span><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="contact.html">Help</a></span></div>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="assets/auth.js?v=3"></script>
+<script src="assets/auth-ui.js?v=1"></script>
+<script>
+(function () {
+  var A = window.L2G_AUTH, U = window.L2G_UI;
+  var params = new URLSearchParams(location.search);
+  var next = A.safeNext(params.get('next'));
+  if (next) ['to-login', 'to-login-2'].forEach(function (id) { document.getElementById(id).href = 'login.html?next=' + encodeURIComponent(next); });
+  U.wirePasswordToggles();
+  var alertEl = document.getElementById('su-alert');
+  var client = A.getClient();
+  if (!client) {
+    U.showAlert(alertEl, 'err', 'Registration is temporarily unavailable. Please try again shortly.');
+    document.getElementById('su-submit').disabled = true;
+    return;
+  }
+  client.auth.getSession().then(function (r) {
+    if (r.data && r.data.session) A.getAccess().then(function (a) { location.replace(A.destinationFor(a, next)); });
+  });
+
+  var el = function (id) { return document.getElementById(id); };
+  var name = el('su-name'), company = el('su-company'), email = el('su-email'), cc = el('su-cc'), ccOther = el('su-cc-other'),
+      phone = el('su-phone'), pw = el('su-password'), cf = el('su-confirm'), terms = el('su-terms'), btn = el('su-submit');
+  var touched = {};
+
+  function clean(s) { return s.replace(/\s+/g, ' ').trim(); }
+  function vName() {
+    var v = clean(name.value);
+    if (v.length < 2) return U.setField(name, 'invalid', 'Enter your full name.'), false;
+    if (!/[A-Za-zÀ-ɏऀ-ॿ]/.test(v) || /[<>{}]/.test(v)) return U.setField(name, 'invalid', 'Use letters for your name.'), false;
+    U.setField(name, 'valid'); return true;
+  }
+  function vCompany() {
+    var v = clean(company.value);
+    if (v.length < 2) return U.setField(company, 'invalid', 'Enter your company’s name.'), false;
+    if (/[<>{}]/.test(v)) return U.setField(company, 'invalid', 'Remove special characters such as < or >.'), false;
+    U.setField(company, 'valid'); return true;
+  }
+  var emailToken = 0, emailOk = false;
+  function vEmailLocal() {
+    var r = A.checkEmailLocal(email.value);
+    if (!r.ok) { emailOk = false; U.setField(email, 'invalid', r.message); return false; }
+    return true;
+  }
+  function vEmailRemote() {
+    if (!vEmailLocal()) return Promise.resolve(false);
+    var t = ++emailToken;
+    U.setField(email, 'checking');
+    return A.checkEmail(email.value).then(function (r) {
+      if (t !== emailToken) return emailOk;
+      emailOk = r.ok;
+      if (r.ok) U.setField(email, 'valid', null, 'Company email accepted.');
+      else U.setField(email, 'invalid', r.message);
+      return r.ok;
+    });
+  }
+  function ccValue() { return cc.value === 'other' ? ccOther.value : cc.value; }
+  function vPhone() {
+    var r = A.checkPhone(ccValue(), phone.value);
+    if (!r.ok) return U.setField(phone, 'invalid', r.message), false;
+    U.setField(phone, 'valid'); return r.e164;
+  }
+  function rules() {
+    var v = pw.value;
+    var met = { len: v.length >= 10, 'case': /[a-z]/.test(v) && /[A-Z]/.test(v), num: /\d/.test(v), sym: /[^A-Za-z0-9]/.test(v) };
+    document.querySelectorAll('#su-pw-rules li').forEach(function (li) { li.classList.toggle('is-met', !!met[li.getAttribute('data-rule')]); });
+    var s = A.passwordStrength(v);
+    el('su-meter').setAttribute('data-score', v ? s.score : 0);
+    return s;
+  }
+  function vPw() {
+    var s = rules();
+    if (!s.ok) return U.setField(pw, 'invalid', 'Use at least 10 characters with three of: upper case, lower case, numbers, symbols.'), false;
+    U.setField(pw, 'valid'); return true;
+  }
+  function vCf() {
+    if (!cf.value) return U.setField(cf, 'invalid', 'Re-enter your password.'), false;
+    if (cf.value !== pw.value) return U.setField(cf, 'invalid', 'Passwords don’t match.'), false;
+    U.setField(cf, 'valid'); return true;
+  }
+
+  name.addEventListener('blur', function () { touched.name = 1; vName(); });
+  company.addEventListener('blur', function () { touched.company = 1; vCompany(); });
+  email.addEventListener('blur', function () { if (email.value) { touched.email = 1; vEmailRemote(); } });
+  email.addEventListener('input', function () { emailOk = false; if (touched.email) vEmailLocal() && U.setField(email, null); });
+  phone.addEventListener('blur', function () { if (phone.value) { touched.phone = 1; vPhone(); } });
+  phone.addEventListener('input', function () {
+    phone.value = phone.value.replace(/[^\d\s\-()]/g, '');
+    if (touched.phone) vPhone();
+  });
+  cc.addEventListener('change', function () {
+    ccOther.hidden = cc.value !== 'other';
+    if (!ccOther.hidden) ccOther.focus();
+    phone.placeholder = cc.value === '91' ? '98765 43210' : 'Mobile number';
+    if (touched.phone) vPhone();
+  });
+  ccOther.addEventListener('input', function () { ccOther.value = ccOther.value.replace(/[^\d]/g, '').slice(0, 4); });
+  pw.addEventListener('input', function () { rules(); if (touched.pw) vPw(); if (touched.cf) vCf(); });
+  pw.addEventListener('blur', function () { if (pw.value) { touched.pw = 1; vPw(); } });
+  cf.addEventListener('blur', function () { if (cf.value) { touched.cf = 1; vCf(); } });
+  cf.addEventListener('input', function () { if (touched.cf) vCf(); });
+
+  el('su-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    U.showAlert(alertEl, null);
+    var ok = [vName(), vCompany(), vEmailLocal(), vPhone(), vPw(), vCf()];
+    var e164 = ok[3];
+    if (!terms.checked) {
+      U.showAlert(alertEl, 'err', 'Please confirm you’re registering on behalf of your company and accept the Terms.');
+    }
+    if (ok.indexOf(false) !== -1 || !terms.checked) {
+      var bad = document.querySelector('#su-form [aria-invalid="true"]');
+      (bad || terms).focus();
+      return;
+    }
+    U.setLoading(btn, true);
+    vEmailRemote().then(function (good) {
+      if (!good) { U.setLoading(btn, false); email.focus(); return; }
+      var addr = email.value.trim().toLowerCase();
+      return client.auth.signUp({
+        email: addr,
+        password: pw.value,
+        options: {
+          emailRedirectTo: location.origin + location.pathname.replace(/signup\.html$/, 'verify.html'),
+          data: { full_name: clean(name.value), company_name: clean(company.value), phone: e164 }
+        }
+      }).then(function (res) {
+        if (res.error) {
+          U.showAlert(alertEl, 'err', U.esc(A.friendlyError(res.error, 'We couldn’t create your account. Please try again.')));
+          U.setLoading(btn, false);
+          return;
+        }
+        // If email confirmation is on (it must be), there's no session yet:
+        // the person verifies with the 6-digit code we just emailed.
+        try { sessionStorage.setItem('l2g-verify-email', addr); } catch (x) {}
+        location.href = 'verify.html?email=' + encodeURIComponent(addr) + '&new=1' + (next ? '&next=' + encodeURIComponent(next) : '');
+      });
+    }).catch(function (err) {
+      U.showAlert(alertEl, 'err', U.esc(A.friendlyError(err)));
+      U.setLoading(btn, false);
+    });
+  });
+})();
+</script>
+</body>
+</html>

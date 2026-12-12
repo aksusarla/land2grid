@@ -182,6 +182,11 @@ Partners only see progress for their own company's projects, and only the workfl
 
 ## How access is locked down
 
+> **Updated December 2026:** self-registration with admin approval, and
+> private project data, are described in `docs/AUTH_SETUP.md`, which
+> supersedes this section and step 3 ("Turn off public signups").
+
+
 - **Anyone** (no login) can see project names, capacity, land/connectivity/
   PPA status, and the map. That's the public dashboard.
 - **Documents** are visible to staff on every project, and to a partner
