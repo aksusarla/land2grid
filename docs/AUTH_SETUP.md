@@ -95,12 +95,11 @@ from about US$20/month for 50,000). Alternatives: Amazon SES (about
 US$0.10 per 1,000), Zoho ZeptoMail, Brevo, Postmark, or your existing
 Google Workspace / Microsoft 365 SMTP.
 
-1. Create the account and verify the sending domain. Using a subdomain
-   such as `auth.land2grid.com` keeps login emails separate from your
-   normal mail. Add the DNS records (SPF, DKIM, and ideally DMARC) the
+1. Create the account and verify the sending domain. Resend's records sit on `send.` and `resend._domainkey.`, so the
+   existing Titan (GoDaddy) mail records are untouched. Add the DNS records (SPF, DKIM, and ideally DMARC) the
    provider gives you at your domain registrar.
 2. Supabase > **Authentication** > **Emails** > **SMTP Settings** >
-   enable custom SMTP. Sender email: `no-reply@auth.land2grid.com`,
+   enable custom SMTP. Sender email: `noreply@land2grid.com`,
    sender name `land2grid`, plus the host, port, username and password
    from the provider. The SMTP password stays in Supabase; it is never
    in this repository.
@@ -131,22 +130,14 @@ Supabase > **Authentication**:
 
 ### 6. Email templates
 
-Supabase > **Authentication** > **Emails** > **Templates**.
-
-**Confirm signup**. Subject: `Your land2grid verification code`
-
-```html
-<p>Hello,</p>
-<p>Your land2grid verification code is:</p>
-<p style="font-size:28px;font-weight:600;letter-spacing:6px">{{ .Token }}</p>
-<p>Enter it on the verification page, or confirm with this link:
-<a href="{{ .SiteURL }}/verify.html?token_hash={{ .TokenHash }}&type=email">Verify my email</a></p>
-<p>The code expires in 1 hour. If you didn't create an account, ignore this email.</p>
-```
-
-**Reset password** and **Invite user** can keep the default templates
-(their links land on `login.html`, which handles both). Keep templates
-plain: no marketing copy, few links, no images.
+Branded templates live in `supabase/email-templates/` (subjects in its
+README). Supabase > **Authentication** > **Emails** > **Templates**: paste
+`confirm-signup.html` into **Confirm signup**, `reset-password.html` into
+**Reset password**, `invite-user.html` into **Invite user** and
+`change-email.html` into **Change email address**. The confirm-signup
+template shows the 6-digit `{{ .Token }}` and a one-click
+`{{ .SiteURL }}/verify.html?token_hash={{ .TokenHash }}&type=email` link.
+Images load from `https://land2grid.com/assets/logo-full.png`.
 
 ### 7. Optional: CAPTCHA against sign-up bots
 
