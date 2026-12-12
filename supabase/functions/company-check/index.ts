@@ -4,7 +4,7 @@
 // run in the background when staff open admin.html > Users. It looks at
 // public signals only and never contacts the person:
 //
-//   - disposable: is the domain on the community list of 100,000+
+//   - disposable: is the domain on the community list of about 11,000
 //     throwaway email services?
 //   - mail: does the domain have a mail server (MX record)?
 //   - website: is there a live website on the domain, and is it a parked
