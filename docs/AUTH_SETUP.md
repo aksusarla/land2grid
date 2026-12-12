@@ -137,7 +137,7 @@ README). Supabase > **Authentication** > **Emails** > **Templates**: paste
 `change-email.html` into **Change email address**. The confirm-signup
 template shows the 6-digit `{{ .Token }}` and a one-click
 `{{ .SiteURL }}/verify.html?token_hash={{ .TokenHash }}&type=email` link.
-Images load from `https://land2grid.com/assets/logo-full.png`.
+Images load from `https://land2grid.com/assets/email-logo.png`.
 
 ### 7. Optional: CAPTCHA against sign-up bots
 
