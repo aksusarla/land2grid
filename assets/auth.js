@@ -221,21 +221,11 @@
   var dialog = null;
   var lastFocus = null;
 
-  function sampleFlowSVG() {
-    // Illustrative only: a generic four-stage project path, no real data.
-    return '' +
-      '<svg class="gate-art-svg" viewBox="0 0 360 120" aria-hidden="true" focusable="false">' +
-        '<defs><linearGradient id="gate-g" x1="0" x2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#fbbf24" stop-opacity=".25"/></linearGradient></defs>' +
-        '<path d="M42 60 H318" stroke="url(#gate-g)" stroke-width="2" stroke-dasharray="4 5"/>' +
-        [['Land', 42], ['Grid', 134], ['Offtake', 226], ['Build', 318]].map(function (s, i) {
-          return '<g class="gate-node" style="--d:' + (i * 0.18) + 's">' +
-            '<circle cx="' + s[1] + '" cy="60" r="17" fill="' + (i < 2 ? '#fbbf24' : 'rgba(244,245,241,.08)') + '" stroke="#fbbf24" stroke-width="1.5"/>' +
-            '<text x="' + s[1] + '" y="65" text-anchor="middle" font-size="13" font-weight="600" fill="' + (i < 2 ? '#0f2219' : '#f4f5f1') + '">' + (i + 1) + '</text>' +
-            '<text x="' + s[1] + '" y="104" text-anchor="middle" font-size="11" fill="#b5c2ba" letter-spacing=".06em">' + s[0].toUpperCase() + '</text>' +
-          '</g>';
-        }).join('') +
-        '<rect x="96" y="14" width="76" height="14" rx="1" fill="rgba(244,245,241,.1)"/><rect x="188" y="14" width="52" height="14" rx="1" fill="rgba(244,245,241,.1)"/>' +
-      '</svg>';
+  function icon(name) {
+    if (window.L2G_ICON) return window.L2G_ICON(name);
+    // fallback if assets/icons.js isn't on the page
+    var P = { lock: '<rect x="5" y="11" width="14" height="9.5" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', 'arrow-right': '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>' };
+    return '<svg class="ic ic-' + name + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (P[name] || '') + '</svg>';
   }
 
   function buildDialog() {
@@ -245,26 +235,17 @@
     el.innerHTML =
       '<div class="gate-backdrop" data-gate-close></div>' +
       '<div class="gate-panel" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-body">' +
-        '<button type="button" class="gate-x" data-gate-close aria-label="Close">' +
-          '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' +
-        '</button>' +
-        '<div class="gate-art">' +
-          '<span class="gate-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="1.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span>' +
-          '<span class="gate-kicker" id="gate-kicker">Members only</span>' +
-          sampleFlowSVG() +
-          '<span class="gate-art-cap">Sample project path. Illustrative only.</span>' +
-        '</div>' +
+        '<button type="button" class="gate-x" data-gate-close aria-label="Close">' + icon('x') + '</button>' +
+        '<figure class="gate-photo">' +
+          '<img src="https://images.pexels.com/photos/35105440/pexels-photo-35105440.jpeg?auto=compress&amp;w=900&amp;h=1100&amp;fit=crop&amp;dpr=1" alt="Utility-scale solar farm in a rural landscape" width="900" height="1100" decoding="async">' +
+          '<figcaption><strong>Land, grid and offtake</strong>Every project in one place, for approved company accounts.</figcaption>' +
+        '</figure>' +
         '<div class="gate-copy">' +
-          '<p class="gate-eyebrow">Please log in to continue.</p>' +
-          '<h2 id="gate-title">Unlock the full potential of our renewable energy platform</h2>' +
-          '<p id="gate-body">Sign in to explore detailed project intelligence, project flowcharts, development insights, and platform capabilities.</p>' +
-          '<ul class="gate-points" id="gate-points">' +
-            '<li>Live project pipeline with land, grid and offtake status</li>' +
-            '<li>State-by-state connectivity flowcharts, timelines and costs</li>' +
-            '<li>Project documents shared with your company</li>' +
-          '</ul>' +
+          '<p class="gate-kicker">' + icon('lock') + '<span id="gate-kicker">Members only</span></p>' +
+          '<h2 id="gate-title"></h2>' +
+          '<p id="gate-body"></p>' +
           '<div class="gate-actions" id="gate-actions"></div>' +
-          '<p class="gate-fine" id="gate-fine">Accounts are for verified company users and are approved by the land2grid team.</p>' +
+          '<p class="gate-fine" id="gate-fine"></p>' +
         '</div>' +
       '</div>';
     document.body.appendChild(el);
@@ -296,24 +277,21 @@
     if (!dialog) dialog = buildDialog();
     var next = encodeURIComponent(safeNext(opts.next) || currentPath());
     var actions = dialog.querySelector('#gate-actions');
-    var points = dialog.querySelector('#gate-points');
     var fine = dialog.querySelector('#gate-fine');
-    var eyebrow = dialog.querySelector('.gate-eyebrow');
+    var kicker = dialog.querySelector('#gate-kicker');
+    var title = dialog.querySelector('#gate-title');
+    var body = dialog.querySelector('#gate-body');
     if (opts.mode === 'pending') {
-      dialog.querySelector('#gate-kicker').textContent = 'Awaiting approval';
-      eyebrow.textContent = 'Your account is under review.';
-      dialog.querySelector('#gate-title').textContent = 'You’re almost in';
-      dialog.querySelector('#gate-body').textContent = 'Our team is verifying your company details. You’ll get access to project intelligence as soon as your account is approved, usually within one business day.';
-      points.hidden = true;
-      fine.textContent = 'Questions? Write to contact@land2grid.com.';
+      kicker.textContent = 'Awaiting approval';
+      title.textContent = 'Your account is under review';
+      body.textContent = 'We check every company account, usually within one business day. Project detail opens as soon as yours is approved.';
+      fine.innerHTML = 'Questions? Write to <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.';
       actions.innerHTML = '<a class="btn" href="account.html">View account status</a>';
     } else {
-      dialog.querySelector('#gate-kicker').textContent = 'Members only';
-      eyebrow.textContent = 'Please log in to continue.';
-      dialog.querySelector('#gate-title').textContent = 'Unlock the full potential of our renewable energy platform';
-      dialog.querySelector('#gate-body').textContent = 'Sign in to explore detailed project intelligence, project flowcharts, development insights, and platform capabilities.';
-      points.hidden = false;
-      fine.textContent = 'Accounts are for verified company users and are approved by the land2grid team.';
+      kicker.textContent = 'Members only';
+      title.textContent = 'Log in to see project detail';
+      body.textContent = 'Approved company accounts see each project\u2019s land, grid connectivity and PPA status, state connectivity flowcharts, and documents shared with their company.';
+      fine.textContent = 'Company email required. Every account is reviewed by our team.';
       actions.innerHTML =
         '<a class="btn" href="login.html?next=' + next + '">Log in</a>' +
         '<a class="btn outline" href="signup.html?next=' + next + '">Create account</a>';
