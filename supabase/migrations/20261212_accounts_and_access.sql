@@ -478,7 +478,9 @@ begin
   if (new.status is distinct from old.status
       or new.status_changed_by is distinct from old.status_changed_by
       or new.email_verified is distinct from old.email_verified
-      or new.last_login_at is distinct from old.last_login_at)
+      or new.last_login_at is distinct from old.last_login_at
+      or new.verification is distinct from old.verification
+      or new.verification_checked_at is distinct from old.verification_checked_at)
      and auth.uid() is not null
      and coalesce(current_setting('l2g.status_change', true), '') <> 'on' then
     raise exception 'use_admin_set_account_status' using errcode = '42501';
@@ -500,6 +502,13 @@ create policy "profiles: bd can update partner company"
   on public.profiles for update to authenticated
   using (public.is_staff() and role = 'partner' and id <> auth.uid())
   with check (role = 'partner');
+
+-- 10. Company authenticity signals --------------------------------------
+-- Filled in by the company-check Edge Function (domain age, mail server,
+-- website, disposable-domain list, name match) and shown to staff on
+-- admin.html. Advisory only: approval is still a person's decision.
+alter table public.profiles add column if not exists verification jsonb;
+alter table public.profiles add column if not exists verification_checked_at timestamptz;
 
 -- 9. Function privileges --------------------------------------------
 -- Postgres lets everyone execute new functions by default. Lock that

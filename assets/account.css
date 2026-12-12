@@ -409,3 +409,23 @@ section.acct-card{padding:1.6rem 1.75rem}
 .acct-card h2,.sample-flow h2,.gate h2{max-width:none}
 .acct-links a{flex-direction:column;align-items:flex-start;gap:.15rem}
 form[hidden],.admin-inline-form[hidden]{display:none !important}
+
+/* company authenticity rating (admin) */
+.v-badge{display:inline-flex;align-items:center;gap:.35rem;margin-top:.3rem;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.15rem .45rem}
+.v-badge::before{content:"";width:.4rem;height:.4rem;border-radius:50%;background:currentColor}
+.v-strong{background:var(--a-ok-bg);color:var(--a-ok)}
+.v-check{background:var(--a-warn-bg);color:var(--a-warn)}
+.v-risky{background:var(--a-bad-bg);color:var(--a-bad)}
+.v-wait{background:var(--a-mute-bg);color:var(--a-mute)}
+.v-summary{display:flex;align-items:center;gap:.6rem;font-size:.84rem;color:var(--b-ink-3);margin-bottom:.4rem}
+.v-summary .v-badge{margin-top:0}
+.v-list{list-style:none;margin:0;padding:0;font-size:.88rem}
+.v-list li{display:grid;grid-template-columns:1.1rem 1fr;gap:.55rem;padding:.45rem 0;border-bottom:1px solid var(--b-stone-2);color:var(--b-ink)}
+.v-list li:last-child{border-bottom:0}
+.v-list em{display:block;font-style:normal;font-size:.8rem;color:var(--b-ink-3);word-break:break-word}
+.v-ic{width:1rem;height:1rem;border-radius:50%;margin-top:.15rem;position:relative}
+.v-list li.ok .v-ic{background:var(--a-ok)}
+.v-list li.ok .v-ic::after{content:"";position:absolute;left:.33rem;top:.2rem;width:.22rem;height:.45rem;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.v-list li.bad .v-ic{background:var(--a-bad)}
+.v-list li.bad .v-ic::after{content:"!";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:.68rem;font-weight:700}
+.v-list li.na .v-ic{background:var(--b-stone-2)}

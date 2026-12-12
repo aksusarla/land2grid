@@ -780,6 +780,43 @@
     }
     function canManage(p) { return isAdminViewer || p.role === 'partner'; }
 
+    var RATING = { strong: ['Strong', 'v-strong'], check: ['Check', 'v-check'], risky: ['Risky', 'v-risky'] };
+    function ratingBadge(p) {
+      var v = p.verification;
+      if (!v) return p.status === 'pending' ? '<span class="v-badge v-wait">' + (checking[p.id] ? 'Checking\u2026' : 'Not checked') + '</span>' : '';
+      var r = RATING[v.rating] || RATING.check;
+      return '<span class="v-badge ' + r[1] + '" title="Automatic authenticity check">' + r[0] + '</span>';
+    }
+    function verificationHTML(p) {
+      var v = p.verification;
+      if (!v) return '<p class="admin-hint" style="margin:0">' + (checking[p.id] ? 'Checking the domain now\u2026' : 'Not checked yet.') + '</p>';
+      var order = ['known', 'disposable', 'mail', 'website', 'age', 'name'];
+      var r = RATING[v.rating] || RATING.check;
+      return '<div class="v-summary"><span class="v-badge ' + r[1] + '">' + r[0] + '</span><span>@' + escapeHTML(v.domain || '') + ' &middot; checked ' + U.relative(v.checked_at) + '</span></div>' +
+        '<ul class="v-list">' + order.filter(function (k) { return v.signals && v.signals[k]; }).map(function (k) {
+          var sg = v.signals[k];
+          var cls = sg.ok === true ? 'ok' : sg.ok === false ? 'bad' : 'na';
+          return '<li class="' + cls + '"><span class="v-ic" aria-hidden="true"></span><span>' + escapeHTML(sg.label) +
+            (sg.detail ? '<em>' + escapeHTML(sg.detail) + '</em>' : '') + '</span></li>';
+        }).join('') + '</ul>' +
+        '<p class="admin-hint" style="margin:.5rem 0 0;font-size:.8rem">Automatic public checks. Advice for your decision, not a verdict.</p>';
+    }
+    var checking = {};
+    function runChecks(body) {
+      (body.userIds || profiles.filter(function (p) { return p.status === 'pending' && !p.verification; }).map(function (p) { return p.id; }))
+        .forEach(function (id) { checking[id] = true; });
+      renderPeople();
+      return client.functions.invoke('company-check', { body: body }).then(function (res) {
+        checking = {};
+        if (res.error) { renderPeople(); return; }
+        ((res.data && res.data.results) || []).forEach(function (r) {
+          var p = byId(r.id);
+          if (p) { p.verification = r.verification; p.verification_checked_at = r.verification.checked_at; }
+        });
+        renderPeople();
+      }, function () { checking = {}; renderPeople(); });
+    }
+
     function renderPeople() {
       var counts = { all: profiles.length, pending: 0, approved: 0, rejected: 0, suspended: 0 };
       profiles.forEach(function (p) { counts[p.status] = (counts[p.status] || 0) + 1; });
@@ -822,7 +859,8 @@
             '<td><div class="u-who"><span class="u-av" aria-hidden="true">' + escapeHTML(U.initials(p.full_name, p.email)) + '</span><div><strong>' + escapeHTML(p.full_name || '—') + '</strong><span>' + escapeHTML(p.email) + '</span></div></div></td>' +
             '<td>' + escapeHTML(p.company_name || '—') +
               (assigned ? '<span class="u-sub">Assigned: ' + escapeHTML(assigned) + '</span>' : '') +
-              (match ? '<span class="u-match">Domain matches ' + escapeHTML(match.name) + '</span>' : (p.status === 'pending' ? '<span class="u-match warn">Domain not on file</span>' : '')) + '</td>' +
+              (match ? '<span class="u-match">Domain matches ' + escapeHTML(match.name) + '</span>' : '') +
+              ratingBadge(p) + '</td>' +
             '<td>' + escapeHTML(p.phone || '—') + '</td>' +
             '<td>' + (p.email_verified ? '<span class="u-verified">&#10003; Verified</span>' : '<span class="u-verified no">Unverified</span>') + '</td>' +
             '<td>' + U.statusPill(p.status) + '</td>' +
@@ -901,6 +939,8 @@
           '<dt>Last login</dt><dd>' + U.formatDate(p.last_login_at, true) + '</dd>' +
         '</dl>' +
         (p.status_reason ? '<div class="a-alert info" style="margin-top:1rem"><span></span><div><strong>Status note:</strong> ' + escapeHTML(p.status_reason) + '</div></div>' : '') +
+        '<h4>Company authenticity <button type="button" class="a-link" id="ud-recheck" style="font-size:.78rem;letter-spacing:0;text-transform:none;margin-left:.5rem">' + (p.verification ? 'Re-run checks' : 'Run checks') + '</button></h4>' +
+        verificationHTML(p) +
         (manage ? '<h4>Access</h4>' + roleField +
           '<div class="f"><label for="ud-company">Company <span class="f-aside">Controls documents and project progress</span></label><select id="ud-company">' + companyOptions(p.company_id) + '</select>' + suggest + '</div>' +
           '<button type="button" class="a-btn ghost sm" id="ud-save">Save role and company</button>' +
@@ -978,6 +1018,13 @@
         });
       }
 
+      var recheck = document.getElementById('ud-recheck');
+      if (recheck) recheck.addEventListener('click', function () {
+        recheck.disabled = true;
+        recheck.textContent = 'Checking\u2026';
+        runChecks({ userIds: [p.id] }).then(function () { openDrawer(byId(p.id)); });
+      });
+
       client.from('account_events').select('action,detail,created_at,actor_id').eq('user_id', p.id).order('created_at', { ascending: false }).limit(25).then(function (res) {
         var ul = document.getElementById('ud-audit');
         if (!ul) return;
@@ -1037,6 +1084,8 @@
       return _loadAll().then(function () {
         if (firstLoad) {
           firstLoad = false;
+          // Background authenticity checks for new registrations.
+          if (profiles.some(function (p) { return p.status === 'pending' && !p.verification; })) runChecks({ pending: true });
           if (profiles.some(function (p) { return p.status === 'pending'; })) {
             document.querySelector('.admin-tab[data-tab="people"]').click();
             segEl.querySelector('[data-filter="pending"]').click();

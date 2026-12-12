@@ -61,6 +61,26 @@ Supabase > **Edge Functions** > `admin-users` > replace the code with
 approved automatically and recorded in the audit log, and suspended staff
 can't use the function.
 
+### 2b. Deploy the company-check Edge Function
+
+Supabase > **Edge Functions** > **Create a new function** named exactly
+`company-check` > paste `supabase/functions/company-check/index.ts` >
+**Deploy**. Nothing to configure. When staff open **Users** on
+`admin.html`, new registrations are checked automatically in the
+background and get a **Strong / Check / Risky** rating, from:
+
+- whether the domain is on the community list of throwaway email
+  services (about 11,000 domains, refreshed every 6 hours),
+- whether the domain has a mail server (and which provider),
+- whether there's a live website, and whether it's a parked "for sale" page,
+- how long ago the domain was registered (public RDAP registry data),
+- whether the domain resembles the company name they typed,
+- whether the domain is listed on one of your companies.
+
+It uses only free public services (Cloudflare DNS, rdap.org, GitHub) and
+never contacts the person. The rating is advice; approval stays manual.
+Staff can re-run a check from the user's panel.
+
 ### 3. Merge the pull request
 
 GitHub Pages publishes the site from `main` within a minute or two.
@@ -141,9 +161,11 @@ page is public and promoted.
 New registrations appear on `admin.html` > **Users** with a count on
 the tab. The page opens on pending users automatically. For each one:
 
-1. Check the stated company and the email domain. A green "Domain
-   matches" tag means the domain is on a company you've listed
-   (Companies tab > Email domains).
+1. Look at the authenticity rating and its signals (domain age, mail
+   server, website, name match). A green "Domain matches" tag means the
+   domain is on a company you've listed (Companies tab > Email domains).
+   For a "Check" or "Risky" rating, a quick call or WhatsApp to the
+   mobile number they gave settles it.
 2. Assign their company (or create it from their registration with one
    click) so they see their company's documents and progress.
 3. **Approve**, or **Reject** with a short note. The note is shown to
