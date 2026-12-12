@@ -74,10 +74,12 @@ The icon set is `assets/icons.js`.
 - **Tags:** one shape. 0.7rem, 600, uppercase, 0.08em tracking, 6px corners.
   Neutral (stone-2 / ink 2), sample or pending (gold tint / gold ink),
   done (green tint / green). One tag per card at most.
-- **Dialogs:** white panel, 3px gold top rule, 10px corners, kicker with
-  an icon, heading, one paragraph, buttons, one line of fine print. No
-  artwork, illustrations or decorative steps. On phones it becomes a
-  bottom sheet with stacked buttons.
+- **Dialogs:** wide two-column panel: a site photo on the left (with a
+  short caption on a forest gradient), and on the right a kicker with an
+  icon, heading, one paragraph, buttons and one line of fine print. 3px
+  gold top rule, 10px corners. No drawn artwork or decorative steps. On
+  phones it becomes a bottom sheet with a short photo strip and stacked
+  buttons.
 - **Cards:** white or stone, 1px rule border or no border on stone,
   10px corners. Active card: forest border on stone, no glow.
 
@@ -103,7 +105,30 @@ The icon set is `assets/icons.js`.
 - Calls to action: businesses "Share your power bill."; IPPs and EPCs
   "Tell us your MW and your state."
 
-## 8. Logo
+## 8. Photography
+
+- **Real photos only**: Indian solar and wind sites, substations,
+  transmission lines, farmland. No AI-generated images, no illustrations
+  standing in for photos, no handshake or office-team stock clichés.
+- **Licensed**: photos from Pexels or Unsplash (free licence, no
+  attribution required, but never imply a pictured site is ours), or
+  photos we own. Note every photo's source in the table below.
+- **One treatment**: full colour, cropped to fill (cover), no filters,
+  duotones or tints. When text sits on a photo, put a forest gradient
+  under the text (transparent to 85-95% forest) so it stays readable.
+- **Served at size**: request the width you display (the `w=` parameter),
+  set `width` and `height`, `loading="lazy"` below the fold, and write alt
+  text that says what the photo shows (empty alt only when it's purely
+  decorative and the text says it all).
+- **Where photos go**: page heroes, service cards, the login and sign-up
+  panel, and the members-only dialog. Not inside data views (map,
+  project cards, admin).
+
+| Photo | Source | Used on |
+|---|---|---|
+| Utility-scale solar farm in a rural landscape | Pexels #35105440 | Home, login and sign-up panel, members-only dialog |
+
+## 9. Logo
 
 - Use the header logo as it is: the half-sun mark plus the "land2grid"
   wordmark in Archivo, with the "2" in gold and ember.

@@ -236,11 +236,17 @@
       '<div class="gate-backdrop" data-gate-close></div>' +
       '<div class="gate-panel" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-body">' +
         '<button type="button" class="gate-x" data-gate-close aria-label="Close">' + icon('x') + '</button>' +
-        '<p class="gate-kicker">' + icon('lock') + '<span id="gate-kicker">Members only</span></p>' +
-        '<h2 id="gate-title"></h2>' +
-        '<p id="gate-body"></p>' +
-        '<div class="gate-actions" id="gate-actions"></div>' +
-        '<p class="gate-fine" id="gate-fine"></p>' +
+        '<figure class="gate-photo">' +
+          '<img src="https://images.pexels.com/photos/35105440/pexels-photo-35105440.jpeg?auto=compress&amp;w=900&amp;h=1100&amp;fit=crop&amp;dpr=1" alt="Utility-scale solar farm in a rural landscape" width="900" height="1100" decoding="async">' +
+          '<figcaption><strong>Land, grid and offtake</strong>Every project in one place, for approved company accounts.</figcaption>' +
+        '</figure>' +
+        '<div class="gate-copy">' +
+          '<p class="gate-kicker">' + icon('lock') + '<span id="gate-kicker">Members only</span></p>' +
+          '<h2 id="gate-title"></h2>' +
+          '<p id="gate-body"></p>' +
+          '<div class="gate-actions" id="gate-actions"></div>' +
+          '<p class="gate-fine" id="gate-fine"></p>' +
+        '</div>' +
       '</div>';
     document.body.appendChild(el);
     el.addEventListener('click', function (e) {
