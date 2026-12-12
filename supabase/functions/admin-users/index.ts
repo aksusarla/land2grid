@@ -85,12 +85,14 @@ Deno.serve(async (req) => {
   const adminClient = createClient(SUPABASE_URL, SECRET_KEY);
   const { data: callerProfile, error: callerProfileErr } = await adminClient
     .from("profiles")
-    .select("role")
+    .select("role, status")
     .eq("id", callerData.user.id)
     .single();
 
   const callerRole = callerProfile && callerProfile.role;
-  if (callerProfileErr || !callerProfile || (callerRole !== "admin" && callerRole !== "bd")) {
+  // Suspended or not-yet-approved staff accounts can't use this either.
+  if (callerProfileErr || !callerProfile || callerProfile.status !== "approved" ||
+      (callerRole !== "admin" && callerRole !== "bd")) {
     return json({ error: "Admin or BD access required." }, 403);
   }
   const isAdmin = callerRole === "admin";
@@ -115,20 +117,42 @@ Deno.serve(async (req) => {
     }
     const companyId = requestedRole === "partner" ? (body.company_id || null) : null;
 
-    const { data: inviteData, error: inviteErr } = await adminClient.auth.admin.inviteUserByEmail(email);
-    if (inviteErr) return json({ error: inviteErr.message }, 400);
+    // Invite links land on login.html, which asks the person to choose a
+    // password. Only known site origins are used for the link.
+    const origin = req.headers.get("Origin") ?? "";
+    const siteOrigin = /^https:\/\/(www\.)?land2grid\.com$/.test(origin) ? origin : "https://land2grid.com";
+    const { data: inviteData, error: inviteErr } = await adminClient.auth.admin.inviteUserByEmail(email, {
+      redirectTo: siteOrigin + "/login.html",
+    });
+    if (inviteErr) {
+      const msg = /database error/i.test(inviteErr.message)
+        ? "That address can't be invited. Personal email providers aren't accepted; use a company email."
+        : inviteErr.message;
+      return json({ error: msg }, 400);
+    }
 
-    // The new-user trigger already created a 'partner' profile row for
-    // them with no company, only touch it again if something other
-    // than that default was asked for.
-    if (requestedRole !== "partner" || companyId) {
-      const newUserId = inviteData && inviteData.user && inviteData.user.id;
-      if (newUserId) {
-        await adminClient
-          .from("profiles")
-          .update({ role: requestedRole, company_id: companyId })
-          .eq("id", newUserId);
-      }
+    // The new-user trigger created a 'pending' user profile. An invite
+    // comes from staff, so it's approved straight away, with the role and
+    // company asked for. The audit log records who invited them.
+    const newUserId = inviteData && inviteData.user && inviteData.user.id;
+    if (newUserId) {
+      const { error: profErr } = await adminClient
+        .from("profiles")
+        .update({
+          role: requestedRole,
+          company_id: companyId,
+          status: "approved",
+          status_changed_at: new Date().toISOString(),
+          status_changed_by: callerData.user.id,
+        })
+        .eq("id", newUserId);
+      if (profErr) return json({ error: profErr.message }, 400);
+      await adminClient.from("account_events").insert({
+        user_id: newUserId,
+        actor_id: callerData.user.id,
+        action: "invited",
+        detail: { role: requestedRole, company_id: companyId },
+      });
     }
     return json({ ok: true });
   }
@@ -167,7 +191,12 @@ Deno.serve(async (req) => {
 
     if (!Object.keys(updates).length) return json({ error: "Nothing to update." }, 400);
 
-    const { error: updateErr } = await adminClient.from("profiles").update(updates).eq("id", userId);
+    // Written with the caller's own session, not the secret key, so the
+    // database's row-level security checks the change a second time and
+    // the audit log records who made it.
+    const { data: updated, error: updateErr } = await callerClient
+      .from("profiles").update(updates).eq("id", userId).select("id");
+    if (!updateErr && (!updated || !updated.length)) return json({ error: "Not allowed." }, 403);
     if (updateErr) return json({ error: updateErr.message }, 400);
     return json({ ok: true });
   }

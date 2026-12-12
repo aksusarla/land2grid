@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Pull project data from a shared Google Sheet into data/projects.json.
+"""LEGACY, DO NOT USE. Project data is confidential and lives in Supabase.
+
+Running this would write project details into data/projects.json, a
+public file on a public repository and website. Manage projects from
+admin.html instead.
+
+Original description: pull project data from a shared Google Sheet into data/projects.json.
 
 WHY THIS EXISTS
 ----------------
@@ -64,6 +70,8 @@ data/projects.json), then commit and push like any other change:
 This script never pushes or commits on its own.
 """
 
+import sys
+sys.exit("sync_from_sheet.py is retired: project data is confidential and lives in Supabase. Use admin.html.")
 import csv
 import io
 import json

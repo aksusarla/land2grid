@@ -16,7 +16,8 @@
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
 <link rel="stylesheet" href="assets/offerings.css?v=5">
-<link rel="stylesheet" href="assets/brand.css?v=7">
+<link rel="stylesheet" href="assets/brand.css?v=8">
+<link rel="stylesheet" href="assets/account.css?v=1">
 </head>
 <body>
 
@@ -52,6 +53,11 @@
 <a href="careers.html">Careers</a>
 </nav>
 <a href="dashboard.html" class="nav-find" target="_blank" rel="noopener"><span class="full">Live Projects</span><span class="short">Projects</span></a>
+<div class="nav-auth" id="nav-auth">
+<a class="nav-login" href="login.html">Log in</a>
+<a class="nav-signup" href="signup.html">Sign up</a>
+</div>
+<script src="assets/session-nav.js?v=1" defer></script>
 </div>
 </header>
 
@@ -96,7 +102,8 @@
 <a href="dashboard.html">Live projects</a>
 <a href="insights.html">News &amp; insights</a>
 <a href="careers.html">Careers</a>
-<a href="login.html">Partner login</a>
+<a href="login.html">Log in</a>
+<a href="signup.html">Create an account</a>
 </div>
 <div class="footer-col">
 <h4>Contact</h4>
@@ -113,8 +120,8 @@
 </footer>
 
 <script src="assets/main.js?v=24"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/auth.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="assets/auth.js?v=3"></script>
 <script src="assets/workflow.js?v=5"></script>
 <script>
 (function () {
@@ -145,9 +152,12 @@
 
   client.auth.getSession().then(function (res) {
     var session = res.data && res.data.session;
-    if (!session) { window.location.href = 'login.html'; return; }
+    if (!session) { window.location.href = 'login.html?next=documents.html'; return; }
 
     return window.L2G_AUTH.getProfile().then(function (profile) {
+      // Pending, rejected and suspended accounts get nothing from the
+      // database anyway; send them to their account status page.
+      if (!profile || profile.status !== 'approved') { window.location.replace('account.html'); return; }
       var staff = profile && (profile.role === 'admin' || profile.role === 'bd');
       var companyId = profile && profile.company_id;
       return Promise.all([
@@ -204,7 +214,8 @@
         '<button type="button" class="btn btn-sm portal-stands" data-id="' + esc(p.id) + '">Where this project stands &rarr;</button>' +
         '<div class="portal-docs"><h4>Documents</h4>' +
         (pd.length ? '<ul>' + pd.map(function (d) {
-          return '<li><a href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + esc(d.name) + '</a></li>';
+          var safe = /^https?:\/\//i.test(d.url || '') ? d.url : '#';
+          return '<li><a href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + esc(d.name) + '</a></li>';
         }).join('') + '</ul>' : '<p>No documents shared yet.</p>') + '</div>' +
         '<div class="portal-project-foot"><span>Updated ' + esc(fmtDate(p.last_updated)) + '</span>' +
         '<a href="#workflow" class="portal-wf-link" data-state="' + esc(p.state) + '">' + esc(p.state) + ' workflow &rarr;</a></div>' +
@@ -253,7 +264,7 @@
 
   function bindSignout() {
     document.getElementById('signout-btn').addEventListener('click', function () {
-      client.auth.signOut().then(function () { window.location.href = 'login.html'; });
+      window.L2G_AUTH.signOut().then(function () { window.location.href = 'login.html?signedout=1'; });
     });
   }
 })();

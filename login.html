@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Partner Login | land2grid</title>
-<meta name="description" content="Sign in to land2grid's partner portal.">
+<title>Log in | land2grid</title>
+<meta name="description" content="Log in to the land2grid platform.">
 <meta name="robots" content="noindex">
-<link rel="canonical" href="https://land2grid.com/login.html">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="assets/favicon-16.png" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -14,225 +14,242 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css?v=116">
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
-<link rel="stylesheet" href="assets/recolour.css?v=1.1">
-<link rel="stylesheet" href="assets/offerings.css?v=5">
-<link rel="stylesheet" href="assets/brand.css?v=7">
+<link rel="stylesheet" href="assets/brand.css?v=8">
+<link rel="stylesheet" href="assets/account.css?v=1">
 </head>
-<body>
+<body class="auth-page">
+<div class="auth-shell">
+<aside class="auth-brand" aria-hidden="false">
+<a class="auth-logo" href="index.html" aria-label="land2grid home"><img src="assets/logo-mark.svg" alt="" width="36" height="36"><span class="logo-word"><span class="logo-land">land</span><span class="logo-two">2</span><span class="logo-grid">grid</span></span></a>
+<div class="auth-brand-copy">
+<span class="kicker">Integrated RE platform</span>
+<h2>Land, grid and offtake, in one view.</h2>
+<p>The project workspace for IPPs, EPCs, developers, C&amp;I consumers and investors building renewable energy across India.</p>
+<ul class="auth-proof">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg><div>Project intelligence<span>Land, connectivity and PPA status for every site in the pipeline.</span></div></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h6v5H4zM14 13h6v5h-6zM10 8.5h2.5a1.5 1.5 0 0 1 1.5 1.5v5.5"/></svg><div>State connectivity flowcharts<span>Steps, timelines, fees and guarantees, state by state.</span></div></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="1.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg><div>Verified company access<span>Every account is reviewed. Documents are shared per company.</span></div></li>
+</ul>
+</div>
+<div class="auth-stats"><div><strong>9</strong><span>States</span></div><div><strong>3</strong><span>Value-chain pillars</span></div><div><strong>1</strong><span>Accountable team</span></div></div>
+</aside>
+<main class="auth-main">
+<div class="auth-top">
+<a class="auth-logo auth-mlogo" href="index.html" aria-label="land2grid home"><img src="assets/logo-mark.svg" alt="" width="30" height="30"><span class="logo-word"><span class="logo-land">land</span><span class="logo-two">2</span><span class="logo-grid">grid</span></span></a>
+<a class="auth-back" href="index.html">&larr; Back to website</a>
+<span>New here? <a href="signup.html" id="to-signup">Create an account</a></span>
+</div>
+<div class="auth-center">
 
-<header class="site">
-<div class="wrap">
-<button class="nav-toggle" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
-<a class="logo" href="index.html" aria-label="land2grid"><img class="logo-mark" src="assets/logo-mark.svg" alt="" width="52" height="52"><span class="logo-word"><span class="logo-land">land</span><span class="logo-two">2</span><span class="logo-grid">grid</span></span></a>
-<nav class="primary" aria-label="Primary">
-<a href="index.html" class="nav-home">Home</a>
-<a href="about.html">About Us</a>
-<div class="nav-item has-sub">
-<a href="services/what-we-do.html" class="nav-parent">What We Do</a>
-<button type="button" class="sub-toggle" aria-expanded="false" aria-controls="wwd-menu" aria-label="Show What We Do menu"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="sub-menu" id="wwd-menu">
-<div class="sub-col">
-<span class="sub-head">For IPPs &amp; EPCs</span>
-<a href="services/ready-to-build-spv.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg><strong>Ready SPVs</strong><span class="sub-tick"><span class="sub-tick-track"><span>Land secured &middot; Grid connectivity in place &middot; C&amp;I buyer lined up &middot; Ready to build &middot; </span><span aria-hidden="true">Land secured &middot; Grid connectivity in place &middot; C&amp;I buyer lined up &middot; Ready to build &middot; </span></span></span></a>
-<a href="services/spv-development.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><strong>SPV Development</strong><span class="sub-tick"><span class="sub-tick-track"><span>Land in your SPV&#8217;s name &middot; Connectivity filed &middot; Buyer alongside &middot; One accountable team &middot; </span><span aria-hidden="true">Land in your SPV&#8217;s name &middot; Connectivity filed &middot; Buyer alongside &middot; One accountable team &middot; </span></span></span></a>
-<a href="services/ci-customer-acquisition.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg><strong>Customer Acquisition</strong><span class="sub-tick"><span class="sub-tick-track"><span>Demand mapping &middot; Qualified C&amp;I leads &middot; PPA negotiation &middot; Open access and group captive &middot; </span><span aria-hidden="true">Demand mapping &middot; Qualified C&amp;I leads &middot; PPA negotiation &middot; Open access and group captive &middot; </span></span></span></a>
-<a href="services/land-acquisition.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg><strong>Land Acquisition</strong><span class="sub-tick"><span class="sub-tick-track"><span>Site search &middot; Aggregation &middot; Title clearance &middot; Purchase or lease &middot; Nine states &middot; </span><span aria-hidden="true">Site search &middot; Aggregation &middot; Title clearance &middot; Purchase or lease &middot; Nine states &middot; </span></span></span></a>
+<section class="auth-box" id="view-login" aria-labelledby="login-title">
+<h1 id="login-title">Welcome back</h1>
+<p class="lede">Log in to your land2grid account to view project intelligence and flowcharts.</p>
+<div class="a-alert" id="login-alert" hidden></div>
+<form id="login-form" novalidate>
+<div class="f">
+<label for="login-email">Work email</label>
+<input id="login-email" name="email" type="email" inputmode="email" autocomplete="username" required placeholder="name@company.com">
+<p class="f-msg" data-hint=""></p>
 </div>
-<div class="sub-col">
-<span class="sub-head">For C&amp;I consumers</span>
-<a href="services/power-trading.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><strong>Power Trading</strong><span class="sub-tick"><span class="sub-tick-track"><span>Day-Ahead Market &middot; Bilateral contracts &middot; Green Day-Ahead Market &middot; Pan-India open access &middot; </span><span aria-hidden="true">Day-Ahead Market &middot; Bilateral contracts &middot; Green Day-Ahead Market &middot; Pan-India open access &middot; </span></span></span></a>
-<a href="services/bess-integration.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/><path d="m11 9-2 3h4l-2 3"/></svg><strong>BESS Integration</strong><span class="sub-tick"><span class="sub-tick-track"><span>Peak shaving &middot; Time-of-day shifting &middot; Capex or opex &middot; Partner-delivered &middot; </span><span aria-hidden="true">Peak shaving &middot; Time-of-day shifting &middot; Capex or opex &middot; Partner-delivered &middot; </span></span></span></a>
-<a href="services/solar-bess-epc.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 17 6.5 8h11L20 17z"/><path d="M12 8v9M5.2 12.5h13.6"/><path d="M12 17v4M8 21h8"/></svg><strong>Solar + BESS EPC</strong><span class="sub-tick"><span class="sub-tick-track"><span>Up to 10 MWp &middot; Rooftop and ground-mount &middot; Approvals included &middot; Partner-delivered &middot; </span><span aria-hidden="true">Up to 10 MWp &middot; Rooftop and ground-mount &middot; Approvals included &middot; Partner-delivered &middot; </span></span></span></a>
+<div class="f">
+<label for="login-password">Password <button type="button" class="a-link" id="to-forgot" style="font-size:.82rem">Forgot password?</button></label>
+<div class="f-input"><input id="login-password" name="password" type="password" autocomplete="current-password" required><button type="button" class="f-pw-toggle" data-pw-toggle="login-password" aria-label="Show password" aria-pressed="false">Show</button></div>
+<p class="f-msg" data-hint=""></p>
 </div>
-<a class="sub-all" href="services/what-we-do.html">See the full Integrated RE Platform &rarr;</a>
-</div>
-</div>
-<a href="for-businesses.html">For Businesses</a>
-<a href="insights.html">News &amp; Insights</a>
-<a href="careers.html">Careers</a>
-</nav>
-<a href="dashboard.html" class="nav-find" target="_blank" rel="noopener"><span class="full">Live Projects</span><span class="short">Projects</span></a>
-</div>
-</header>
-
-<main>
-<div class="wrap">
-<div class="page-head">
-<span class="eyebrow">Partner access</span>
-<h1>Sign in</h1>
-<p>For land2grid's team and invited partners. Don't have an account yet? <a href="contact.html">Get in touch</a>.</p>
-</div>
-
-<div class="auth-card" id="auth-card">
-<form class="contact-form auth-form" id="login-form">
-<label for="email">Email</label>
-<input id="email" name="email" type="email" required autocomplete="username">
-<label for="password">Password</label>
-<input id="password" name="password" type="password" required autocomplete="current-password">
-<button class="btn" type="submit" id="login-submit">Sign in</button>
-<p class="auth-message" id="auth-message" role="status"></p>
+<button class="a-btn" type="submit" id="login-submit"><span class="label">Log in</span><span class="arrow" aria-hidden="true">&rarr;</span></button>
 </form>
-<form class="contact-form auth-form" id="setpw-form" hidden>
-<label for="setpw-password">Choose a password</label>
-<input id="setpw-password" name="password" type="password" required autocomplete="new-password" minlength="6">
-<label for="setpw-confirm">Confirm password</label>
-<input id="setpw-confirm" name="confirm" type="password" required autocomplete="new-password" minlength="6">
-<button class="btn" type="submit" id="setpw-submit">Set password &amp; continue</button>
-<p class="auth-message" id="setpw-message" role="status"></p>
+<p class="a-alt">Don&rsquo;t have an account? <a href="signup.html" id="to-signup-2">Create one with your company email</a></p>
+</section>
+
+<section class="auth-box" id="view-forgot" aria-labelledby="forgot-title" hidden>
+<h1 id="forgot-title">Reset your password</h1>
+<p class="lede">Enter the email you registered with. We&rsquo;ll send you a secure link to choose a new password.</p>
+<div class="a-alert" id="forgot-alert" hidden></div>
+<form id="forgot-form" novalidate>
+<div class="f">
+<label for="forgot-email">Work email</label>
+<input id="forgot-email" type="email" inputmode="email" autocomplete="username" required placeholder="name@company.com">
+<p class="f-msg" data-hint=""></p>
+</div>
+<button class="a-btn" type="submit" id="forgot-submit"><span class="label">Send reset link</span></button>
 </form>
+<p class="a-alt"><button type="button" class="a-link" id="back-login">&larr; Back to log in</button></p>
+</section>
+
+<section class="auth-box" id="view-setpw" aria-labelledby="setpw-title" hidden>
+<h1 id="setpw-title">Choose a new password</h1>
+<p class="lede">Use at least 10 characters with a mix of letters, numbers and symbols.</p>
+<div class="a-alert" id="setpw-alert" hidden></div>
+<form id="setpw-form" novalidate>
+<div class="f">
+<label for="setpw-password">New password</label>
+<div class="f-input"><input id="setpw-password" type="password" autocomplete="new-password" required minlength="10"><button type="button" class="f-pw-toggle" data-pw-toggle="setpw-password" aria-pressed="false">Show</button></div>
+<div class="pw-meter" id="setpw-meter" data-score="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<p class="f-msg" id="setpw-strength" data-hint="" aria-live="polite"></p>
 </div>
+<div class="f">
+<label for="setpw-confirm">Confirm new password</label>
+<div class="f-input"><input id="setpw-confirm" type="password" autocomplete="new-password" required><button type="button" class="f-pw-toggle" data-pw-toggle="setpw-confirm" aria-pressed="false">Show</button></div>
+<p class="f-msg" data-hint=""></p>
 </div>
+<button class="a-btn" type="submit" id="setpw-submit"><span class="label">Save password and continue</span></button>
+</form>
+</section>
+
+</div>
+<div class="auth-foot"><span>&copy; 2026 land2grid. Protected by row-level security.</span><span><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="contact.html">Help</a></span></div>
 </main>
-
-<footer class="site band-navy">
-<div class="wrap footer-grid">
-<div class="footer-brand">
-<a class="logo" href="index.html" aria-label="land2grid"><span class="logo-word"><span class="logo-land">land</span><span class="logo-two">2</span><span class="logo-grid">grid</span></span></a>
-<p class="footer-about">An integrated renewable energy platform. Land, grid connectivity and industrial offtake for solar, wind and storage projects across India, delivered by one accountable team.</p>
-<div class="social-row">
-<a href="https://www.linkedin.com/company/land2grid-re-india/" target="_blank" rel="noopener noreferrer" aria-label="Land2Grid on LinkedIn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm7 0h3.6v1.7h.05c.5-.95 1.75-1.95 3.6-1.95 3.85 0 4.55 2.5 4.55 5.75V21h-4v-5.65c0-1.35-.03-3.1-1.9-3.1-1.9 0-2.2 1.5-2.2 3V21h-4V9Z"/></svg></a>
 </div>
-</div>
-<div class="footer-col">
-<h4>What we do</h4>
-<a href="services/ready-to-build-spv.html">Ready SPVs</a>
-<a href="services/spv-development.html">SPV Development</a>
-<a href="services/land-acquisition.html">Land Acquisition</a>
-<a href="services/ci-customer-acquisition.html">Customer Acquisition</a>
-<a href="services/power-trading.html">Power Trading</a>
-<a href="services/bess-integration.html">BESS Integration</a>
-<a href="services/solar-bess-epc.html">Solar + BESS EPC</a>
-</div>
-<div class="footer-col">
-<h4>Company</h4>
-<a href="about.html">About us</a>
-<a href="services/what-we-do.html">Integrated RE Platform</a>
-<a href="for-businesses.html">For businesses</a>
-<a href="dashboard.html">Live projects</a>
-<a href="insights.html">News &amp; insights</a>
-<a href="careers.html">Careers</a>
-<a href="login.html">Partner login</a>
-</div>
-<div class="footer-col">
-<h4>Contact</h4>
-<p>WeWork Manyata Tech Park<br>Bengaluru 560045, India</p>
-<a href="mailto:contact@land2grid.com">contact@land2grid.com</a>
-<a class="footer-phone" href="tel:+918920339597">+91 89203 39597</a>
-<a href="contact.html">Send us a message</a>
-<a class="footer-whatsapp" href="https://wa.me/918920339597" target="_blank" rel="noopener noreferrer" aria-label="Talk to us on WhatsApp"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.47-1.76-1.65-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.75-.72 2-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35ZM12.04 21.8h-.01a9.8 9.8 0 0 1-5-1.37l-.36-.21-3.72.98 1-3.63-.24-.37a9.8 9.8 0 0 1-1.5-5.22c0-5.42 4.41-9.83 9.84-9.83 2.63 0 5.1 1.03 6.95 2.88a9.77 9.77 0 0 1 2.88 6.96c0 5.42-4.41 9.83-9.84 9.83Zm8.37-18.2A11.75 11.75 0 0 0 12.04.13C5.52.13.2 5.44.2 11.97c0 2.09.55 4.12 1.58 5.92L.1 24l6.27-1.64a11.8 11.8 0 0 0 5.66 1.44h.01c6.52 0 11.84-5.31 11.84-11.84 0-3.16-1.23-6.13-3.47-8.37Z"/></svg>Talk to us on WhatsApp</a>
-</div>
-</div>
-<div class="wrap footer-bottom">
-<span class="footer-copy">&copy; 2026 land2grid. All rights reserved.</span><nav class="footer-legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="cookie-policy.html">Cookie policy</a><span class="footer-credit">Icons by <a href="https://thenounproject.com" target="_blank" rel="noopener">The Noun Project</a></span></nav>
-</div>
-</footer>
-
-<script src="assets/main.js?v=24"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/auth.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="assets/auth.js?v=3"></script>
+<script src="assets/auth-ui.js?v=1"></script>
 <script>
 (function () {
-  var card = document.getElementById('auth-card');
+  var A = window.L2G_AUTH, U = window.L2G_UI;
+  var params = new URLSearchParams(location.search);
+  var next = A.safeNext(params.get('next'));
+  var views = { login: 'view-login', forgot: 'view-forgot', setpw: 'view-setpw' };
+  function show(v) {
+    Object.keys(views).forEach(function (k) { document.getElementById(views[k]).hidden = k !== v; });
+    var first = document.querySelector('#' + views[v] + ' input');
+    if (first) setTimeout(function () { first.focus(); }, 30);
+  }
+  U.wirePasswordToggles();
+  if (next) {
+    ['to-signup', 'to-signup-2'].forEach(function (id) { document.getElementById(id).href = 'signup.html?next=' + encodeURIComponent(next); });
+  }
 
-  if (!window.L2G_AUTH || !window.L2G_AUTH.isConfigured()) {
-    card.innerHTML =
-      '<p class="panel-empty">Partner login isn\'t set up yet. Check back soon, or ' +
-      '<a href="contact.html">contact us</a> if you were expecting access.</p>';
+  var loginAlert = document.getElementById('login-alert');
+  if (!A.isConfigured() || !A.getClient()) {
+    U.showAlert(loginAlert, 'err', 'Sign-in is temporarily unavailable. Please try again shortly, or <a href="contact.html">contact us</a>.');
+    document.getElementById('login-submit').disabled = true;
     return;
   }
+  var client = A.getClient();
 
-  // An invite or password-reset email lands here with #access_token=...&type=invite
-  // (or type=recovery) in the URL. The supabase-js client reads that hash and signs
-  // the browser in automatically (it's what detectSessionInUrl, on by default, does),
-  // but an invite/recovery link proves identity, not a password, someone still needs
-  // to set one before "Sign in" will ever work for them again. Capture the hash
-  // ourselves, synchronously, since the client clears it from the URL once it's read.
-  var hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-  var flowType = hashParams.get('type');
-  var hashError = hashParams.get('error_description');
-  var isSetPasswordFlow = (flowType === 'invite' || flowType === 'recovery') && hashParams.get('access_token');
+  // Invite and password-reset links land here with #access_token=...&type=invite|recovery.
+  // Read the hash before supabase-js consumes it.
+  var hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  var hashType = hash.get('type');
+  var hashError = hash.get('error_description');
+  var setPasswordFlow = (hashType === 'invite' || hashType === 'recovery') && hash.get('access_token');
 
-  var loginForm = document.getElementById('login-form');
-  var message = document.getElementById('auth-message');
-  var submitBtn = document.getElementById('login-submit');
+  if (hashError) U.showAlert(loginAlert, 'err', U.esc(hashError.replace(/\+/g, ' ')) + '. Request a new link and try again.');
+  if (params.get('signedout')) U.showAlert(loginAlert, 'ok', 'You&rsquo;ve been logged out securely.');
+  if (params.get('expired')) U.showAlert(loginAlert, 'info', 'Your session has expired. Please log in again.');
+  if (params.get('reset')) U.showAlert(loginAlert, 'ok', 'Password updated. Log in with your new password.');
+  if (params.get('email')) document.getElementById('login-email').value = params.get('email');
 
-  var setpwForm = document.getElementById('setpw-form');
-  var setpwMessage = document.getElementById('setpw-message');
-  var setpwSubmit = document.getElementById('setpw-submit');
-
-  var supabaseClient = window.L2G_AUTH.getClient();
-
-  if (hashError) {
-    message.textContent = hashError.replace(/\+/g, ' ') + ' Ask whoever invited you to send a fresh link.';
+  function routeIn() {
+    return A.getAccess().then(function (access) { location.replace(A.destinationFor(access, next)); });
   }
 
-  if (isSetPasswordFlow) {
-    loginForm.hidden = true;
-    setpwForm.hidden = false;
+  if (setPasswordFlow) {
+    show('setpw');
+    if (hashType === 'invite') {
+      document.getElementById('setpw-title').textContent = 'Welcome to land2grid';
+      document.querySelector('#view-setpw .lede').textContent = 'You’ve been invited. Choose a password to finish setting up your account.';
+    }
   } else {
-    // Already signed in from an earlier visit? skip straight to the portal.
-    supabaseClient.auth.getSession().then(function (res) {
-      if (res.data && res.data.session) window.location.href = 'documents.html';
-    });
+    client.auth.getSession().then(function (r) { if (r.data && r.data.session && !params.get('signedout')) routeIn(); });
   }
 
-  loginForm.addEventListener('submit', function (e) {
+  // ---------- log in ----------
+  var form = document.getElementById('login-form');
+  var emailIn = document.getElementById('login-email');
+  var pwIn = document.getElementById('login-password');
+  var btn = document.getElementById('login-submit');
+  form.addEventListener('submit', function (e) {
     e.preventDefault();
-    message.textContent = '';
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Signing in…';
-
-    var email = document.getElementById('email').value.trim();
-    var password = document.getElementById('password').value;
-
-    supabaseClient.auth.signInWithPassword({ email: email, password: password })
-      .then(function (res) {
-        if (res.error) {
-          message.textContent = res.error.message || 'Could not sign in. Check your email and password.';
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Sign in';
+    U.showAlert(loginAlert, null);
+    var email = emailIn.value.trim();
+    var ok = true;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { U.setField(emailIn, 'invalid', 'Enter the email address you registered with.'); ok = false; } else U.setField(emailIn, null);
+    if (!pwIn.value) { U.setField(pwIn, 'invalid', 'Enter your password.'); ok = false; } else U.setField(pwIn, null);
+    if (!ok) { form.querySelector('[aria-invalid="true"]').focus(); return; }
+    U.setLoading(btn, true);
+    client.auth.signInWithPassword({ email: email, password: pwIn.value }).then(function (res) {
+      if (res.error) {
+        var msg = A.friendlyError(res.error, 'We couldn’t log you in. Please try again.');
+        if (/not confirmed/i.test(res.error.message || '') || res.error.code === 'email_not_confirmed') {
+          client.auth.resend({ type: 'signup', email: email }).catch(function () {});
+          location.href = 'verify.html?email=' + encodeURIComponent(email) + (next ? '&next=' + encodeURIComponent(next) : '');
           return;
         }
-        window.location.href = 'documents.html';
-      })
-      .catch(function () {
-        message.textContent = 'Something went wrong signing in. Please try again.';
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Sign in';
-      });
+        U.showAlert(loginAlert, 'err', U.esc(msg));
+        U.setLoading(btn, false);
+        pwIn.value = '';
+        pwIn.focus();
+        return;
+      }
+      routeIn();
+    }).catch(function (err) {
+      U.showAlert(loginAlert, 'err', U.esc(A.friendlyError(err)));
+      U.setLoading(btn, false);
+    });
   });
 
-  setpwForm.addEventListener('submit', function (e) {
+  // ---------- forgot password ----------
+  document.getElementById('to-forgot').addEventListener('click', function () {
+    document.getElementById('forgot-email').value = emailIn.value;
+    show('forgot');
+  });
+  document.getElementById('back-login').addEventListener('click', function () { show('login'); });
+  var fForm = document.getElementById('forgot-form');
+  var fBtn = document.getElementById('forgot-submit');
+  var fAlert = document.getElementById('forgot-alert');
+  fForm.addEventListener('submit', function (e) {
     e.preventDefault();
-    setpwMessage.textContent = '';
+    var input = document.getElementById('forgot-email');
+    var email = input.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { U.setField(input, 'invalid', 'Enter a valid email address.'); input.focus(); return; }
+    U.setField(input, null);
+    U.setLoading(fBtn, true);
+    var redirectTo = location.origin + location.pathname;
+    client.auth.resetPasswordForEmail(email, { redirectTo: redirectTo }).then(function (res) {
+      U.setLoading(fBtn, false);
+      if (res.error && (res.error.status === 429 || /rate/i.test(res.error.message || ''))) {
+        U.showAlert(fAlert, 'err', U.esc(A.friendlyError(res.error)));
+        return;
+      }
+      // Same message whether or not the account exists, so this form
+      // can't be used to find out who has an account.
+      U.showAlert(fAlert, 'ok', 'If an account exists for <strong>' + U.esc(email) + '</strong>, a reset link is on its way. It expires in 1 hour.');
+      fBtn.disabled = true;
+      setTimeout(function () { fBtn.disabled = false; }, 60000);
+    });
+  });
 
-    var password = document.getElementById('setpw-password').value;
-    var confirm = document.getElementById('setpw-confirm').value;
-    if (password !== confirm) {
-      setpwMessage.textContent = 'Those two passwords don\'t match.';
-      return;
-    }
-
-    setpwSubmit.disabled = true;
-    setpwSubmit.textContent = 'Setting password…';
-
-    // The invite/recovery link already signed this browser in (via the URL hash
-    // above); updateUser just attaches a password to that same account.
-    supabaseClient.auth.updateUser({ password: password })
-      .then(function (res) {
-        if (res.error) {
-          setpwMessage.textContent = res.error.message || 'Could not set your password. Try again.';
-          setpwSubmit.disabled = false;
-          setpwSubmit.textContent = 'Set password & continue';
-          return;
-        }
-        window.location.href = 'documents.html';
-      })
-      .catch(function () {
-        setpwMessage.textContent = 'Something went wrong. Please try again.';
-        setpwSubmit.disabled = false;
-        setpwSubmit.textContent = 'Set password & continue';
-      });
+  // ---------- set password (invite / recovery) ----------
+  var sForm = document.getElementById('setpw-form');
+  var sPw = document.getElementById('setpw-password');
+  var sCf = document.getElementById('setpw-confirm');
+  var sBtn = document.getElementById('setpw-submit');
+  var sAlert = document.getElementById('setpw-alert');
+  var meter = document.getElementById('setpw-meter');
+  var strength = document.getElementById('setpw-strength');
+  sPw.addEventListener('input', function () {
+    var s = A.passwordStrength(sPw.value);
+    meter.setAttribute('data-score', sPw.value ? s.score : 0);
+    strength.textContent = sPw.value ? 'Strength: ' + s.label : '';
+  });
+  sForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    U.showAlert(sAlert, null);
+    var s = A.passwordStrength(sPw.value);
+    if (!s.ok) { U.setField(sPw, 'invalid', 'Use at least 10 characters with three of: lower case, upper case, numbers, symbols.'); sPw.focus(); return; }
+    U.setField(sPw, 'valid');
+    if (sPw.value !== sCf.value) { U.setField(sCf, 'invalid', 'The two passwords don’t match.'); sCf.focus(); return; }
+    U.setField(sCf, 'valid');
+    U.setLoading(sBtn, true);
+    client.auth.updateUser({ password: sPw.value }).then(function (res) {
+      if (res.error) {
+        U.showAlert(sAlert, 'err', U.esc(A.friendlyError(res.error, 'We couldn’t save your password. Request a new link and try again.')));
+        U.setLoading(sBtn, false);
+        return;
+      }
+      routeIn();
+    });
   });
 })();
 </script>
