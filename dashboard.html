@@ -24,8 +24,8 @@
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
 <link rel="stylesheet" href="assets/offerings.css?v=5">
-<link rel="stylesheet" href="assets/brand.css?v=8">
-<link rel="stylesheet" href="assets/account.css?v=1">
+<link rel="stylesheet" href="assets/brand.css?v=9">
+<link rel="stylesheet" href="assets/account.css?v=2">
 </head>
 <body>
 
@@ -182,13 +182,14 @@
 </div>
 </div>
 <div class="wrap footer-bottom">
-<span class="footer-copy">&copy; 2026 land2grid. All rights reserved.</span><nav class="footer-legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="cookie-policy.html">Cookie policy</a><span class="footer-credit">Icons by <a href="https://thenounproject.com" target="_blank" rel="noopener">The Noun Project</a></span></nav>
+<span class="footer-copy">&copy; 2026 land2grid. All rights reserved.</span><nav class="footer-legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="cookie-policy.html">Cookie policy</a></nav>
 </div>
 </footer>
 
 <script src="assets/main.js?v=24"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="assets/auth.js?v=3"></script>
+<script src="assets/icons.js?v=1"></script>
+<script src="assets/auth.js?v=4"></script>
 <script src="assets/workflow.js?v=5"></script>
 <script>
 // Live Projects dashboard: click a state on the map, see its sites.
@@ -200,11 +201,9 @@
   // accounts receive only per-state totals (see the loader at the end).
   var PROJECTS = {};
 
-  var ICON = {
-    land: 'assets/icons/land-management.svg',
-    grid: 'assets/icons/grid-connectivity.svg',
-    customer: 'assets/icons/customer-acquisition.svg'
-  };
+  // Outline icons from the shared set (assets/icons.js).
+  var ICON = { land: 'land', grid: 'grid', customer: 'offtake' };
+  function ic(name) { return window.L2G_ICON ? window.L2G_ICON(name) : ''; }
 
   // Per-state bounding boxes in the map's own viewBox units (computed
   // once from the same boundary data the paths were drawn from), used
@@ -358,7 +357,7 @@
 
     function chip(icon, label, value) {
       return (
-        '<div class="chip"><div class="chip-head"><img src="' + ICON[icon] + '" alt="" width="14" height="14">' +
+        '<div class="chip"><div class="chip-head">' + ic(ICON[icon]) +
         '<strong>' + label + '</strong></div><span class="chip-value">' + value + '</span></div>'
       );
     }
@@ -411,7 +410,6 @@
               '<span>' + (stateLabel ? '<span class="project-state-tag">' + stateLabel + '</span>' : '') +
               '<span class="project-name"><span class="pv-tag">Sample</span>' + p.name + '</span>' +
               '<span class="project-meta">' + p.capacity + ' MW</span></span>' +
-              '<span class="project-badge">Members only</span>' +
             '</div>' +
             '<div class="project-chips" aria-hidden="true">' +
               chip('land', 'Land', 'Identified, under DD') +
@@ -419,7 +417,7 @@
               chip('customer', 'PPA', 'Under discussion') +
             '</div>' +
             '<div class="pv-unlock"><span>Name, site, status and documents are visible to approved members.</span>' +
-            '<button type="button" class="a-link pv-open"><b>Log in to view</b></button></div>' +
+            '<button type="button" class="a-link pv-open"><b>' + ic('lock') + 'Log in to view</b></button></div>' +
           '</div>'
         );
       }
@@ -462,7 +460,7 @@
       if (!list) {
         panel.innerHTML =
           '<span class="panel-state">' + stateName + '</span>' +
-          '<button type="button" class="wf-typical signed-only' + (PREVIEW ? ' is-preview' : '') + '" data-state="' + stateName + '">' + (PREVIEW ? '&#128274; ' : '') + 'Typical project workflow in ' + stateName + ' &rarr;</button>' +
+          '<button type="button" class="wf-typical signed-only' + (PREVIEW ? ' is-preview' : '') + '" data-state="' + stateName + '">' + (PREVIEW ? ic('lock') : '') + 'Typical project workflow in ' + stateName + (PREVIEW ? '' : ' &rarr;') + '</button>' +
           '<p class="panel-empty">No active sites here yet. <a href="contact.html">Tell us what you\'re looking for</a> and we\'ll check the live list.</p>';
         return;
       }
@@ -473,7 +471,7 @@
 
       panel.innerHTML =
         '<span class="panel-state">' + stateName + '</span>' +
-        '<button type="button" class="wf-typical signed-only' + (PREVIEW ? ' is-preview' : '') + '" data-state="' + stateName + '">' + (PREVIEW ? '&#128274; ' : '') + 'Typical project workflow in ' + stateName + ' &rarr;</button>' +
+        '<button type="button" class="wf-typical signed-only' + (PREVIEW ? ' is-preview' : '') + '" data-state="' + stateName + '">' + (PREVIEW ? ic('lock') : '') + 'Typical project workflow in ' + stateName + (PREVIEW ? '' : ' &rarr;') + '</button>' +
         '<p class="panel-sub">' + list.length + ' active site' + (list.length === 1 ? '' : 's') + '</p>' +
         '<div class="panel-cards">' + cardsHTML + '</div>';
 

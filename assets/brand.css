@@ -1,21 +1,20 @@
-/* land2grid brand layer v2 (December 2026)
+/* land2grid brand layer v3 (December 2026)
    ------------------------------------------------------------------
-   Loaded last on every public page, after style.css, tokens.css,
-   recolour.css and offerings.css. It moves the site from a
-   "startup template" register to the register of an established
-   infrastructure company:
+   Loaded last on every public page. The written rules live in
+   docs/BRAND.md; this file is their CSS. In short:
 
-   - Type: Archivo for headings (set in medium weight, large and tight),
-     Source Sans 3 for body text. No heavy 800 weights, no trailing
-     full stops on headings.
-   - Colour: white and a cool stone grey carry the page; deep forest is
-     the institutional dark; gold is a thin accent only (rules, numbers,
-     the primary button). Ember orange stays in the logo and nowhere else.
-   - Shape: square corners (2px), hairline rules instead of shadows and
-     rounded cards, rectangular buttons with an arrow.
-   - Motion: no hover lifts, spotlights, pulses or wobbling icons. What
-     stays: hero video, fade-in on scroll, the menu ticker and the
-     scroll timeline on the offering pages.
+   - Type: Archivo for headings (medium weight, sentence case, no full
+     stop), Source Sans 3 for everything else. No 800 weights.
+   - Colour: white and stone carry the page; forest is the dark; gold is
+     an accent only (thin rules, key numbers, the primary button on
+     dark). Ember orange appears in the logo and nowhere else.
+   - Shape: 6px corners on controls (buttons, inputs, tags), 10px on
+     panels, cards and photos, square on rule-topped blocks. Hairline
+     rules instead of shadows; only dialogs get a shadow.
+   - Icons: one outline set (assets/icons.js), 24 grid, 1.7 stroke,
+     round ends, currentColor. No emoji, no filled or stock icons.
+   - Motion: fades and the few signature animations listed below. No
+     hover lifts, pulses or decorative artwork.
    ------------------------------------------------------------------ */
 
 :root{
@@ -738,3 +737,17 @@ html.motion .map-teaser.is-in .state.has-projects{fill:var(--b-gold)}
   .nav-acct-menu{position:fixed;left:.75rem;right:.75rem;top:calc(var(--header-h) + .25rem);min-width:0}
 }
 @media (max-width:30rem){ .nav-auth .nav-signup{display:none} .nav-auth .nav-login{display:inline-flex;height:2.4rem;padding:0 .4rem;font-size:.85rem} }
+
+/* ---------- v3: one accent, one tag, one icon set ---------- */
+/* ember stays in the logo: re-point the legacy "signal" orange to forest */
+:root{--signal:var(--b-forest);--signal-ink:#fff;--accent-hover:var(--b-gold)}
+.project-card.is-active{border-color:var(--b-forest) !important;background:var(--b-stone) !important;box-shadow:none !important}
+.project-state-tag{color:var(--b-gold-ink) !important}
+/* tags: one shape everywhere (stage badges, Sample, status) */
+.project-badge,.pv-tag,.tag{display:inline-flex;align-items:center;gap:.3rem;font-family:var(--font-body);font-size:.7rem !important;font-weight:600 !important;
+  letter-spacing:.08em;text-transform:uppercase;line-height:1;padding:.35rem .5rem !important;border-radius:var(--radius) !important;
+  background:var(--b-stone-2);color:var(--b-ink-2)}
+.pv-tag,.tag.accent{background:#fdf1d3 !important;color:var(--b-gold-ink) !important}
+.project-badge.is-done,.tag.ok{background:#e3f1e7 !important;color:#1f6b3a !important}
+/* the small "All India" control uses the site font like every other button */
+.map-reset{font-family:var(--font-body) !important;font-weight:600}
