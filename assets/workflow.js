@@ -224,5 +224,12 @@
     window.open(base + q, '_blank', 'noopener');
   }
 
-  window.L2G_WORKFLOW = { open: open, render: render, listSteps: listSteps, slug: slug, theme: theme };
+  // The parsed roadmap data (const D={lib,states}) for one state, with
+  // D.states cut down to that state, or null if it isn't published.
+  // Used by the partner workspace (assets/portal-core.js).
+  function getData(state) {
+    return fetchState(state).then(function (html) { return html ? parseData(html) : null; });
+  }
+
+  window.L2G_WORKFLOW = { open: open, render: render, listSteps: listSteps, slug: slug, theme: theme, getData: getData };
 })();

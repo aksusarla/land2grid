@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Partner portal | land2grid</title>
-<meta name="description" content="Shared documents for land2grid's team and partners.">
+<title>Partner workspace | land2grid</title>
+<meta name="description" content="Project progress, documents and tools for land2grid partners.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://land2grid.com/documents.html">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="assets/offerings.css?v=5">
 <link rel="stylesheet" href="assets/brand.css?v=11">
 <link rel="stylesheet" href="assets/account.css?v=3">
+<link rel="stylesheet" href="assets/portal.css?v=1">
 </head>
 <body>
 
@@ -58,11 +59,12 @@
 
 <main>
 <div class="wrap">
-<div class="page-head">
-<span class="eyebrow">Partner portal</span>
+<div class="page-head pw-head">
+<span class="eyebrow">Partner workspace</span>
 <h1>Where your projects stand</h1>
-<p>Status of each project you work on with land2grid, its shared documents, and the land and grid connection workflow for its state.</p>
+<p>Each project's place on its state's land and grid roadmap, what comes next, and what we need from you.</p>
 </div>
+<div id="pw-bar"></div>
 
 <div id="portal">
 <div class="panel auth-card"><p class="panel-empty">Checking your session&hellip;</p></div>
@@ -119,152 +121,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/icons.js?v=1"></script>
 <script src="assets/auth.js?v=5"></script>
-<script src="assets/workflow.js?v=7"></script>
-<script>
-(function () {
-  var root = document.getElementById('portal');
-  var BUCKET = 'partner-files';
-
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-  // Must match public.state_slug() in supabase/schema.sql.
-  function slug(s) { return String(s || '').trim().replace(/\s+/g, '-').toLowerCase(); }
-  function fmtDate(d) {
-    if (!d) return '';
-    var t = new Date(d + 'T00:00:00');
-    return isNaN(t) ? d : t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-  }
-  function message(html) {
-    root.innerHTML = '<div class="panel auth-card"><p class="panel-empty">' + html + '</p></div>';
-  }
-
-  if (!window.L2G_AUTH || !window.L2G_AUTH.isConfigured()) {
-    message('Partner login isn\'t set up yet. Check back soon.');
-    return;
-  }
-  var client = window.L2G_AUTH.getClient();
-
-  client.auth.getSession().then(function (res) {
-    var session = res.data && res.data.session;
-    if (!session) { window.location.href = 'login.html?next=documents.html'; return; }
-
-    return window.L2G_AUTH.getProfile().then(function (profile) {
-      // Pending, rejected and suspended accounts get nothing from the
-      // database anyway; send them to their account status page.
-      if (!profile || profile.status !== 'approved') { window.location.replace('account.html'); return; }
-      var staff = profile && (profile.role === 'admin' || profile.role === 'bd');
-      var companyId = profile && profile.company_id;
-      return Promise.all([
-        client.from('projects').select('*').order('state').order('name'),
-        client.from('documents').select('*'),
-        client.from('project_progress').select('project_id,step').then(function (r) { return r; }, function () { return { data: [] }; }),
-        companyId ? client.from('companies').select('name').eq('id', companyId).maybeSingle() : Promise.resolve({ data: null })
-      ]).then(function (r) {
-        var all = (r[0] && r[0].data) || [];
-        var docs = (r[1] && r[1].data) || [];
-        var progress = {};
-        ((r[2] && r[2].data) || []).forEach(function (x) { progress[x.project_id] = x.step; });
-        var company = r[3] && r[3].data && r[3].data.name;
-        var mine = staff ? all : all.filter(function (p) { return companyId && p.company_id === companyId; });
-        mine.forEach(function (p) { p._step = progress[p.id] || null; });
-        render(session, profile, staff, company, mine, docs);
-      });
-    });
-  }).catch(function () {
-    message('Something went wrong loading your projects. <a href="login.html">Try signing in again</a>.');
-  });
-
-  function render(session, profile, staff, company, projects, docs) {
-    var docsBy = {};
-    docs.forEach(function (d) { (docsBy[d.project_id] = docsBy[d.project_id] || []).push(d); });
-    var states = [];
-    projects.forEach(function (p) { if (states.indexOf(p.state) === -1) states.push(p.state); });
-
-    var h = '<div class="portal-bar"><span>Signed in as <b>' + esc(session.user.email) + '</b>' +
-      (company ? ' &middot; ' + esc(company) : '') + (staff ? ' &middot; land2grid team (sees every project)' : '') + '</span>' +
-      '<span class="portal-bar-actions">' + (profile && profile.role === 'admin' ? '<a href="admin.html">Admin page</a>' : '') +
-      '<button class="btn btn-sm outline" type="button" id="signout-btn">Sign out</button></span></div>';
-
-    if (!projects.length) {
-      h += '<div class="panel auth-card"><p class="panel-empty">Your login isn\'t linked to any projects yet. ' +
-        'Ask your land2grid contact to add you, or write to <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.</p></div>';
-      root.innerHTML = h;
-      bindSignout();
-      return;
-    }
-
-    h += '<h2 class="portal-h">Your projects</h2><div class="portal-projects">';
-    projects.forEach(function (p) {
-      var pd = docsBy[p.id] || [];
-      h += '<article class="card portal-project">' +
-        '<div class="portal-project-head"><div><h3>' + esc(p.name) + '</h3>' +
-        '<p class="portal-project-meta">' + esc(p.state) + ' &middot; ' + esc(p.capacity) + ' MW</p></div>' +
-        '<span class="portal-badge' + (p.badge_done ? ' is-done' : '') + '">' + esc(p.badge) + '</span></div>' +
-        '<dl class="portal-status">' +
-        '<div><dt>Land</dt><dd>' + esc(p.land) + '</dd></div>' +
-        '<div><dt>Grid connectivity</dt><dd>' + esc(p.connectivity) + '</dd></div>' +
-        '<div><dt>Power purchase (PPA)</dt><dd>' + esc(p.ppa) + '</dd></div>' +
-        '</dl>' +
-        '<button type="button" class="btn btn-sm portal-stands" data-id="' + esc(p.id) + '">Where this project stands &rarr;</button>' +
-        '<div class="portal-docs"><h4>Documents</h4>' +
-        (pd.length ? '<ul>' + pd.map(function (d) {
-          var safe = /^https?:\/\//i.test(d.url || '') ? d.url : '#';
-          return '<li><a href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + esc(d.name) + '</a></li>';
-        }).join('') + '</ul>' : '<p>No documents shared yet.</p>') + '</div>' +
-        '<div class="portal-project-foot"><span>Updated ' + esc(fmtDate(p.last_updated)) + '</span>' +
-        '<a href="#workflow" class="portal-wf-link" data-state="' + esc(p.state) + '">' + esc(p.state) + ' workflow &rarr;</a></div>' +
-        '</article>';
-    });
-    h += '</div>';
-
-    h += '<h2 class="portal-h" id="workflow">State workflows</h2>' +
-      '<p class="portal-sub">Every step to get land and a grid connection in the state, with timelines, fees and guarantees.' +
-      (staff ? '' : ' You see the states where you have a project with us.') + '</p>' +
-      '<div class="portal-tabs" role="tablist">' + states.map(function (s) {
-        return '<button type="button" class="portal-tab" data-state="' + esc(s) + '">' + esc(s) + '</button>';
-      }).join('') + '</div>' +
-      '<p><button type="button" class="btn btn-sm outline" id="wf-newtab" hidden>Open in a new tab</button></p>' +
-      '<div class="admin-conn-frame portal-frame" id="wf-frame"><p class="panel-empty">Pick a state.</p></div>';
-
-    root.innerHTML = h;
-    bindSignout();
-
-    function openState(state) {
-      document.querySelectorAll('.portal-tab').forEach(function (t) {
-        t.classList.toggle('is-active', t.getAttribute('data-state') === state);
-      });
-      var wrap = document.getElementById('wf-frame');
-      window.L2G_WORKFLOW.render(wrap, { state: state });
-      var nt = document.getElementById('wf-newtab');
-      nt.hidden = false;
-      nt.onclick = function () { window.L2G_WORKFLOW.open({ state: state }); };
-    }
-    document.querySelectorAll('.portal-tab').forEach(function (t) {
-      t.addEventListener('click', function () { openState(t.getAttribute('data-state')); });
-    });
-    var byId = {};
-    projects.forEach(function (p) { byId[p.id] = p; });
-    document.querySelectorAll('.portal-stands').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var p = byId[b.getAttribute('data-id')];
-        if (p && window.L2G_WORKFLOW) window.L2G_WORKFLOW.open({ projectId: p.id });
-      });
-    });
-    document.querySelectorAll('.portal-wf-link').forEach(function (a) {
-      a.addEventListener('click', function () { openState(a.getAttribute('data-state')); });
-    });
-    openState(states[0]);
-  }
-
-  function bindSignout() {
-    document.getElementById('signout-btn').addEventListener('click', function () {
-      window.L2G_AUTH.signOut().then(function () { window.location.href = 'login.html?signedout=1'; });
-    });
-  }
-})();
-</script>
+<script src="assets/workflow.js?v=8"></script>
+<script src="assets/portal-core.js?v=1"></script>
+<script src="assets/portal-home.js?v=1"></script>
 </body>
 </html>
