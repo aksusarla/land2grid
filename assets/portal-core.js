@@ -102,7 +102,7 @@
         '</nav>' +
         '<div class="me"><div class="me-id"><span class="av" aria-hidden="true">' + esc(initials(who)) + '</span><span><b>' + esc(who) + '</b>' +
         '<small>' + esc(ctx.session.user.email) + '</small></span></div>' +
-        '<div class="me-links"><a href="account.html">Account</a><button type="button" id="signout-btn">Sign out</button></div></div>';
+        '<div class="me-links"><a href="account.html">Account</a><button type="button" id="signout-btn">Log out</button></div></div>';
       var top = document.getElementById('pw-top');
       if (top) {
         top.innerHTML = '<div class="crumbs" id="pw-crumbs"><b>' + esc(cur ? cur.label : '') + '</b></div>' +
@@ -118,7 +118,7 @@
         (ctx.staff ? ' &middot; land2grid team (sees every project)' : ctx.team ? ' &middot; ' + esc(TEAMS[ctx.team]) + ' (sees every project)' : '') + '</span>' +
         '<span class="portal-bar-actions">' + (ctx.staff ? '<a href="admin.html">Admin</a>' : '') +
         '<a href="account.html">Account</a>' +
-        '<button class="btn btn-sm outline" type="button" id="signout-btn">Sign out</button></span></div>' +
+        '<button class="btn btn-sm outline" type="button" id="signout-btn">Log out</button></span></div>' +
         '<nav class="pw-tabs" aria-label="Partner workspace">' + pages.map(function (p) {
           var on = p.id === ctx.page;
           return '<a href="' + p.href + '"' + (on ? ' class="is-on" aria-current="page"' : '') + '>' + esc(p.label) +

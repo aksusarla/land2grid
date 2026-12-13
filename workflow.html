@@ -95,7 +95,7 @@
           .then(function (r) { return r; }, function () { return { data: null }; })
       ]).then(function (r) {
         var p = r[0] && r[0].data;
-        if (!p) { nameEl.textContent = 'Project not found'; msg('We couldn\'t find that project. <a href="dashboard.html">Back to Live Projects</a>.'); return; }
+        if (!p) { nameEl.textContent = 'Project not found'; msg('We couldn\'t find that project. <a href="dashboard.html">Back to Live projects</a>.'); return; }
         var step = r[1] && r[1].data && r[1].data.step;
         eyebrow.textContent = 'Roadmap';
         nameEl.textContent = p.name;
@@ -113,7 +113,7 @@
       return window.L2G_WORKFLOW.render(main, { state: state });
     }
     nameEl.textContent = 'Workflow';
-    msg('Open a workflow from <a href="dashboard.html">Live Projects</a>.');
+    msg('Open a workflow from <a href="dashboard.html">Live projects</a>.');
     });
   }).catch(function () {
     msg('Something went wrong. <a href="login.html">Try signing in again</a>.');
