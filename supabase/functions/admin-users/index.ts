@@ -32,6 +32,10 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Every role an account can have. "land", "legal" and "finance" are
+// land2grid's own teams: they see every project broadly, read-only.
+const ROLES = ["admin", "bd", "partner", "land", "legal", "finance"];
+
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   // The Supabase JS client adds a couple of headers of its own
@@ -109,11 +113,11 @@ Deno.serve(async (req) => {
     if (!email) return json({ error: "Email is required." }, 400);
 
     const requestedRole = String(body.role || "partner").trim();
-    if (!["admin", "bd", "partner"].includes(requestedRole)) {
+    if (!ROLES.includes(requestedRole)) {
       return json({ error: "Invalid role." }, 400);
     }
     if (requestedRole !== "partner" && !isAdmin) {
-      return json({ error: "Only admins can invite an admin or BD team member." }, 403);
+      return json({ error: "Only admins can invite land2grid staff." }, 403);
     }
     const companyId = requestedRole === "partner" ? (body.company_id || null) : null;
 
@@ -175,7 +179,7 @@ Deno.serve(async (req) => {
 
     if (body.role !== undefined) {
       const newRole = String(body.role).trim();
-      if (!["admin", "bd", "partner"].includes(newRole)) return json({ error: "Invalid role." }, 400);
+      if (!ROLES.includes(newRole)) return json({ error: "Invalid role." }, 400);
       if (!isAdmin && (target.role !== "partner" || newRole !== "partner")) {
         return json({ error: "Only admins can change that." }, 403);
       }

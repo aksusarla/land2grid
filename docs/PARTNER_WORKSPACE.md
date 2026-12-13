@@ -99,3 +99,11 @@ Prices every fee on a state's roadmap for the partner's project, line by line. T
 **Compare all states** runs the same inputs across every published roadmap. Time limits are listed step by step from the roadmap and are not added up, because many steps run in parallel. The page prints cleanly to PDF.
 
 The old dashboard's built-in estimator (`D.lib.est`) was admin-only. The 7-state dashboard no longer has it, and this estimator is built only from the per-step fees that partners can already see in the roadmap.
+
+### Roles and roadmap views
+
+- **Admin** sees every project and can switch the roadmap's "Show for" view (Everyone, Leadership and partners, Land, Grid, Legal, Finance).
+- **Partners and BD** see the Leadership and partners view only; the switch is hidden.
+- **Land team, Legal team, Finance team** (`land`, `legal`, `finance` roles, set by an admin on the admin page) are land2grid's own teams. They see every project broadly: the Overview, each project's current step and progress, and Updates, read-only. They don't get Documents, Site screening, the Estimator, shared links or the admin page. In the roadmap viewer each sees only their team's slice. Database access comes from `supabase/migrations/20261213d_team_roles.sql`.
+
+The view lock is in `assets/workflow.js` (`viewFor`). The roadmap file itself still reaches the browser in full, so the lock keeps the product focused; it isn't a secrecy boundary.

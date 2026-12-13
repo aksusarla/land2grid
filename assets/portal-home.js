@@ -62,7 +62,7 @@
     return list;
   }
 
-  function summary(projects, states) {
+  function summary(projects, states, team) {
     var mw = 0, tracked = 0, pctSum = 0, done = 0, total = 0, need = 0, needP = 0;
     projects.forEach(function (p) {
       mw += Number(p.capacity) || 0;
@@ -83,17 +83,19 @@
       ['Roadmap progress', tracked ? String(Math.round(pctSum / tracked)) : '–', tracked ? '% average' : '', tracked ? done + ' of ' + total + ' steps done' : 'Not marked yet', ''],
       ['To have ready', String(need), need === 1 ? 'item' : 'items', need ? 'For the current step on ' + plural(needP, 'project', 'projects') : 'Nothing asked of you right now', need ? ' you' : '']
     ];
+    // The land, legal and finance teams don't collect partner documents.
+    if (team) cells.pop();
     return '<div class="surface summary">' + cells.map(function (c) {
       return '<div><div class="k">' + esc(c[0]) + '</div><div class="v">' + esc(c[1]) + (c[2] ? '<small>' + esc(c[2]) + '</small>' : '') + '</div>' +
         '<div class="d' + c[4] + '">' + esc(c[3]) + '</div></div>';
     }).join('') + '</div>';
   }
 
-  function projectTable(projects) {
+  function projectTable(projects, team) {
     return '<section class="surface"><div class="s-head"><h2>Projects</h2><small>Select a project to open it</small></div>' +
       '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th scope="col">Project</th><th scope="col" class="num">MW</th><th scope="col">Stage</th>' +
       '<th scope="col">Roadmap</th><th scope="col" class="hm">Current step</th><th scope="col" class="hm num">Days in step</th>' +
-      '<th scope="col" class="hm">From you</th><th scope="col" class="hm">Updated</th></tr></thead><tbody>' +
+      (team ? '' : '<th scope="col" class="hm">From you</th>') + '<th scope="col" class="hm">Updated</th></tr></thead><tbody>' +
       projects.map(function (p) {
         var m = p._map, has = m && m.has;
         var days = has ? P.daysSince(p._stepSince) : null;
@@ -106,7 +108,7 @@
             '<span>' + (has ? 'Step ' + m.current.num + ' of ' + m.total : (m ? 'Not marked yet' : 'No roadmap yet')) + '</span></div></td>' +
           '<td class="hm">' + (has ? esc(m.current.title) + (m.current.who ? '<span class="sub">' + esc(m.current.who) + '</span>' : '') : '<span class="sub">' + esc(p.land || '') + '</span>') + '</td>' +
           '<td class="hm num">' + (days != null ? days : '&ndash;') + '</td>' +
-          '<td class="hm">' + (n ? '<span class="st you">' + plural(n, 'item', 'items') + '</span>' : '<span class="st idle">Nothing now</span>') + '</td>' +
+          (team ? '' : '<td class="hm">' + (n ? '<span class="st you">' + plural(n, 'item', 'items') + '</span>' : '<span class="st idle">Nothing now</span>') + '</td>') +
           '<td class="hm">' + esc(P.fmtDate(p.last_updated)) + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
   }
@@ -156,14 +158,14 @@
     P.setHead({
       sub: plural(projects.length, 'project', 'projects') + ' in ' + states.map(esc).join(', ') +
         (tracked < projects.length ? '. ' + (projects.length - tracked) + ' not yet marked on a roadmap.' : '.'),
-      actions: '<a class="wbtn primary" href="portal-documents.html">Upload a document</a>'
+      actions: ctx.team ? '' : '<a class="wbtn primary" href="portal-documents.html">Upload a document</a>'
     });
-    var h = summary(projects, states) + projectTable(projects) +
-      '<div class="grid2"><div>' + attention(projects) + '</div><div>' + recent(ctx, projects) + '</div></div>';
+    var h = summary(projects, states, ctx.team) + projectTable(projects, ctx.team) +
+      (ctx.team ? recent(ctx, projects) : '<div class="grid2"><div>' + attention(projects) + '</div><div>' + recent(ctx, projects) + '</div></div>');
 
     h += '<section class="surface wf-wrap" id="workflow"><div class="s-head"><div><h2>State roadmaps</h2>' +
       '<small>Every step to land and a grid connection in the state, with time limits, fees and guarantees.' +
-      (ctx.staff ? '' : ' You see the states where you have a project with us.') + '</small></div>' +
+      (ctx.staff || ctx.team ? '' : ' You see the states where you have a project with us.') + '</small></div>' +
       '<button type="button" class="wbtn sm" id="wf-newtab" hidden>Open in a new tab</button></div>' +
       '<div class="s-body" style="padding-bottom:.85rem"><div class="seg" role="tablist" aria-label="State">' + states.map(function (s) {
         return '<button type="button" class="portal-tab" role="tab" data-state="' + esc(s) + '">' + esc(s) + '</button>';
@@ -203,7 +205,7 @@
       sub: '<span class="p-meta"><span>' + esc(p.state) + '</span><span>' + esc(P.fmtNum(p.capacity, 1)) + ' MW</span>' + badge(p) +
         '<span>Updated ' + esc(P.fmtDate(p.last_updated)) + '</span></span>',
       actions: (m ? '<button type="button" class="wbtn" id="pw-roadmap">Full roadmap</button>' : '') +
-        '<a class="wbtn primary" href="' + esc(docsHref(p)) + '">Documents</a>',
+        (ctx.team ? '' : '<a class="wbtn primary" href="' + esc(docsHref(p)) + '">Documents</a>'),
       crumbs: '<a href="documents.html">Overview</a><span aria-hidden="true">/</span><b>' + esc(p.name) + '</b>'
     });
 
@@ -236,7 +238,7 @@
 
     var right = '';
     var nd = needs(m);
-    right += '<section class="surface"><div class="s-head"><h2>To have ready</h2><small>' + plural(nd.length, 'item', 'items') + '</small></div>' +
+    if (!ctx.team) right += '<section class="surface"><div class="s-head"><h2>To have ready</h2><small>' + plural(nd.length, 'item', 'items') + '</small></div>' +
       (nd.length ? '<ul class="att">' + nd.map(function (x) {
         return '<li><span><b>' + esc(x.item) + '</b><small>For step ' + x.step.num + ', ' + esc(x.step.title) + '</small></span>' +
           '<a class="wbtn sm" href="' + esc(docsHref(p)) + '">Upload</a></li>';
@@ -249,7 +251,7 @@
       }).join('') + (left_ > 0 ? '<li><span class="i"></span><span class="sub" style="color:var(--w-ink-3)">' + plural(left_, 'more step', 'more steps') + ' to first power</span><span></span></li>' : '') +
         '</ol></section>';
     }
-    right += '<section class="surface"><div class="s-head"><h2>Shared links</h2></div>' +
+    if (!ctx.team) right += '<section class="surface"><div class="s-head"><h2>Shared links</h2></div>' +
       (docs.length ? '<ul class="att">' + docs.map(function (d) {
         var safe = /^https?:\/\//i.test(d.url || '') ? d.url : '#';
         return '<li><span><b>' + esc(d.name) + '</b></span><a class="wbtn sm" href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">Open</a></li>';

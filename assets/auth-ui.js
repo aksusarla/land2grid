@@ -110,7 +110,7 @@
   function statusPill(status) {
     return '<span class="pill ' + esc(status) + '">' + esc(STATUS_LABEL[status] || status) + '</span>';
   }
-  var ROLE_LABEL = { admin: 'Admin', bd: 'BD team', partner: 'User' };
+  var ROLE_LABEL = { admin: 'Admin', bd: 'BD team', partner: 'User', land: 'Land team', legal: 'Legal team', finance: 'Finance team' };
 
   window.L2G_UI = {
     esc: esc,
