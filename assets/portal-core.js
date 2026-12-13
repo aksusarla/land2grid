@@ -98,7 +98,7 @@
         '<span class="sec-label">Reference</span>' +
         '<a href="documents.html#workflow">' + ico('roadmaps') + 'State roadmaps</a>' +
         '<a href="dashboard.html" target="_blank" rel="noopener">' + ico('live') + 'Live projects</a>' +
-        (ctx.admin ? '<a href="admin.html">' + ico('admin') + 'Admin</a>' : '') +
+        (ctx.staff ? '<a href="admin.html">' + ico('admin') + 'Admin</a>' : '') +
         '</nav>' +
         '<div class="me"><div class="me-id"><span class="av" aria-hidden="true">' + esc(initials(who)) + '</span><span><b>' + esc(who) + '</b>' +
         '<small>' + esc(ctx.session.user.email) + '</small></span></div>' +
@@ -116,7 +116,7 @@
         '<div class="portal-bar"><span>Signed in as <b>' + esc(ctx.session.user.email) + '</b>' +
         (ctx.company ? ' &middot; ' + esc(ctx.company) : '') +
         (ctx.staff ? ' &middot; land2grid team (sees every project)' : ctx.team ? ' &middot; ' + esc(TEAMS[ctx.team]) + ' (sees every project)' : '') + '</span>' +
-        '<span class="portal-bar-actions">' + (ctx.admin ? '<a href="admin.html">Admin page</a>' : '') +
+        '<span class="portal-bar-actions">' + (ctx.staff ? '<a href="admin.html">Admin</a>' : '') +
         '<a href="account.html">Account</a>' +
         '<button class="btn btn-sm outline" type="button" id="signout-btn">Sign out</button></span></div>' +
         '<nav class="pw-tabs" aria-label="Partner workspace">' + pages.map(function (p) {
