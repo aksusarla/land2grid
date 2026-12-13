@@ -15,7 +15,8 @@
   var PAGES = [
     { id: 'home', href: 'documents.html', label: 'Overview' },
     { id: 'documents', href: 'portal-documents.html', label: 'Documents' },
-    { id: 'updates', href: 'portal-updates.html', label: 'Updates' }
+    { id: 'updates', href: 'portal-updates.html', label: 'Updates' },
+    { id: 'screening', href: 'portal-screening.html', label: 'Site screening' }
   ];
 
   function esc(s) {
@@ -252,7 +253,26 @@
     };
   }
 
+  // The states with a published roadmap, as [{slug, name}], sorted.
+  var statesPromise = null;
+  function publishedStates(client) {
+    if (!statesPromise) {
+      statesPromise = client.storage.from('partner-files').list('states', { limit: 100 }).then(function (r) {
+        return ((r && r.data) || []).map(function (f) { return String(f.name || ''); })
+          .filter(function (n) { return /\.html$/.test(n); })
+          .map(function (n) {
+            var slug = n.replace(/\.html$/, '');
+            var name = slug.split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+            return { slug: slug, name: name };
+          })
+          .sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+      }, function () { return []; });
+    }
+    return statesPromise;
+  }
+
   window.L2G_PORTAL = {
+    publishedStates: publishedStates,
     PAGES: PAGES, boot: boot, esc: esc, fmtDate: fmtDate, fmtDateTime: fmtDateTime, fmtNum: fmtNum,
     daysSince: daysSince, message: message, setTabCount: setTabCount,
     stateData: stateData, structure: structure, roadmap: roadmap, stepInfo: stepInfo

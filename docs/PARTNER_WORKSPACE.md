@@ -6,6 +6,7 @@ What an approved partner gets after logging in, and what an admin has to switch 
 |---|---|---|
 | Overview | `documents.html` | Nothing new. Set each project's current step on the admin page (Projects tab) so progress shows. |
 | Documents | `portal-documents.html` | Run `supabase/migrations/20261213_workspace_documents.sql` once. |
+| Site screening | `portal-screening.html` | Run `supabase/migrations/20261213c_workspace_screening.sql` once. |
 | Updates | `portal-updates.html` | Run `supabase/migrations/20261213b_workspace_updates.sql` once. For the Monday email, also deploy the `weekly-digest` function and schedule it (below). |
 
 ## Overview
@@ -63,3 +64,19 @@ To switch it on:
    - `DIGEST_SECRET`: a long random string.
    - Optional `DIGEST_FROM` (default `land2grid <updates@land2grid.com>`) and `SITE_URL` (default `https://land2grid.com`).
 3. Turn on the `pg_cron` and `pg_net` extensions (Database > Extensions), then run the `cron.schedule(...)` block at the end of `20261213b_workspace_updates.sql` with the project URL and `DIGEST_SECRET` filled in. It runs every Monday at 09:00 IST.
+
+## Site screening
+
+A partner describes a new site: state, district and village, optional coordinates, MW, land status and acres, buy or lease, how the power will be sold, nearest substation (name, distance, voltage), target commissioning month, and notes.
+
+While they type, a **first read** is built in the browser from that state's published roadmap. It shows:
+
+- the agencies they'll deal with
+- the land, grid and open access steps with their time limits
+- one-time fees and deposits as the roadmap lists them
+- risks to manage
+- how many of the state's points are still being confirmed
+
+It restates their inputs (land per MW, distance to the substation) without judging them, and says plainly that it's a first read from published rules, not a site assessment.
+
+**Send to land2grid** saves the request in `site_screenings` and copies it into `enquiries`, so it shows on the admin page's Enquiries tab. Staff reply on the Site screening tab with a status (Received, Under review, Site visit planned, Looks feasible, Not feasible, Closed) and a note, which the partner sees under *Your requests*. A partner sees their own company's requests; staff see all. The requester's company, name and email come from their profile.
