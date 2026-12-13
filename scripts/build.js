@@ -37,7 +37,7 @@ const pages = [
   { file: 'dashboard.html' },
   { file: 'admin.html' },
   { file: 'account.html' },
-  { file: 'documents.html' },
+  // documents.html and portal-*.html use the workspace app shell, not these partials.
   { file: 'services/what-we-do.html' },
   { file: 'services/ready-to-build-spv.html' },
   { file: 'services/spv-development.html' },
