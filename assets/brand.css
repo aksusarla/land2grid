@@ -735,7 +735,7 @@ html.motion .map-teaser.is-in .state.has-projects{fill:var(--b-gold)}
 @media (max-width:56.25rem){
   .nav-auth{margin-left:0}
   header.site .nav-find + .nav-auth{margin-left:0}
-  .nav-auth .nav-login{display:none}
+  .nav-auth .nav-login{height:2.4rem;padding:0 .6rem;font-size:.85rem}
   .nav-auth .nav-signup{height:2.4rem;padding:0 .8rem;font-size:.85rem}
   .nav-acct{height:2.4rem;padding:0 .3rem}
   .nav-acct-name,.nav-acct svg{display:none}
