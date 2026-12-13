@@ -20,12 +20,15 @@
 
     Promise.all([
       ctx.client.from('documents').select('*').then(function (r) { return r.data || []; }, function () { return []; }),
+      ctx.client.from('project_updates').select('*').in('project_id', projects.map(function (p) { return p.id; }))
+        .order('created_at', { ascending: false }).limit(5).then(function (r) { return r.error ? null : (r.data || []); }, function () { return null; }),
       Promise.all(states.map(function (s) { return P.stateData(s); }))
     ]).then(function (r) {
+      ctx._recent = r[1];
       var docsBy = {};
       r[0].forEach(function (d) { (docsBy[d.project_id] = docsBy[d.project_id] || []).push(d); });
       var dataBy = {};
-      states.forEach(function (s, i) { dataBy[s] = r[1][i]; });
+      states.forEach(function (s, i) { dataBy[s] = r[2][i]; });
       projects.forEach(function (p) {
         p._map = dataBy[p.state] ? P.roadmap(dataBy[p.state], p._step) : null;
       });
@@ -132,6 +135,20 @@
 
   function render(ctx, projects, states, docsBy) {
     var h = kpis(projects);
+    if (ctx._recent && ctx._recent.length) {
+      var byId = {};
+      projects.forEach(function (p) { byId[p.id] = p; });
+      h += '<section class="pw-panel pw-recent"><div class="pw-recent-head"><h2 class="pw-h">Latest updates</h2>' +
+        '<a class="pw-link" href="portal-updates.html">All updates &rarr;</a></div><ul>' + ctx._recent.map(function (u) {
+          var p = byId[u.project_id];
+          var t = u.title;
+          if (u.kind === 'step' && p && p._map && u.meta && u.meta.step) {
+            var s = p._map.steps.filter(function (x) { return x.id === u.meta.step; })[0];
+            if (s) t = 'Moved to step ' + s.num + ': ' + s.title;
+          }
+          return '<li><strong>' + esc(t) + '</strong><small>' + (p ? esc(p.name) + ' &middot; ' : '') + esc(P.fmtDate(u.created_at)) + '</small></li>';
+        }).join('') + '</ul></section>';
+    }
     h += '<h2 class="portal-h">Your projects</h2><div class="portal-projects">';
     projects.forEach(function (p) { h += projectCard(p, docsBy[p.id] || []); });
     h += '</div>';

@@ -14,7 +14,8 @@
   // The workspace tabs, in order. Each page sets its own id.
   var PAGES = [
     { id: 'home', href: 'documents.html', label: 'Overview' },
-    { id: 'documents', href: 'portal-documents.html', label: 'Documents' }
+    { id: 'documents', href: 'portal-documents.html', label: 'Documents' },
+    { id: 'updates', href: 'portal-updates.html', label: 'Updates' }
   ];
 
   function esc(s) {
@@ -75,6 +76,23 @@
     el.textContent = n > 99 ? '99+' : String(n || '');
   }
 
+  // Number of updates since the account last opened the Updates tab,
+  // shown on that tab. Quietly does nothing if updates aren't set up.
+  function unread(ctx) {
+    var ids = ctx.projects.map(function (p) { return p.id; });
+    if (!ids.length) return;
+    ctx.client.from('notification_prefs').select('feed_seen_at').eq('user_id', ctx.session.user.id).maybeSingle()
+      .then(function (r) {
+        var seen = (r && r.data && r.data.feed_seen_at) || new Date(Date.now() - 14 * 86400000).toISOString();
+        return ctx.client.from('project_updates').select('id', { count: 'exact', head: true })
+          .in('project_id', ids).gt('created_at', seen);
+      })
+      .then(function (r) {
+        if (!r || r.error) return;
+        setTabCount('updates', r.count != null ? r.count : (r.data || []).length);
+      }, function () {});
+  }
+
   function boot(page, root) {
     if (!window.L2G_AUTH || !window.L2G_AUTH.isConfigured()) {
       message(root, 'Partner login isn\'t set up yet. Check back soon.');
@@ -111,6 +129,7 @@
             company: r[2] && r[2].data && r[2].data.name, projects: mine
           };
           drawBar(ctx);
+          if (page !== 'updates') unread(ctx);
           return ctx;
         });
       });

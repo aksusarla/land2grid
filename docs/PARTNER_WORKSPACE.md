@@ -6,6 +6,7 @@ What an approved partner gets after logging in, and what an admin has to switch 
 |---|---|---|
 | Overview | `documents.html` | Nothing new. Set each project's current step on the admin page (Projects tab) so progress shows. |
 | Documents | `portal-documents.html` | Run `supabase/migrations/20261213_workspace_documents.sql` once. |
+| Updates | `portal-updates.html` | Run `supabase/migrations/20261213b_workspace_updates.sql` once. For the Monday email, also deploy the `weekly-digest` function and schedule it (below). |
 
 ## Overview
 
@@ -37,3 +38,28 @@ Who can do what:
 | Set review status | Yes | No (they can see it) | No |
 
 The uploader's name is filled in by the database from their profile.
+
+## Updates
+
+A feed of everything that changed on the account's projects, newest first, filterable by project and kind. The database writes the entries itself, so nobody has to remember to post them:
+
+- **Roadmap:** the project's current step was set or changed on the admin page (shown with the step's number and title).
+- **Status:** the stage badge, land, grid connectivity or PPA status changed.
+- **Document:** a file was uploaded to the document room.
+- **Review:** staff accepted a document, asked for changes (with their note), or marked it not needed.
+- **Note:** a written update that staff post from the Updates tab.
+
+The Overview shows the five latest updates, and the Updates tab shows how many are new since the person last opened it. Staff can remove an entry. Partners can't post; they see only their own company's projects.
+
+### Monday email
+
+`supabase/functions/weekly-digest` emails each approved partner a summary of the past 7 days on their company's projects. Weeks with nothing new are skipped, and anyone can switch it off on the Updates tab (the email's footer links there). Staff can press **Preview this week's emails** on the Updates tab to see who would get one and what it looks like; nothing is sent from a preview.
+
+To switch it on:
+
+1. Deploy the function: Supabase > Edge Functions > create `weekly-digest`, paste `supabase/functions/weekly-digest/index.ts`, Deploy.
+2. Add secrets (Edge Functions > Secrets):
+   - `RESEND_API_KEY`: a Resend API key (the same provider as the auth emails, see `docs/AUTH_SETUP.md`). The sending domain must be verified there.
+   - `DIGEST_SECRET`: a long random string.
+   - Optional `DIGEST_FROM` (default `land2grid <updates@land2grid.com>`) and `SITE_URL` (default `https://land2grid.com`).
+3. Turn on the `pg_cron` and `pg_net` extensions (Database > Extensions), then run the `cron.schedule(...)` block at the end of `20261213b_workspace_updates.sql` with the project URL and `DIGEST_SECRET` filled in. It runs every Monday at 09:00 IST.
