@@ -703,47 +703,39 @@ html.motion .map-teaser.is-in .state.has-projects{fill:var(--b-gold)}
   .teaser-map{max-width:30rem}
 }
 
-/* ---------- header: log in / sign up / account menu (assets/session-nav.js) ---------- */
-.nav-auth[hidden]{display:none}
-.nav-auth{position:relative;display:flex;align-items:center;gap:.25rem;margin-left:-1rem}
-.nav-auth .nav-login{display:inline-flex;align-items:center;height:2.75rem;padding:0 .9rem;font-size:.92rem;font-weight:600;
-  color:var(--b-on-dark);text-decoration:none;border-radius:var(--radius);transition:color .15s ease}
-.nav-auth .nav-login:hover,.nav-auth .nav-login:focus-visible{color:var(--b-gold)}
-.nav-auth .nav-signup{display:inline-flex;align-items:center;height:2.75rem;padding:0 1.15rem;font-size:.92rem;font-weight:600;
-  background:var(--b-gold);color:var(--b-ink);text-decoration:none;border-radius:var(--radius);transition:background .15s ease}
-.nav-auth .nav-signup:hover,.nav-auth .nav-signup:focus-visible{background:#fff}
-.nav-acct{display:inline-flex;align-items:center;gap:.55rem;height:2.75rem;padding:0 .7rem 0 .35rem;border:1px solid rgba(244,245,241,.28);
-  border-radius:var(--radius);background:transparent;color:var(--b-on-dark);font:600 .9rem var(--font-body);cursor:pointer;position:relative;
-  transition:border-color .15s ease,background .15s ease}
-.nav-acct:hover,.nav-auth.is-open .nav-acct{border-color:var(--b-gold);background:rgba(244,245,241,.05)}
-.nav-acct-av{display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--b-gold);color:var(--b-ink);
-  font:600 .78rem var(--font-display);letter-spacing:.02em}
-.nav-acct-dot{position:absolute;top:.45rem;left:1.95rem;width:.55rem;height:.55rem;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 2px var(--b-forest)}
-.nav-acct svg{opacity:.7;transition:transform .2s ease}
-.nav-auth.is-open .nav-acct svg{transform:rotate(180deg)}
-.nav-acct-menu{position:absolute;right:0;top:calc(100% + .6rem);min-width:16rem;background:#fff;border-top:2px solid var(--b-gold);
-  box-shadow:0 24px 48px -20px rgba(8,20,15,.45),0 0 0 1px rgba(8,20,15,.06);padding:.4rem 0;z-index:60;
-  animation:navAcctIn .16s ease-out}
-@keyframes navAcctIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-.nav-acct-head{display:flex;flex-direction:column;gap:.15rem;padding:.8rem 1.1rem .85rem;border-bottom:1px solid var(--b-stone-2);margin-bottom:.3rem}
-.nav-acct-head strong{font:600 .95rem var(--font-display);color:var(--b-ink)}
-.nav-acct-head span{font-size:.82rem;color:var(--b-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:15rem}
-.nav-acct-menu a{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem 1.1rem;font-size:.92rem;color:var(--b-ink);text-decoration:none}
-.nav-acct-menu a:hover,.nav-acct-menu a:focus-visible{background:var(--b-stone);outline:none}
-.nav-acct-menu a em{font-style:normal;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#92400e;background:#fef3c7;padding:.15rem .4rem}
-.nav-acct-menu .nav-acct-out{border-top:1px solid var(--b-stone-2);margin-top:.3rem;color:var(--b-ink-2)}
-@media (max-width:75rem){ .nav-auth .nav-login{padding:0 .5rem} .nav-auth{margin-left:-1.25rem} }
-@media (max-width:56.25rem){
-  .nav-auth{margin-left:0}
-  header.site .nav-find + .nav-auth{margin-left:0}
-  .nav-auth .nav-login{height:2.4rem;padding:0 .6rem;font-size:.85rem}
-  .nav-auth .nav-signup{height:2.4rem;padding:0 .8rem;font-size:.85rem}
-  .nav-acct{height:2.4rem;padding:0 .3rem}
-  .nav-acct-name,.nav-acct svg{display:none}
-  .nav-acct-dot{left:1.75rem;top:.3rem}
-  .nav-acct-menu{position:fixed;left:.75rem;right:.75rem;top:calc(var(--header-h) + .25rem);min-width:0}
+/* ---------- signed-in account button, bottom left (assets/session-nav.js) ----------
+   Only appears when this browser has a saved session. Visitors never see it,
+   and the header stays as designed. Sits under the cookie banner (z 60). */
+.acct-dock{position:fixed;left:1.25rem;bottom:calc(1.25rem + env(safe-area-inset-bottom,0px));z-index:55;font-family:var(--font-body)}
+.acct-dock-btn{display:flex;align-items:center;gap:.65rem;height:3rem;padding:0 .9rem 0 .4rem;border:1px solid var(--b-rule-dark);
+  border-radius:999px;background:var(--b-forest);color:var(--b-on-dark);font:600 .9rem var(--font-body);cursor:pointer;
+  box-shadow:0 12px 32px -14px rgba(8,20,15,.55),0 0 0 1px rgba(8,20,15,.08);transition:border-color .15s ease,transform .15s ease}
+.acct-dock-btn:hover,.acct-dock.is-open .acct-dock-btn{border-color:var(--b-gold)}
+.acct-dock-btn:focus-visible{outline:2px solid var(--b-gold);outline-offset:3px}
+.acct-dock-av{position:relative;display:inline-grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--b-gold);
+  color:var(--b-ink);font:600 .8rem var(--font-display);letter-spacing:.02em}
+.acct-dock-dot{position:absolute;top:-.05rem;right:-.05rem;width:.6rem;height:.6rem;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 2px var(--b-forest)}
+.acct-dock-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;text-align:left}
+.acct-dock-text small{font:500 .72rem var(--font-body);color:var(--b-on-dark-2)}
+.acct-dock-btn svg{opacity:.7;transition:transform .2s ease}
+.acct-dock.is-open .acct-dock-btn svg{transform:rotate(180deg)}
+.acct-dock-menu{position:absolute;left:0;bottom:calc(100% + .6rem);min-width:16rem;background:#fff;border-bottom:2px solid var(--b-gold);
+  box-shadow:0 24px 48px -20px rgba(8,20,15,.45),0 0 0 1px rgba(8,20,15,.06);padding:.4rem 0;animation:acctDockIn .16s ease-out}
+@keyframes acctDockIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.acct-dock-head{display:flex;flex-direction:column;gap:.15rem;padding:.8rem 1.1rem .85rem;border-bottom:1px solid var(--b-stone-2);margin-bottom:.3rem}
+.acct-dock-head strong{font:600 .95rem var(--font-display);color:var(--b-ink)}
+.acct-dock-head span{font-size:.82rem;color:var(--b-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:15rem}
+.acct-dock-menu a{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem 1.1rem;font-size:.92rem;color:var(--b-ink);text-decoration:none}
+.acct-dock-menu a:hover,.acct-dock-menu a:focus-visible{background:var(--b-stone);outline:none}
+.acct-dock-menu a em{font-style:normal;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#92400e;background:#fef3c7;padding:.15rem .4rem}
+.acct-dock-menu .acct-dock-out{border-top:1px solid var(--b-stone-2);margin-top:.3rem;color:var(--b-ink-2)}
+@media (max-width:48rem){
+  .acct-dock{left:.85rem;bottom:calc(.85rem + env(safe-area-inset-bottom,0px))}
+  .acct-dock-btn{height:2.9rem;width:2.9rem;padding:0;justify-content:center}
+  .acct-dock-text,.acct-dock-btn svg{display:none}
+  .acct-dock-menu{min-width:min(16rem,calc(100vw - 1.7rem))}
 }
-@media (max-width:30rem){ .nav-auth .nav-signup{display:none} .nav-auth .nav-login{display:inline-flex;height:2.4rem;padding:0 .4rem;font-size:.85rem} }
+@media (prefers-reduced-motion:reduce){ .acct-dock-menu{animation:none} }
 
 /* ---------- v3: one accent, one tag, one icon set ---------- */
 /* ember stays in the logo: re-point the legacy "signal" orange to forest */

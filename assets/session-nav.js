@@ -1,13 +1,14 @@
-// Header account menu. Visitors see nothing here: they reach Log in from
-// the footer or from the Live projects prompt. If this browser has a saved
-// session, it shows an account menu (Workspace, Live projects, Account,
-// Admin for staff, Log out) so a signed-in person can get back to their
-// workspace or keep browsing. Runs without loading supabase-js and decides
-// nothing about access; the database does that.
+// Signed-in account button, pinned to the bottom left of public pages.
+// Visitors see nothing: they reach Log in from the footer or from the
+// Live projects prompt, and the header stays as designed. If this browser
+// has a saved session, a small button appears with a menu (Workspace,
+// Live projects, Account, Admin for staff, Log out), so a signed-in person
+// can get back to their workspace or keep browsing.
+// Runs without loading supabase-js and decides nothing about access; the
+// database does that.
 (function () {
-  var root = document.getElementById('nav-auth');
-  if (!root) return;
-  var prefix = root.getAttribute('data-prefix') || '';
+  var me = document.currentScript;
+  var prefix = (me && me.getAttribute('data-prefix')) || '';
 
   var session = null, hint = {};
   try {
@@ -29,32 +30,40 @@
   var staff = hint.status === 'approved' && (hint.role === 'admin' || hint.role === 'bd');
   var pending = hint.status && hint.status !== 'approved';
 
-  root.hidden = false;
-  root.classList.add('is-signed-in');
-  root.innerHTML =
-    '<button type="button" class="nav-acct" aria-haspopup="true" aria-expanded="false" aria-controls="nav-acct-menu">' +
-      '<span class="nav-acct-av" aria-hidden="true">' + esc(initials) + '</span>' +
-      '<span class="nav-acct-name">' + esc(name ? name.split(' ')[0] : 'Account') + '</span>' +
-      (pending ? '<span class="nav-acct-dot" title="Awaiting approval"></span>' : '') +
-      '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-    '</button>' +
-    '<div class="nav-acct-menu" id="nav-acct-menu" role="menu" hidden>' +
-      '<div class="nav-acct-head"><strong>' + esc(name || 'Your account') + '</strong><span>' + esc(email) + '</span></div>' +
-      (pending ? '' : '<a role="menuitem" href="' + prefix + 'documents.html">Workspace</a>') +
-      '<a role="menuitem" href="' + prefix + 'dashboard.html">Live projects</a>' +
-      '<a role="menuitem" href="' + prefix + 'account.html">Account' + (pending ? ' <em>Pending</em>' : '') + '</a>' +
-      (staff ? '<a role="menuitem" href="' + prefix + 'admin.html">Admin</a>' : '') +
-      '<a role="menuitem" class="nav-acct-out" href="' + prefix + 'account.html?signout=1">Log out</a>' +
-    '</div>';
+  function mount() {
+    if (document.getElementById('acct-dock')) return;
+    var dock = document.createElement('div');
+    dock.className = 'acct-dock';
+    dock.id = 'acct-dock';
+    dock.innerHTML =
+      '<div class="acct-dock-menu" id="acct-dock-menu" role="menu" hidden>' +
+        '<div class="acct-dock-head"><strong>' + esc(name || 'Your account') + '</strong><span>' + esc(email) + '</span></div>' +
+        (pending ? '' : '<a role="menuitem" href="' + prefix + 'documents.html">Workspace</a>') +
+        '<a role="menuitem" href="' + prefix + 'dashboard.html">Live projects</a>' +
+        '<a role="menuitem" href="' + prefix + 'account.html">Account' + (pending ? ' <em>Pending</em>' : '') + '</a>' +
+        (staff ? '<a role="menuitem" href="' + prefix + 'admin.html">Admin</a>' : '') +
+        '<a role="menuitem" class="acct-dock-out" href="' + prefix + 'account.html?signout=1">Log out</a>' +
+      '</div>' +
+      '<button type="button" class="acct-dock-btn" aria-haspopup="true" aria-expanded="false" aria-controls="acct-dock-menu" aria-label="Your account">' +
+        '<span class="acct-dock-av" aria-hidden="true">' + esc(initials) +
+          (pending ? '<span class="acct-dock-dot" title="Awaiting approval"></span>' : '') + '</span>' +
+        '<span class="acct-dock-text"><span>' + esc(name ? name.split(' ')[0] : 'Account') + '</span>' +
+          '<small>' + (pending ? 'Awaiting approval' : 'Your workspace') + '</small></span>' +
+        '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '</button>';
+    document.body.appendChild(dock);
 
-  var btn = root.querySelector('.nav-acct');
-  var menu = root.querySelector('.nav-acct-menu');
-  function setOpen(open) {
-    menu.hidden = !open;
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    root.classList.toggle('is-open', open);
+    var btn = dock.querySelector('.acct-dock-btn');
+    var menu = dock.querySelector('.acct-dock-menu');
+    function setOpen(open) {
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      dock.classList.toggle('is-open', open);
+    }
+    btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(menu.hidden); });
+    document.addEventListener('click', function (e) { if (!dock.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
   }
-  btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(menu.hidden); });
-  document.addEventListener('click', function (e) { if (!root.contains(e.target)) setOpen(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setOpen(false); } });
+
+  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
 })();
