@@ -114,6 +114,10 @@
   function headInject(cfg) {
     var json = JSON.stringify(cfg).replace(/</g, '\\u003c');
     return '<script>window.L2G_VIEW=' + json + ';(function(){var V=L2G_VIEW,base="#/"+V.id;' +
+      // The dashboard reads its starting view ("Show for") from
+      // localStorage, which a sandboxed frame can't use. Hand it the view
+      // this person is allowed; only admins can switch.
+      'if(V.view){try{var m={};Object.defineProperty(window,"localStorage",{configurable:true,value:{getItem:function(k){return k==="l2g-view"?V.view:(m[k]||null)},setItem:function(k,v){if(k!=="l2g-view")m[k]=String(v)},removeItem:function(k){delete m[k]}}})}catch(e){}}' +
       'function ok(h){return (h===base||h.indexOf(base+"/")===0)&&(V.admin||h.indexOf(base+"/estimate")!==0)}' +
       // srcdoc frames have an opaque origin, so history.replaceState throws;
       // the dashboard calls it when a step is opened, so make it a no-op.
@@ -125,6 +129,7 @@
       // One state per frame, so the all-states tabs and "Compare" link go.
       '<style>#tabs,.l2g-bar,.sub2 a[href="#/compare"]{display:none!important}' +
       (cfg.admin ? '' : '.tool a[href$="/estimate"]{display:none!important}') +
+      (cfg.view ? '.vsel,.vnote{display:none!important}' : '') +
       '.node.l2g-done{opacity:.6;box-shadow:inset 0 0 0 2px #16332a}' +
       '.node.l2g-done .n::after,details.step.l2g-done .num::after{content:" \\2713"}' +
       '.node.l2g-here{outline:4px solid #FBBF24;outline-offset:3px;box-shadow:0 0 0 8px rgba(251,191,36,.25)}' +
@@ -174,9 +179,25 @@
     return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, tags + '</head>') : tags + html;
   }
 
+  // Before </body> when the view is locked: setView is the dashboard's
+  // only way to change it, so make it keep this person's view.
+  var LOCK_SCRIPT = '<script>(function(){var V=window.L2G_VIEW;if(!V||!V.view||typeof setView!=="function")return;' +
+    'var sv=setView;setView=function(){sv(V.view)};if(typeof VIEW!=="undefined"&&VIEW!==V.view)sv(V.view)})();<\/script>';
+
+  // Which roadmap view ("Show for") a person sees. Only admins can
+  // switch between them. land2grid's land, legal and finance teams get
+  // their team's slice; partners and everyone else get the leadership
+  // and partners view.
+  var ROLE_VIEW = { land: 'land', legal: 'legal', finance: 'fin' };
+  function viewFor(prof) {
+    if (prof && prof.role === 'admin') return null;
+    return (prof && ROLE_VIEW[prof.role]) || 'lead';
+  }
+
   function buildDoc(html, opts) {
-    var cfg = { id: slug(opts.state), step: opts.step || null, project: opts.projectName || null, admin: !!opts.admin };
+    var cfg = { id: slug(opts.state), step: opts.step || null, project: opts.projectName || null, admin: !!opts.admin, view: opts.view || null };
     var doc = theme(html).replace(/<head>/i, '<head>' + headInject(cfg));
+    if (cfg.view) doc = doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, LOCK_SCRIPT + '</body>');
     if (opts.projectName) doc = doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, PROJECT_SCRIPT + '</body>');
     return doc;
   }
@@ -201,7 +222,7 @@
     container.innerHTML = '<p class="wf-msg">Loading&hellip;</p>';
     var getP = window.L2G_AUTH && window.L2G_AUTH.getProfile ? window.L2G_AUTH.getProfile() : Promise.resolve(null);
     return getP.then(function (prof) {
-      opts = Object.assign({}, opts, { admin: !!(prof && prof.role === 'admin') });
+      opts = Object.assign({}, opts, { admin: !!(prof && prof.role === 'admin'), view: viewFor(prof) });
       return fetchState(opts.state, opts.admin);
     }).then(function (html) {
       if (!html) {
@@ -232,5 +253,5 @@
     return fetchState(state).then(function (html) { return html ? parseData(html) : null; });
   }
 
-  window.L2G_WORKFLOW = { open: open, render: render, listSteps: listSteps, slug: slug, theme: theme, getData: getData };
+  window.L2G_WORKFLOW = { viewFor: viewFor, open: open, render: render, listSteps: listSteps, slug: slug, theme: theme, getData: getData };
 })();

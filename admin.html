@@ -94,7 +94,7 @@
 </div>
 <form class="admin-form admin-inline-form" id="invite-form" hidden style="margin-top:1rem">
 <label>Company email<input name="email" type="email" required placeholder="name@company.com"></label>
-<label>Role<select name="role" id="invite-role"><option value="partner">User</option><option value="bd">BD team</option><option value="admin">Admin</option></select></label>
+<label>Role<select name="role" id="invite-role"><option value="partner">User</option><option value="bd">BD team</option><option value="land">Land team</option><option value="legal">Legal team</option><option value="finance">Finance team</option><option value="admin">Admin</option></select></label>
 <label id="invite-company-wrap">Company<select name="company_id" id="invite-company"><option value="">No company</option></select></label>
 <button class="btn" type="button" id="invite-submit">Send invite</button>
 </form>
@@ -156,8 +156,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/icons.js?v=1"></script>
 <script src="assets/auth.js?v=5"></script>
-<script src="assets/auth-ui.js?v=1"></script>
-<script src="assets/workflow.js?v=9"></script>
+<script src="assets/auth-ui.js?v=2"></script>
+<script src="assets/workflow.js?v=10"></script>
 <script>
 (function () {
   var gate = document.getElementById('admin-gate');
@@ -923,7 +923,7 @@
       document.getElementById('ud-name').textContent = p.full_name || p.email;
       document.getElementById('ud-email').innerHTML = escapeHTML(p.email) + ' &nbsp;' + U.statusPill(p.status);
       var roleField = isAdminViewer
-        ? '<div class="f"><label for="ud-role">Role</label><select id="ud-role">' + ['partner', 'bd', 'admin'].map(function (r) {
+        ? '<div class="f"><label for="ud-role">Role</label><select id="ud-role">' + ['partner', 'bd', 'land', 'legal', 'finance', 'admin'].map(function (r) {
             return '<option value="' + r + '"' + (p.role === r ? ' selected' : '') + '>' + U.ROLE_LABEL[r] + '</option>'; }).join('') + '</select></div>'
         : '';
       var suggest = (!p.company_id && p.company_name && !companies.some(function (c) { return c.name.toLowerCase() === p.company_name.toLowerCase(); }))

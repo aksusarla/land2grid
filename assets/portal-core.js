@@ -20,6 +20,15 @@
     { id: 'estimator', href: 'portal-estimator.html', label: 'Estimator' }
   ];
 
+  // land2grid's own land, legal and finance teams: every project, the
+  // Overview and Updates only, read-only, and their slice of each
+  // roadmap (see viewFor in assets/workflow.js).
+  var TEAMS = { land: 'Land team', legal: 'Legal team', finance: 'Finance team' };
+  var TEAM_PAGES = ['home', 'updates'];
+  function pagesFor(ctx) {
+    return ctx.team ? PAGES.filter(function (p) { return TEAM_PAGES.indexOf(p.id) !== -1; }) : PAGES;
+  }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -73,14 +82,15 @@
     var side = document.getElementById('pw-side');
     var me = ctx.profile || {};
     var who = me.full_name || ctx.session.user.email;
-    var org = ctx.company || me.company_name || (ctx.staff ? 'land2grid' : '');
+    var org = ctx.company || (ctx.staff || ctx.team ? 'land2grid' : me.company_name || '');
+    var pages = pagesFor(ctx);
     var cur = PAGES.filter(function (p) { return p.id === ctx.page; })[0];
     if (side) {
       side.innerHTML =
         '<a class="brand" href="documents.html" aria-label="Partner workspace home"><img src="assets/brand/land2grid-logo_dark.svg" alt="land2grid" width="118" height="34"></a>' +
         (org ? '<div class="org"><span class="av" aria-hidden="true">' + esc(initials(org)) + '</span><span>' + esc(org) +
-          '<small>' + (ctx.staff ? 'land2grid team, all projects' : 'Partner workspace') + '</small></span></div>' : '') +
-        '<nav aria-label="Partner workspace">' + PAGES.map(function (p) {
+          '<small>' + (ctx.team ? esc(TEAMS[ctx.team]) + ', all projects' : ctx.staff ? 'land2grid team, all projects' : 'Partner workspace') + '</small></span></div>' : '') +
+        '<nav aria-label="Partner workspace">' + pages.map(function (p) {
           var on = p.id === ctx.page;
           return '<a href="' + p.href + '"' + (on ? ' class="is-on" aria-current="page"' : '') + '>' + ico(p.id) + esc(p.label) +
             '<span class="pw-tab-count" data-pw-tab="' + p.id + '" hidden></span></a>';
@@ -96,7 +106,7 @@
       var top = document.getElementById('pw-top');
       if (top) {
         top.innerHTML = '<div class="crumbs" id="pw-crumbs"><b>' + esc(cur ? cur.label : '') + '</b></div>' +
-          '<div class="top-r">' + (ctx.staff ? '<span class="staff">land2grid team</span>' : '') +
+          '<div class="top-r">' + (ctx.staff ? '<span class="staff">land2grid team</span>' : ctx.team ? '<span class="staff">' + esc(TEAMS[ctx.team]) + '</span>' : '') +
           '<a class="hm" href="mailto:contact@land2grid.com">Help</a><a class="hm" href="index.html">land2grid.com</a></div>';
       }
     } else {
@@ -105,11 +115,11 @@
       bar.innerHTML =
         '<div class="portal-bar"><span>Signed in as <b>' + esc(ctx.session.user.email) + '</b>' +
         (ctx.company ? ' &middot; ' + esc(ctx.company) : '') +
-        (ctx.staff ? ' &middot; land2grid team (sees every project)' : '') + '</span>' +
+        (ctx.staff ? ' &middot; land2grid team (sees every project)' : ctx.team ? ' &middot; ' + esc(TEAMS[ctx.team]) + ' (sees every project)' : '') + '</span>' +
         '<span class="portal-bar-actions">' + (ctx.admin ? '<a href="admin.html">Admin page</a>' : '') +
         '<a href="account.html">Account</a>' +
         '<button class="btn btn-sm outline" type="button" id="signout-btn">Sign out</button></span></div>' +
-        '<nav class="pw-tabs" aria-label="Partner workspace">' + PAGES.map(function (p) {
+        '<nav class="pw-tabs" aria-label="Partner workspace">' + pages.map(function (p) {
           var on = p.id === ctx.page;
           return '<a href="' + p.href + '"' + (on ? ' class="is-on" aria-current="page"' : '') + '>' + esc(p.label) +
             '<span class="pw-tab-count" data-pw-tab="' + p.id + '" hidden></span></a>';
@@ -171,7 +181,9 @@
         // database anyway; send them to their account status page.
         if (!profile || profile.status !== 'approved') { window.location.replace('account.html'); return null; }
         var staff = profile.role === 'admin' || profile.role === 'bd';
-        var companyId = profile.company_id || null;
+        var team = TEAMS[profile.role] ? profile.role : null;
+        if (team && TEAM_PAGES.indexOf(page) === -1) { window.location.replace('documents.html'); return null; }
+        var companyId = team ? null : profile.company_id || null;
         return Promise.all([
           client.from('projects').select('*').order('state').order('name'),
           client.from('project_progress').select('project_id,step,updated_at').then(function (r) { return r; }, function () { return { data: [] }; }),
@@ -180,7 +192,7 @@
           var all = (r[0] && r[0].data) || [];
           var progress = {};
           ((r[1] && r[1].data) || []).forEach(function (x) { progress[x.project_id] = x; });
-          var mine = staff ? all : all.filter(function (p) { return companyId && p.company_id === companyId; });
+          var mine = staff || team ? all : all.filter(function (p) { return companyId && p.company_id === companyId; });
           mine.forEach(function (p) {
             var pr = progress[p.id];
             p._step = (pr && pr.step) || null;
@@ -188,7 +200,7 @@
           });
           var ctx = {
             page: page, client: client, session: session, profile: profile,
-            staff: staff, admin: profile.role === 'admin', companyId: companyId,
+            staff: staff, team: team, admin: profile.role === 'admin', companyId: companyId,
             company: r[2] && r[2].data && r[2].data.name, projects: mine
           };
           drawBar(ctx);
