@@ -1,6 +1,6 @@
-// Partner workspace overview (documents.html): every project the
+// Partner workspace overview (/workspace/): every project the
 // account can see as one table, what land2grid needs from the partner,
-// the latest updates and the state roadmaps. documents.html?project=<id>
+// the latest updates and the state roadmaps. /workspace/?project=<id>
 // opens one project: where it sits on its state's roadmap, what happens
 // next, what to have ready and its shared links.
 (function () {
@@ -45,8 +45,8 @@
     return '<div class="bar" role="img" aria-label="' + esc(label) + '"><i style="width:' + Math.max(0, Math.min(100, pct)) + '%"></i></div>';
   }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
-  function projectHref(p) { return 'documents.html?project=' + encodeURIComponent(p.id); }
-  function docsHref(p) { return 'portal-documents.html?project=' + encodeURIComponent(p.id); }
+  function projectHref(p) { return '/workspace/?project=' + encodeURIComponent(p.id); }
+  function docsHref(p) { return '/workspace/documents/?project=' + encodeURIComponent(p.id); }
   function badge(p) {
     return p.badge ? '<span class="st ' + (p.badge_done ? 'ok' : 'wait') + '">' + esc(p.badge) + '</span>' : '';
   }
@@ -124,7 +124,7 @@
       return '<li><span><b>' + esc(o.x.item) + '</b><small>' + esc(o.p.name) + ' &middot; for step ' + o.x.step.num + ', ' + esc(o.x.step.title) + '</small></span>' +
         '<a class="wbtn sm" href="' + esc(docsHref(o.p)) + '">Upload</a></li>';
     }).join('') + '</ul>' +
-      (items.length > 8 ? '<p class="s-empty"><a class="wlink" href="portal-documents.html">See all ' + items.length + ' in Documents</a></p>' : '') + '</section>';
+      (items.length > 8 ? '<p class="s-empty"><a class="wlink" href="/workspace/documents/">See all ' + items.length + ' in Documents</a></p>' : '') + '</section>';
   }
 
   function updateTitle(u, p) {
@@ -143,7 +143,7 @@
     var byId = {};
     projects.forEach(function (p) { byId[p.id] = p; });
     var list = (ctx._recent || []).filter(function (u) { return !only || u.project_id === only; });
-    var h = '<section class="surface"><div class="s-head"><h2>Latest updates</h2><a class="wlink" href="portal-updates.html">All updates</a></div>';
+    var h = '<section class="surface"><div class="s-head"><h2>Latest updates</h2><a class="wlink" href="/workspace/updates/">All updates</a></div>';
     if (ctx._recent === null) return h + '<p class="s-empty">Updates aren\'t switched on yet.</p></section>';
     if (!list.length) return h + '<p class="s-empty">No updates yet.</p></section>';
     return h + '<ul class="feed">' + list.map(function (u) {
@@ -158,43 +158,19 @@
     P.setHead({
       sub: plural(projects.length, 'project', 'projects') + ' in ' + states.map(esc).join(', ') +
         (tracked < projects.length ? '. ' + (projects.length - tracked) + ' not yet marked on a roadmap.' : '.'),
-      actions: ctx.team ? '' : '<a class="wbtn primary" href="portal-documents.html">Upload a document</a>'
+      actions: ctx.team ? '' : '<a class="wbtn primary" href="/workspace/documents/">Upload a document</a>'
     });
     var h = summary(projects, states, ctx.team) + projectTable(projects, ctx.team) +
       (ctx.team ? recent(ctx, projects) : '<div class="grid2"><div>' + attention(projects) + '</div><div>' + recent(ctx, projects) + '</div></div>');
 
-    h += '<section class="surface wf-wrap" id="workflow"><div class="s-head"><div><h2>State roadmaps</h2>' +
-      '<small>Every step to land and a grid connection in the state, with time limits, fees and guarantees.' +
-      (ctx.staff || ctx.team ? '' : ' You see the states where you have a project with us.') + '</small></div>' +
-      '<button type="button" class="wbtn sm" id="wf-newtab" hidden>Open in a new tab</button></div>' +
-      '<div class="s-body" style="padding-bottom:.85rem"><div class="seg" role="tablist" aria-label="State">' + states.map(function (s) {
-        return '<button type="button" class="portal-tab" role="tab" data-state="' + esc(s) + '">' + esc(s) + '</button>';
-      }).join('') + '</div></div>' +
-      '<div class="admin-conn-frame portal-frame" id="wf-frame"><p class="s-empty">Pick a state.</p></div></section>';
-
     root.innerHTML = h;
 
-    function openState(state) {
-      document.querySelectorAll('.portal-tab').forEach(function (t) {
-        var on = t.getAttribute('data-state') === state;
-        t.classList.toggle('is-active', on);
-        t.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
-      window.L2G_WORKFLOW.render(document.getElementById('wf-frame'), { state: state });
-      var nt = document.getElementById('wf-newtab');
-      nt.hidden = false;
-      nt.onclick = function () { window.L2G_WORKFLOW.open({ state: state }); };
-    }
-    document.querySelectorAll('.portal-tab').forEach(function (t) {
-      t.addEventListener('click', function () { openState(t.getAttribute('data-state')); });
-    });
     document.querySelectorAll('tr.row[data-href]').forEach(function (tr) {
       tr.addEventListener('click', function (e) {
         if (e.target.closest('a')) return;
         location.href = tr.getAttribute('data-href');
       });
     });
-    openState(states[0]);
   }
 
   // ---------------- One project ----------------
@@ -206,7 +182,7 @@
         '<span>Updated ' + esc(P.fmtDate(p.last_updated)) + '</span></span>',
       actions: (m ? '<button type="button" class="wbtn" id="pw-roadmap">Full roadmap</button>' : '') +
         (ctx.team ? '' : '<a class="wbtn primary" href="' + esc(docsHref(p)) + '">Documents</a>'),
-      crumbs: '<a href="documents.html">Overview</a><span aria-hidden="true">/</span><b>' + esc(p.name) + '</b>'
+      crumbs: '<a href="/workspace/">Overview</a><span aria-hidden="true">/</span><b>' + esc(p.name) + '</b>'
     });
 
     var ws = '<div class="wstreams">' +

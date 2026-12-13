@@ -2,8 +2,8 @@
 // validation and the "Please log in to continue" dialog.
 //
 // Used by login.html, signup.html, verify.html, account.html,
-// dashboard.html, documents.html, workflow.html and admin.html.
-// After login, approved accounts land on documents.html (the workspace).
+// dashboard.html, /workspace/, /roadmaps/ and admin.html.
+// After login, approved accounts land on /workspace/.
 //
 // Security note: nothing here decides what a person may see. The
 // database does that (row-level security, private storage and the
@@ -93,20 +93,22 @@
     return c.auth.signOut(scope ? { scope: scope } : undefined).catch(function () {});
   }
 
-  // Only same-site relative paths, so ?next= can't send someone to
-  // another website after they log in.
+  // Only paths on this site, so ?next= can't send someone to another
+  // website after they log in: "account.html", "/workspace/documents/",
+  // "/roadmaps/?state=Bihar". No "//", no scheme, no backslashes.
   function safeNext(next) {
     if (!next || typeof next !== 'string') return null;
-    if (!/^[a-z0-9][a-z0-9_\-\/]*\.html(\?[^#]*)?(#.*)?$/i.test(next)) return null;
+    if (next.indexOf('//') !== -1 || next.indexOf('\\') !== -1) return null;
+    if (!/^\/?[a-z0-9][a-z0-9_\-\/]*(\.html)?\/?(\?[^#]*)?(#.*)?$/i.test(next)) return null;
     return next;
   }
 
   function destinationFor(access, next) {
-    if (!access || !access.signedIn) return 'login.html';
-    if (!access.approved) return 'account.html';
+    if (!access || !access.signedIn) return '/login.html';
+    if (!access.approved) return '/account.html';
     // Every approved role starts in the workspace; staff reach the admin
     // page from its sidebar.
-    return safeNext(next) || 'documents.html';
+    return safeNext(next) || '/workspace/';
   }
 
   // ---------------------------------------------------------------
@@ -269,7 +271,7 @@
   }
 
   function currentPath() {
-    var p = location.pathname.split('/').pop() || 'index.html';
+    var p = location.pathname.split('/').pop() || '/index.html';
     return p + location.search;
   }
 
@@ -289,15 +291,15 @@
       title.textContent = 'Your account is under review';
       body.textContent = 'We check every company account, usually within one business day. Project detail opens as soon as yours is approved.';
       fine.innerHTML = 'Questions? Write to <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.';
-      actions.innerHTML = '<a class="btn" href="account.html">View account status</a>';
+      actions.innerHTML = '<a class="btn" href="/account.html">View account status</a>';
     } else {
       kicker.textContent = 'Members only';
       title.textContent = 'Log in to see project detail';
       body.textContent = 'Approved company accounts see each project\u2019s land, grid connectivity and PPA status, state connectivity flowcharts, and documents shared with their company.';
       fine.textContent = 'Company email required. Every account is reviewed by our team.';
       actions.innerHTML =
-        '<a class="btn" href="login.html?next=' + next + '">Log in</a>' +
-        '<a class="btn outline" href="signup.html?next=' + next + '">Create account</a>';
+        '<a class="btn" href="/login.html?next=' + next + '">Log in</a>' +
+        '<a class="btn outline" href="/signup.html?next=' + next + '">Create account</a>';
     }
     lastFocus = document.activeElement;
     dialog.hidden = false;

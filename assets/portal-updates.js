@@ -1,4 +1,4 @@
-// Partner workspace: updates feed (portal-updates.html).
+// Partner workspace: updates feed (/workspace/updates/).
 //
 // Everything that changed on the account's projects, newest first,
 // from public.project_updates (written by database triggers, plus notes
@@ -93,7 +93,7 @@
         (u.body ? '<p>' + esc(u.body) + '</p>' : '') +
         '<small>' + (p ? esc(p.name) + ' &middot; ' : '') + esc(new Date(u.created_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })) +
         (u.author_name ? ' &middot; ' + esc(u.author_name) : '') + (isNew ? ' &middot; <b>New</b>' : '') + '</small>' +
-        (u.kind === 'file' || u.kind === 'review' ? '<a class="pw-link" href="portal-documents.html?project=' + encodeURIComponent(u.project_id) + '">Open documents &rarr;</a>' : '') +
+        (u.kind === 'file' || u.kind === 'review' ? '<a class="pw-link" href="/workspace/documents/?project=' + encodeURIComponent(u.project_id) + '">Open documents &rarr;</a>' : '') +
         '</div>' +
         (ctx.staff ? '<button type="button" class="pw-x" data-id="' + esc(u.id) + '" aria-label="Remove this update" title="Remove">&times;</button>' : '') +
         '</li>';

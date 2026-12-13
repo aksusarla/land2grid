@@ -1,4 +1,4 @@
-// Partner workspace: site screening (portal-screening.html).
+// Partner workspace: site screening (/workspace/screening/).
 //
 // The partner describes a site. As they type, a "first read" is built
 // in the browser from that state's published roadmap: who they will

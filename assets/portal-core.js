@@ -1,5 +1,5 @@
 // Partner workspace: shared pieces for every signed-in workspace page
-// (documents.html and the portal-*.html pages).
+// (/workspace/ and its tab pages).
 //
 // L2G_PORTAL.boot(page)  - checks the session and approval, loads the
 //                          projects this account can see, draws the
@@ -13,11 +13,11 @@
 (function () {
   // The workspace tabs, in order. Each page sets its own id.
   var PAGES = [
-    { id: 'home', href: 'documents.html', label: 'Overview' },
-    { id: 'documents', href: 'portal-documents.html', label: 'Documents' },
-    { id: 'updates', href: 'portal-updates.html', label: 'Updates' },
-    { id: 'screening', href: 'portal-screening.html', label: 'Site screening' },
-    { id: 'estimator', href: 'portal-estimator.html', label: 'Estimator' }
+    { id: 'home', href: '/workspace/', label: 'Overview' },
+    { id: 'documents', href: '/workspace/documents/', label: 'Documents' },
+    { id: 'updates', href: '/workspace/updates/', label: 'Updates' },
+    { id: 'screening', href: '/workspace/screening/', label: 'Site screening' },
+    { id: 'estimator', href: '/workspace/estimator/', label: 'Estimator' }
   ];
 
   // land2grid's own land, legal and finance teams: every project, the
@@ -87,7 +87,7 @@
     var cur = PAGES.filter(function (p) { return p.id === ctx.page; })[0];
     if (side) {
       side.innerHTML =
-        '<a class="brand" href="documents.html" aria-label="Partner workspace home"><img src="assets/brand/land2grid-logo_dark.svg" alt="land2grid" width="118" height="34"></a>' +
+        '<a class="brand" href="/workspace/" aria-label="Partner workspace home"><img src="/assets/brand/land2grid-logo_dark.svg" alt="land2grid" width="118" height="34"></a>' +
         (org ? '<div class="org"><span class="av" aria-hidden="true">' + esc(initials(org)) + '</span><span>' + esc(org) +
           '<small>' + (ctx.team ? esc(TEAMS[ctx.team]) + ', all projects' : ctx.staff ? 'land2grid team, all projects' : 'Partner workspace') + '</small></span></div>' : '') +
         '<nav aria-label="Partner workspace">' + pages.map(function (p) {
@@ -96,18 +96,18 @@
             '<span class="pw-tab-count" data-pw-tab="' + p.id + '" hidden></span></a>';
         }).join('') +
         '<span class="sec-label">Reference</span>' +
-        '<a href="documents.html#workflow">' + ico('roadmaps') + 'State roadmaps</a>' +
-        '<a href="dashboard.html" target="_blank" rel="noopener">' + ico('live') + 'Live projects</a>' +
-        (ctx.staff ? '<a href="admin.html">' + ico('admin') + 'Admin</a>' : '') +
+        '<a href="/roadmaps/" target="_blank" rel="noopener">' + ico('roadmaps') + 'State roadmaps</a>' +
+        '<a href="/dashboard.html" target="_blank" rel="noopener">' + ico('live') + 'Live projects</a>' +
+        (ctx.staff ? '<a href="/admin.html">' + ico('admin') + 'Admin</a>' : '') +
         '</nav>' +
         '<div class="me"><div class="me-id"><span class="av" aria-hidden="true">' + esc(initials(who)) + '</span><span><b>' + esc(who) + '</b>' +
         '<small>' + esc(ctx.session.user.email) + '</small></span></div>' +
-        '<div class="me-links"><a href="account.html">Account</a><button type="button" id="signout-btn">Log out</button></div></div>';
+        '<div class="me-links"><a href="/account.html">Account</a><button type="button" id="signout-btn">Log out</button></div></div>';
       var top = document.getElementById('pw-top');
       if (top) {
         top.innerHTML = '<div class="crumbs" id="pw-crumbs"><b>' + esc(cur ? cur.label : '') + '</b></div>' +
           '<div class="top-r">' + (ctx.staff ? '<span class="staff">land2grid team</span>' : ctx.team ? '<span class="staff">' + esc(TEAMS[ctx.team]) + '</span>' : '') +
-          '<a class="hm" href="mailto:contact@land2grid.com">Help</a><a class="hm" href="index.html">land2grid.com</a></div>';
+          '<a class="hm" href="mailto:contact@land2grid.com">Help</a><a class="hm" href="/index.html">land2grid.com</a></div>';
       }
     } else {
       var bar = document.getElementById('pw-bar');
@@ -116,8 +116,8 @@
         '<div class="portal-bar"><span>Signed in as <b>' + esc(ctx.session.user.email) + '</b>' +
         (ctx.company ? ' &middot; ' + esc(ctx.company) : '') +
         (ctx.staff ? ' &middot; land2grid team (sees every project)' : ctx.team ? ' &middot; ' + esc(TEAMS[ctx.team]) + ' (sees every project)' : '') + '</span>' +
-        '<span class="portal-bar-actions">' + (ctx.staff ? '<a href="admin.html">Admin</a>' : '') +
-        '<a href="account.html">Account</a>' +
+        '<span class="portal-bar-actions">' + (ctx.staff ? '<a href="/admin.html">Admin</a>' : '') +
+        '<a href="/account.html">Account</a>' +
         '<button class="btn btn-sm outline" type="button" id="signout-btn">Log out</button></span></div>' +
         '<nav class="pw-tabs" aria-label="Partner workspace">' + pages.map(function (p) {
           var on = p.id === ctx.page;
@@ -126,7 +126,7 @@
         }).join('') + '</nav>';
     }
     document.getElementById('signout-btn').addEventListener('click', function () {
-      window.L2G_AUTH.signOut().then(function () { window.location.href = 'login.html?signedout=1'; });
+      window.L2G_AUTH.signOut().then(function () { window.location.href = '/login.html?signedout=1'; });
     });
   }
 
@@ -172,17 +172,17 @@
       return Promise.resolve(null);
     }
     var client = window.L2G_AUTH.getClient();
-    var self = location.pathname.split('/').pop() || 'documents.html';
+    var self = location.pathname || '/workspace/';
     return client.auth.getSession().then(function (res) {
       var session = res.data && res.data.session;
-      if (!session) { window.location.href = 'login.html?next=' + encodeURIComponent(self + location.search); return null; }
+      if (!session) { window.location.href = '/login.html?next=' + encodeURIComponent(self + location.search); return null; }
       return window.L2G_AUTH.getProfile().then(function (profile) {
         // Pending, rejected and suspended accounts get nothing from the
         // database anyway; send them to their account status page.
-        if (!profile || profile.status !== 'approved') { window.location.replace('account.html'); return null; }
+        if (!profile || profile.status !== 'approved') { window.location.replace('/account.html'); return null; }
         var staff = profile.role === 'admin' || profile.role === 'bd';
         var team = TEAMS[profile.role] ? profile.role : null;
-        if (team && TEAM_PAGES.indexOf(page) === -1) { window.location.replace('documents.html'); return null; }
+        if (team && TEAM_PAGES.indexOf(page) === -1) { window.location.replace('/workspace/'); return null; }
         var companyId = team ? null : profile.company_id || null;
         return Promise.all([
           client.from('projects').select('*').order('state').order('name'),
@@ -209,7 +209,7 @@
         });
       });
     }).catch(function () {
-      message(root, 'Something went wrong loading your workspace. <a href="login.html">Try signing in again</a>.');
+      message(root, 'Something went wrong loading your workspace. <a href="/login.html">Try signing in again</a>.');
       return null;
     });
   }

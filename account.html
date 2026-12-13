@@ -51,7 +51,7 @@
 <a href="careers.html">Careers</a>
 </nav>
 <a href="dashboard.html" class="nav-find" target="_blank" rel="noopener"><span class="full">Live projects</span><span class="short">Projects</span></a>
-<script src="assets/session-nav.js?v=4" data-prefix="" defer></script>
+<script src="assets/session-nav.js?v=5" data-prefix="" defer></script>
 </div>
 </header>
 <main class="acct" id="acct" aria-busy="true">
@@ -120,7 +120,7 @@
 <p class="sub" style="margin:0 0 1.1rem;color:var(--b-ink-2);font-size:.92rem" id="l-sub">What your account can open.</p>
 <div class="acct-links" id="a-links">
 <a href="dashboard.html" data-need="approved">Live projects<span>Pipeline map, project status and state flowcharts</span></a>
-<a href="documents.html" data-need="approved">Workspace<span>Project progress, documents, updates and tools</span></a>
+<a href="/workspace/" data-need="approved">Workspace<span>Project progress, documents, updates and tools</span></a>
 <a href="admin.html" data-need="staff" hidden>Admin<span>Users, approvals, projects and companies</span></a>
 </div>
 </section>
@@ -182,7 +182,7 @@
 <script src="assets/main.js?v=25"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/icons.js?v=1"></script>
-<script src="assets/auth.js?v=6"></script>
+<script src="assets/auth.js?v=7"></script>
 <script src="assets/auth-ui.js?v=2"></script>
 <script>
 (function () {
@@ -210,7 +210,7 @@
       return '<div class="a-hero-ic ok" aria-hidden="true">' + ICON.ok + '</div>' +
         '<h2>You have full access</h2>' +
         '<p class="sub" style="margin:.3rem 0 1.25rem;color:var(--b-ink-2)">Your account is verified. Explore live project intelligence, state connectivity flowcharts and the documents shared with your company.</p>' +
-        '<div class="acct-actions"><a class="a-btn sm" href="documents.html">Open your workspace <span class="arrow" aria-hidden="true">&rarr;</span></a><a class="a-btn ghost sm" href="dashboard.html">Live projects</a></div>';
+        '<div class="acct-actions"><a class="a-btn sm" href="/workspace/">Open your workspace <span class="arrow" aria-hidden="true">&rarr;</span></a><a class="a-btn ghost sm" href="dashboard.html">Live projects</a></div>';
     }
     if (s === 'rejected' || s === 'suspended') {
       var title = s === 'rejected' ? 'We couldn’t approve this account' : 'This account is suspended';

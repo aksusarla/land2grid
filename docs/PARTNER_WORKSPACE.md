@@ -6,15 +6,15 @@ Every workspace page uses the app shell in `assets/workspace.css`: a sidebar dra
 
 | Tab | Page | Needs |
 |---|---|---|
-| Overview | `documents.html` | Nothing new. Set each project's current step on the admin page (Projects tab) so progress shows. |
-| Documents | `portal-documents.html` | Run `supabase/migrations/20261213_workspace_documents.sql` once. |
-| Site screening | `portal-screening.html` | Run `supabase/migrations/20261213c_workspace_screening.sql` once. |
-| Estimator | `portal-estimator.html` | Nothing new. |
-| Updates | `portal-updates.html` | Run `supabase/migrations/20261213b_workspace_updates.sql` once. For the Monday email, also deploy the `weekly-digest` function and schedule it (below). |
+| Overview | `/workspace/` | Nothing new. Set each project's current step on the admin page (Projects tab) so progress shows. |
+| Documents | `/workspace/documents/` | Run `supabase/migrations/20261213_workspace_documents.sql` once. |
+| Site screening | `/workspace/screening/` | Run `supabase/migrations/20261213c_workspace_screening.sql` once. |
+| Estimator | `/workspace/estimator/` | Nothing new. |
+| Updates | `/workspace/updates/` | Run `supabase/migrations/20261213b_workspace_updates.sql` once. For the Monday email, also deploy the `weekly-digest` function and schedule it (below). |
 
 ## Overview
 
-A summary strip, one table of every project (stage, roadmap step, days in step, what's asked of the partner), a "To have ready" list with upload links, the latest updates and the state roadmaps. Selecting a project opens `documents.html?project=<id>`, which shows, for that project:
+A summary strip, one table of every project (stage, roadmap step, days in step, what's asked of the partner), a "To have ready" list with upload links, the latest updates and the state roadmaps. Selecting a project opens `/workspace/?project=<id>`, which shows, for that project:
 
 - **Step N of T** on the state roadmap, with a percentage and one bar for each lane (Approvals, Land, Grid connection, Open access and sale).
 - **Now:** the current step, who it's with, its statutory time limit, how long the project has been in it (counted from when the step was last set), and the roadmap's risk note.

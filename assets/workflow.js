@@ -5,8 +5,8 @@
 // storage policies in supabase/schema.sql decide who can read which state.
 // Admins fall back to the full dashboard in "admin-files".
 //
-// open()   - from any page: opens workflow.html in a new tab.
-// render() - used by workflow.html (and the partner portal) to show a
+// open()   - from any page: opens /roadmaps/ in a new tab.
+// render() - used by /roadmaps/ (and the partner portal) to show a
 //            state's typical workflow, or one project's place in it, in a
 //            sandboxed frame.
 (function () {
@@ -125,7 +125,10 @@
       'try{if(!ok(location.hash))location.hash=V.step?base+"/"+V.step:(V.project?base+"/chart":base)}catch(e){}' +
       'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href^=\\"#\\"]");if(!a)return;' +
       'e.preventDefault();var h=a.getAttribute("href");location.hash=ok(h)?h:base},true);' +
-      'window.addEventListener("hashchange",function(){if(!ok(location.hash))location.hash=base},true);})();<\/script>' +
+      'window.addEventListener("hashchange",function(){if(!ok(location.hash))location.hash=base},true);' +
+      // No printing from the roadmap: drop the dashboard's Print / save PDF control.
+      'window.print=function(){};function np(){var n=document.querySelectorAll("button,a");for(var i=0;i<n.length;i++){var e=n[i],t=(e.textContent||"").trim(),c=e.getAttribute("onclick")||"";if(/^print\\b/i.test(t)||/save (as )?pdf/i.test(t)||/print\\(/.test(c))e.remove()}}' +
+      'document.addEventListener("DOMContentLoaded",function(){np();new MutationObserver(np).observe(document.body,{childList:true,subtree:true})});})();<\/script>' +
       // One state per frame, so the all-states tabs and "Compare" link go.
       '<style>#tabs,.l2g-bar,.sub2 a[href="#/compare"]{display:none!important}' +
       (cfg.admin ? '' : '.tool a[href$="/estimate"]{display:none!important}') +
@@ -211,7 +214,7 @@
     return getP.then(function (prof) {
       var staff = prof && (prof.role === 'admin' || prof.role === 'bd');
       if (!known) return 'We haven\'t mapped the ' + esc(state) + ' workflow yet. Step-by-step roadmaps are ready for ' + MAPPED.slice(0, -1).join(', ') + ' and ' + MAPPED[MAPPED.length - 1] + '.';
-      if (staff) return 'The ' + esc(state) + ' roadmap hasn\'t been loaded yet. On the <a href="admin.html">admin page</a>, open Connectivity and upload the latest dashboard file.';
+      if (staff) return 'The ' + esc(state) + ' roadmap hasn\'t been loaded yet. On the <a href="/admin.html">admin page</a>, open Connectivity and upload the latest dashboard file.';
       return 'This workflow is being set up for your account. Your land2grid contact can walk you through it in the meantime, or write to <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.';
     });
   }
@@ -241,7 +244,7 @@
   // From the Live Projects page / partner portal: open in a new tab.
   // opts: { state } for the typical workflow, or { projectId } for one project.
   function open(opts) {
-    var base = (window.L2G_WORKFLOW_BASE || '') + 'workflow.html';
+    var base = '/roadmaps/';
     var q = opts.projectId ? '?project=' + encodeURIComponent(opts.projectId) : '?state=' + encodeURIComponent(opts.state);
     window.open(base + q, '_blank', 'noopener');
   }

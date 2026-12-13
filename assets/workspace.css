@@ -33,7 +33,7 @@
 .ws .side nav a{display:flex;align-items:center;gap:.65rem;padding:.5rem .7rem;border-radius:6px;text-decoration:none;color:var(--w-on-dark-2);white-space:nowrap;font-weight:400}
 .ws .side nav a svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .ws .side nav a:hover{background:rgba(244,245,241,.06);color:var(--w-on-dark)}
-.ws .side nav a.is-on{background:rgba(244,245,241,.1);color:var(--w-on-dark);box-shadow:inset 2px 0 0 var(--w-gold)}
+.ws .side nav a.is-on{background:rgba(244,245,241,.1);color:var(--w-on-dark)}
 .ws .side .pw-tab-count{margin-left:auto;font-size:.75rem;font-weight:600;color:var(--w-on-dark);background:rgba(244,245,241,.14);border-radius:4px;padding:0 .4rem;min-width:0;height:auto}
 .ws .side .pw-tab-count[hidden]{display:none}
 .ws .me{margin-top:auto;border-top:1px solid var(--w-rule-dark);padding:.85rem 1rem .9rem 1.25rem}
@@ -236,4 +236,12 @@ body.wf-page .wf-back{display:inline-flex;align-items:center;height:2rem;padding
 body.wf-page .wf-back::before{content:none}
 body.wf-page .wf-back:hover{border-color:#B5C2BA;color:#F4F5F1}
 body.wf-page .wf-main{background:#F3F4F1}
+body.wf-page .wf-states{display:flex;flex-wrap:wrap;gap:0;margin:1.25rem 1.25rem 0;border:1px solid #DADFD9;border-radius:6px;overflow:hidden;width:max-content;max-width:calc(100% - 2.5rem);background:#fff}
+body.wf-page .wf-states button{border:0;border-left:1px solid #DADFD9;background:#fff;padding:.55rem 1rem;font:600 .875rem/1.2 "Source Sans 3",Arial,sans-serif;color:#4A5A52;cursor:pointer}
+body.wf-page .wf-states button:first-child{border-left:0}
+body.wf-page .wf-states button:hover{color:#0F2219;background:#F3F4F1}
+body.wf-page .wf-states button.is-active{background:#16332A;color:#F4F5F1}
+body.wf-page .wf-frame{flex:1;display:flex;flex-direction:column;min-height:0;margin-top:1rem}
+body.wf-page .wf-frame iframe{flex:1;width:100%;border:0;background:#fff;min-height:0}
+body.wf-page .wf-states button:focus-visible{outline:2px solid #FBBF24;outline-offset:-2px}
 @media (max-width:40rem){body.wf-page .wf-logo{display:none}body.wf-page .wf-eyebrow{display:none}}

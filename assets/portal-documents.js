@@ -1,4 +1,4 @@
-// Partner workspace: document room (portal-documents.html).
+// Partner workspace: document room (/workspace/documents/).
 //
 // For one project at a time:
 //  - a checklist of every document the state's roadmap asks the

@@ -9,7 +9,7 @@ for reference only.
 ---
 
 The "Partner login" link in the site footer (`login.html`) and the gated
-`documents.html` page are built, but they need a real Supabase project
+`/workspace/` page are built, but they need a real Supabase project
 before anyone can actually sign in. Until then, both pages show a plain
 "isn't set up yet" message, nothing is broken, it's just inert.
 
@@ -84,7 +84,7 @@ unlocked.
 ## What exists today vs. later
 
 - **Today:** a login wall, document *links* on each project card that
-  stay blurred until sign-in, and a `documents.html` page that shows
+  stay blurred until sign-in, and a `/workspace/` page that shows
   its contents only to someone with a valid session, with a sign-out
   button.
 - **Later, when you're ready:** real file upload/download through

@@ -1,4 +1,4 @@
-// Partner workspace: cost and time estimator (portal-estimator.html).
+// Partner workspace: cost and time estimator (/workspace/estimator/).
 //
 // Prices every fee on a state's roadmap for the partner's MW, energy,
 // land and line length (assets/portal-pricing.js does the arithmetic),

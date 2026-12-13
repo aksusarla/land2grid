@@ -38,7 +38,7 @@
     dock.innerHTML =
       '<div class="acct-dock-menu" id="acct-dock-menu" role="menu" hidden>' +
         '<div class="acct-dock-head"><strong>' + esc(name || 'Your account') + '</strong><span>' + esc(email) + '</span></div>' +
-        (pending ? '' : '<a role="menuitem" href="' + prefix + 'documents.html">Workspace</a>') +
+        (pending ? '' : '<a role="menuitem" href="' + '/workspace/">Workspace</a>') +
         '<a role="menuitem" href="' + prefix + 'dashboard.html">Live projects</a>' +
         '<a role="menuitem" href="' + prefix + 'account.html">Account' + (pending ? ' <em>Pending</em>' : '') + '</a>' +
         (staff ? '<a role="menuitem" href="' + prefix + 'admin.html">Admin</a>' : '') +

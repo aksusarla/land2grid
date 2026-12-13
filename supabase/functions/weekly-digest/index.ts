@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
         from: FROM, to: [person.email],
         subject: `Your projects this week: ${count} update${count === 1 ? "" : "s"}`,
         html, text,
-        headers: { "List-Unsubscribe": `<${SITE}/portal-updates.html#email>` },
+        headers: { "List-Unsubscribe": `<${SITE}/workspace/updates/#email>` },
       }),
     });
     results.push({ email: person.email, projects: m.size, updates: count, status: r.ok ? "sent" : `failed (${r.status})` });
@@ -219,13 +219,13 @@ function renderEmail(o: {
 <p style="margin:0;font-family:${F};font-size:15px;line-height:1.65;color:#4a5a52;">${first ? `Hello ${esc(first)}, here` : "Here"} is what moved on ${esc(o.company || "your")} projects with land2grid in the last ${o.days} days.</p>
 ${blocks}
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px;"><tr><td bgcolor="#16332a" style="background-color:#16332a;border-radius:2px;">
-<a href="${o.site}/portal-updates.html" style="display:inline-block;padding:14px 28px;font-family:${F};font-size:15px;font-weight:600;line-height:1;color:#ffffff;text-decoration:none;">Open your workspace&nbsp;&rarr;</a></td></tr></table>
+<a href="${o.site}/workspace/updates/" style="display:inline-block;padding:14px 28px;font-family:${F};font-size:15px;font-weight:600;line-height:1;color:#ffffff;text-decoration:none;">Open your workspace&nbsp;&rarr;</a></td></tr></table>
 </td></tr>
 <tr><td bgcolor="#16332a" style="background-color:#16332a;padding:26px 40px 28px;font-family:${F};">
 <img src="${o.site}/assets/brand/land2grid-logo_dark.png" width="120" alt="land2grid" style="display:block;border:0;width:120px;height:auto;margin:0 0 10px;">
 <p style="margin:0 0 14px;font-size:12px;line-height:1.6;color:#b5c2ba;">Land, grid connectivity and offtake for renewable projects in India, from land to grid to power buyer.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid #fbbf24;width:40px;height:1px;line-height:1px;font-size:1px;">&nbsp;</td></tr></table>
-<p style="margin:14px 0 0;font-size:11px;line-height:1.6;color:#b5c2ba;">You get this weekly because you're a partner on these projects. <a href="${o.site}/portal-updates.html#email" style="color:#fbbf24;text-decoration:none;">Switch it off</a>.<br>WeWork Manyata Tech Park, Bengaluru 560045, India &middot; <a href="${o.site}" style="color:#fbbf24;text-decoration:none;">land2grid.com</a></p>
+<p style="margin:14px 0 0;font-size:11px;line-height:1.6;color:#b5c2ba;">You get this weekly because you're a partner on these projects. <a href="${o.site}/workspace/updates/#email" style="color:#fbbf24;text-decoration:none;">Switch it off</a>.<br>WeWork Manyata Tech Park, Bengaluru 560045, India &middot; <a href="${o.site}" style="color:#fbbf24;text-decoration:none;">land2grid.com</a></p>
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -235,7 +235,7 @@ function renderText(o: { groups: Map<string, Update[]>; projById: Map<string, Pr
     return `${p.name} (${p.state}, ${p.capacity} MW)\n` +
       list.slice().reverse().map((u) => `- ${lineFor(u, p, o.titles)}${u.body ? `: ${u.body}` : ""}`).join("\n");
   });
-  return `Your projects this week\n\n${parts.join("\n\n")}\n\nOpen your workspace: ${o.site}/portal-updates.html\nSwitch these emails off: ${o.site}/portal-updates.html#email\n`;
+  return `Your projects this week\n\n${parts.join("\n\n")}\n\nOpen your workspace: ${o.site}/workspace/updates/\nSwitch these emails off: ${o.site}/workspace/updates/#email\n`;
 }
 
 // ---------------- Helpers ----------------
