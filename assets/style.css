@@ -924,6 +924,8 @@ body.is-signed-in .project-docs-lock{display:none}
   justify-content:space-between;gap:1rem;padding:.85rem 1.75rem}
 .admin-topbar-right{display:flex;align-items:center;gap:1rem}
 .admin-whoami{color:var(--on-dark-soft);font-size:.85rem}
+.admin-ws-link{color:var(--on-dark);font-size:.9rem;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+.admin-ws-link:hover{color:var(--on-dark-soft)}
 .admin-whoami strong{color:var(--on-dark);font-weight:600}
 .admin-shell-outer{max-width:72rem;margin:0 auto;padding:var(--space-lg) 1.75rem var(--space-2xl)}
 .admin-tabs{display:flex;gap:.25rem;border-bottom:1px solid var(--line);margin-bottom:var(--space-lg);

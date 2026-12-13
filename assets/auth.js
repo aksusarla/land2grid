@@ -3,6 +3,7 @@
 //
 // Used by login.html, signup.html, verify.html, account.html,
 // dashboard.html, documents.html, workflow.html and admin.html.
+// After login, approved accounts land on documents.html (the workspace).
 //
 // Security note: nothing here decides what a person may see. The
 // database does that (row-level security, private storage and the
@@ -103,7 +104,9 @@
   function destinationFor(access, next) {
     if (!access || !access.signedIn) return 'login.html';
     if (!access.approved) return 'account.html';
-    return safeNext(next) || (access.staff ? 'admin.html' : 'dashboard.html');
+    // Every approved role starts in the workspace; staff reach the admin
+    // page from its sidebar.
+    return safeNext(next) || 'documents.html';
   }
 
   // ---------------------------------------------------------------
