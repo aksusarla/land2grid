@@ -133,6 +133,8 @@ The icon set is `assets/icons.js`.
 - Use the header logo as it is: the half-sun mark plus the "land2grid"
   wordmark in Archivo, with the "2" in gold and ember.
 - Always lowercase "land2grid" in running text.
-- In emails use `assets/email-logo.png` (email apps can't show SVG).
+- In emails use the Dark logo PNG, `assets/brand/land2grid-logo_dark.png`,
+  shown 150 px wide on the forest header (email apps can't show SVG).
+  `assets/email-logo.png` is retired.
 - The older full-colour badge logo (`assets/logo-full.png`) is retired
   for the website and emails.
