@@ -757,3 +757,4 @@ html.motion .map-teaser.is-in .state.has-projects{fill:var(--b-gold)}
 .project-badge.is-done,.tag.ok{background:#e3f1e7 !important;color:#1f6b3a !important}
 /* the small "All India" control uses the site font like every other button */
 .map-reset{font-family:var(--font-body) !important;font-weight:600}
+.cookie-banner a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
