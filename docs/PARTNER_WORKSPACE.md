@@ -2,6 +2,8 @@
 
 What an approved partner gets after logging in, and what an admin has to switch on for each part. Every page reads the per-state roadmaps that the admin page publishes to `partner-files/states/<slug>.html` (Connectivity tab, upload the dashboard). Access is enforced in the database, not in the browser.
 
+Every workspace page uses the app shell in `assets/workspace.css`: a sidebar drawn by `assets/portal-core.js` (company, sections with counts, reference links, the signed-in person) and a top bar with a breadcrumb. These pages don't use the site header and footer partials, so `scripts/build.js` skips them.
+
 | Tab | Page | Needs |
 |---|---|---|
 | Overview | `documents.html` | Nothing new. Set each project's current step on the admin page (Projects tab) so progress shows. |
@@ -12,7 +14,7 @@ What an approved partner gets after logging in, and what an admin has to switch 
 
 ## Overview
 
-For each project the partner's company has with land2grid:
+A summary strip, one table of every project (stage, roadmap step, days in step, what's asked of the partner), a "To have ready" list with upload links, the latest updates and the state roadmaps. Selecting a project opens `documents.html?project=<id>`, which shows, for that project:
 
 - **Step N of T** on the state roadmap, with a percentage and one bar for each lane (Approvals, Land, Grid connection, Open access and sale).
 - **Now:** the current step, who it's with, its statutory time limit, how long the project has been in it (counted from when the step was last set), and the roadmap's risk note.

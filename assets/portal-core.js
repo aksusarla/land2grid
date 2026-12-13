@@ -50,24 +50,85 @@
     root.innerHTML = '<div class="panel auth-card"><p class="panel-empty">' + html + '</p></div>';
   }
 
+  var ICONS = {
+    home: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+    documents: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>',
+    updates: '<path d="M4 6h16M4 12h10M4 18h7"/>',
+    screening: '<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
+    estimator: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M8 18h8"/>',
+    roadmaps: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+    live: '<circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+    admin: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'
+  };
+  function ico(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICONS[k] + '</svg>'; }
+  function initials(s) {
+    var w = String(s || '').replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean);
+    return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase();
+  }
+
+  // The app shell: sidebar (company, sections, tools, the signed-in
+  // person) and the top bar. Pages without the shell markup fall back
+  // to the old bar above the content.
   function drawBar(ctx) {
-    var bar = document.getElementById('pw-bar');
-    if (!bar) return;
-    bar.innerHTML =
-      '<div class="portal-bar"><span>Signed in as <b>' + esc(ctx.session.user.email) + '</b>' +
-      (ctx.company ? ' &middot; ' + esc(ctx.company) : '') +
-      (ctx.staff ? ' &middot; land2grid team (sees every project)' : '') + '</span>' +
-      '<span class="portal-bar-actions">' + (ctx.admin ? '<a href="admin.html">Admin page</a>' : '') +
-      '<a href="account.html">Account</a>' +
-      '<button class="btn btn-sm outline" type="button" id="signout-btn">Sign out</button></span></div>' +
-      '<nav class="pw-tabs" aria-label="Partner workspace">' + PAGES.map(function (p) {
-        var on = p.id === ctx.page;
-        return '<a href="' + p.href + '"' + (on ? ' class="is-on" aria-current="page"' : '') + '>' + esc(p.label) +
-          '<span class="pw-tab-count" data-pw-tab="' + p.id + '" hidden></span></a>';
-      }).join('') + '</nav>';
+    var side = document.getElementById('pw-side');
+    var me = ctx.profile || {};
+    var who = me.full_name || ctx.session.user.email;
+    var org = ctx.company || me.company_name || (ctx.staff ? 'land2grid' : '');
+    var cur = PAGES.filter(function (p) { return p.id === ctx.page; })[0];
+    if (side) {
+      side.innerHTML =
+        '<a class="brand" href="documents.html" aria-label="Partner workspace home"><img src="assets/brand/land2grid-logo_dark.svg" alt="land2grid" width="118" height="34"></a>' +
+        (org ? '<div class="org"><span class="av" aria-hidden="true">' + esc(initials(org)) + '</span><span>' + esc(org) +
+          '<small>' + (ctx.staff ? 'land2grid team, all projects' : 'Partner workspace') + '</small></span></div>' : '') +
+        '<nav aria-label="Partner workspace">' + PAGES.map(function (p) {
+          var on = p.id === ctx.page;
+          return '<a href="' + p.href + '"' + (on ? ' class="is-on" aria-current="page"' : '') + '>' + ico(p.id) + esc(p.label) +
+            '<span class="pw-tab-count" data-pw-tab="' + p.id + '" hidden></span></a>';
+        }).join('') +
+        '<span class="sec-label">Reference</span>' +
+        '<a href="documents.html#workflow">' + ico('roadmaps') + 'State roadmaps</a>' +
+        '<a href="dashboard.html" target="_blank" rel="noopener">' + ico('live') + 'Live projects</a>' +
+        (ctx.admin ? '<a href="admin.html">' + ico('admin') + 'Admin</a>' : '') +
+        '</nav>' +
+        '<div class="me"><div class="me-id"><span class="av" aria-hidden="true">' + esc(initials(who)) + '</span><span><b>' + esc(who) + '</b>' +
+        '<small>' + esc(ctx.session.user.email) + '</small></span></div>' +
+        '<div class="me-links"><a href="account.html">Account</a><button type="button" id="signout-btn">Sign out</button></div></div>';
+      var top = document.getElementById('pw-top');
+      if (top) {
+        top.innerHTML = '<div class="crumbs" id="pw-crumbs"><b>' + esc(cur ? cur.label : '') + '</b></div>' +
+          '<div class="top-r">' + (ctx.staff ? '<span class="staff">land2grid team</span>' : '') +
+          '<a class="hm" href="mailto:contact@land2grid.com">Help</a><a class="hm" href="index.html">land2grid.com</a></div>';
+      }
+    } else {
+      var bar = document.getElementById('pw-bar');
+      if (!bar) return;
+      bar.innerHTML =
+        '<div class="portal-bar"><span>Signed in as <b>' + esc(ctx.session.user.email) + '</b>' +
+        (ctx.company ? ' &middot; ' + esc(ctx.company) : '') +
+        (ctx.staff ? ' &middot; land2grid team (sees every project)' : '') + '</span>' +
+        '<span class="portal-bar-actions">' + (ctx.admin ? '<a href="admin.html">Admin page</a>' : '') +
+        '<a href="account.html">Account</a>' +
+        '<button class="btn btn-sm outline" type="button" id="signout-btn">Sign out</button></span></div>' +
+        '<nav class="pw-tabs" aria-label="Partner workspace">' + PAGES.map(function (p) {
+          var on = p.id === ctx.page;
+          return '<a href="' + p.href + '"' + (on ? ' class="is-on" aria-current="page"' : '') + '>' + esc(p.label) +
+            '<span class="pw-tab-count" data-pw-tab="' + p.id + '" hidden></span></a>';
+        }).join('') + '</nav>';
+    }
     document.getElementById('signout-btn').addEventListener('click', function () {
       window.L2G_AUTH.signOut().then(function () { window.location.href = 'login.html?signedout=1'; });
     });
+  }
+
+  // Page title, intro, actions and breadcrumb, for views drawn after boot
+  // (a project page inside the Overview, for example).
+  function setHead(o) {
+    var t = document.getElementById('pw-title'), s = document.getElementById('pw-sub'), a = document.getElementById('pw-actions');
+    var c = document.getElementById('pw-crumbs');
+    if (t && o.title != null) { t.textContent = o.title; document.title = o.title + ' | land2grid'; }
+    if (s && o.sub != null) s.innerHTML = o.sub;
+    if (a) a.innerHTML = o.actions || '';
+    if (c && o.crumbs) c.innerHTML = o.crumbs;
   }
 
   // Show a small number on a tab (for example, new updates).
@@ -275,7 +336,7 @@
   window.L2G_PORTAL = {
     publishedStates: publishedStates,
     PAGES: PAGES, boot: boot, esc: esc, fmtDate: fmtDate, fmtDateTime: fmtDateTime, fmtNum: fmtNum,
-    daysSince: daysSince, message: message, setTabCount: setTabCount,
+    daysSince: daysSince, message: message, setTabCount: setTabCount, setHead: setHead,
     stateData: stateData, structure: structure, roadmap: roadmap, stepInfo: stepInfo
   };
 })();
