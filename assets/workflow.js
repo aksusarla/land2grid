@@ -13,7 +13,7 @@
   var BUCKET = 'partner-files';
   // The brand theme for the dashboard sits next to this script.
   var THEME_URL = (function () {
-    try { return new URL('roadmap-theme.css?v=1', document.currentScript.src).href; } catch (e) { return 'assets/roadmap-theme.css?v=1'; }
+    try { return new URL('roadmap-theme.css?v=2', document.currentScript.src).href; } catch (e) { return 'assets/roadmap-theme.css?v=2'; }
   })();
   var cache = {};
 
@@ -129,11 +129,12 @@
       '.node.l2g-done .n::after,details.step.l2g-done .num::after{content:" \\2713"}' +
       '.node.l2g-here{outline:4px solid #FBBF24;outline-offset:3px;box-shadow:0 0 0 8px rgba(251,191,36,.25)}' +
       'details.step.l2g-done{opacity:.65}details.step.l2g-here{outline:3px solid #FBBF24;outline-offset:2px;border-radius:10px}' +
-      '.l2g-sum{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 6px}' +
-      '.l2g-sum div{background:#fff;border:1px solid var(--line,#dadfd9);border-radius:12px;padding:12px 16px;min-width:180px}' +
-      '.l2g-sum b{display:block;font:500 22px/1.2 Archivo,sans-serif;letter-spacing:-.02em;color:#16332a}' +
-      '.l2g-sum span{font-size:13px;color:#4f5d56}.l2g-sum .here{border-color:#FBBF24;box-shadow:0 0 0 3px rgba(251,191,36,.18)}' +
-      '.l2g-sum .here b{font-size:16px}.l2g-sum ul{margin:4px 0 0;padding-left:18px;font-size:13px}' +
+      '.l2g-sum{display:flex;flex-wrap:wrap;margin:4px 0 14px;background:#fff;border:1px solid var(--line,#dadfd9);border-radius:8px;overflow:hidden;width:max-content;max-width:100%}' +
+      '.l2g-sum div{padding:12px 18px;border-left:1px solid var(--line,#dadfd9);min-width:160px;max-width:420px}' +
+      '.l2g-sum div:first-child{border-left:0}' +
+      '.l2g-sum b{display:block;font:600 18px/1.25 Archivo,sans-serif;letter-spacing:-.01em;color:#0F2219;margin-top:2px}' +
+      '.l2g-sum span{font-size:13px;color:#76847D}.l2g-sum .here{box-shadow:inset 3px 0 0 #FBBF24}' +
+      '.l2g-sum ul{margin:4px 0 0;padding-left:18px;font-size:14px;color:#0F2219}' +
       '</style>';
   }
 
@@ -148,14 +149,14 @@
     'var nd=Object.keys(done).length,tot=C.order.length;' +
     'var t=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]})};' +
     'function sum(){var h="<div class=\\"l2g-sum\\">";' +
-    'if(has){h+="<div class=\\"here\\"><span>Now at step "+C.num[V.step]+" of "+tot+"</span><b>"+t(st.steps[V.step].t)+"</b></div>";' +
-    'h+="<div><b>"+nd+" of "+tot+"</b><span>steps done</span></div>";' +
+    'if(has){h+="<div class=\\"here\\"><span>Current step, "+C.num[V.step]+" of "+tot+"</span><b>"+t(st.steps[V.step].t)+"</b></div>";' +
+    'h+="<div><span>Done</span><b>"+nd+" of "+tot+" steps</b></div>";' +
     'var nx=(succ[V.step]||[]).filter(function(i){return st.steps[i]}).slice(0,3);' +
     'if(nx.length)h+="<div><span>Next</span><ul>"+nx.map(function(i){return "<li>"+t(st.steps[i].t)+"</li>"}).join("")+"</ul></div>";}' +
-    'else{h+="<div><b>"+tot+" steps</b><span>from land to first power. land2grid will mark this project&rsquo;s current step here.</span></div>";}' +
+    'else{h+="<div><span>Roadmap</span><b>"+tot+" steps to first power</b></div><div><span>Current step</span><b>Not marked yet</b></div>";}' +
     'return h+"</div>"}' +
     'function tweak(){var hd=document.querySelector("#app header,header.page");if(hd&&!hd.getAttribute("data-l2g")){hd.setAttribute("data-l2g","1");' +
-    'var eb=hd.querySelector(".eyebrow");if(eb)eb.textContent="Where this project stands";' +
+    'var eb=hd.querySelector(".eyebrow");if(eb)eb.textContent="Project roadmap";' +
     'var h1=hd.querySelector("h1");if(h1){h1.textContent=V.project;h1.insertAdjacentHTML("afterend",sum())}' +
     'hd.querySelectorAll(".agline,.kgrp,.ksrc").forEach(function(e){e.remove()})}' +
     'if(!has)return;C.order.forEach(function(i){[document.getElementById("n-"+i),document.getElementById("s-"+i)].forEach(function(el){if(!el)return;' +

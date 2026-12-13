@@ -221,3 +221,19 @@
 .ws .pw-table a{color:var(--w-forest);font-weight:600;text-decoration:none}
 .ws .pw-table a:hover{text-decoration:underline;text-underline-offset:.2em}
 .ws .tbl .name{white-space:nowrap}
+
+/* ---------- roadmap viewer (workflow.html) ---------- */
+body.wf-page .wf-topbar{height:3.5rem;padding:0 1.25rem;gap:1rem;background:#0E241D;color:#F4F5F1;border-bottom:1px solid rgba(244,245,241,.12)}
+body.wf-page .wf-logo{display:flex;align-items:center;padding-right:1rem;border-right:1px solid rgba(244,245,241,.16);height:1.75rem}
+body.wf-page .wf-logo img{width:110px;height:auto;display:block}
+body.wf-page .wf-crumbs{display:flex;align-items:center;gap:.5rem;min-width:0;flex:1;font:400 .875rem/1 "Source Sans 3",Arial,sans-serif;color:#B5C2BA}
+body.wf-page .wf-crumbs a{color:#B5C2BA;text-decoration:none}
+body.wf-page .wf-crumbs a:hover{color:#F4F5F1}
+body.wf-page .wf-name{font:600 .875rem/1 "Source Sans 3",Arial,sans-serif;color:#F4F5F1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.wf-page .wf-eyebrow{font:600 .75rem/1 "Source Sans 3",Arial,sans-serif;letter-spacing:0;text-transform:none;color:#B5C2BA;border:1px solid rgba(244,245,241,.2);border-radius:4px;padding:.2rem .4rem;white-space:nowrap}
+body.wf-page .wf-eyebrow:empty{display:none}
+body.wf-page .wf-back{display:inline-flex;align-items:center;height:2rem;padding:0 .8rem;border:1px solid rgba(244,245,241,.24);border-radius:6px;color:#F4F5F1;font:600 .8125rem/1 "Source Sans 3",Arial,sans-serif;text-decoration:none;white-space:nowrap}
+body.wf-page .wf-back::before{content:none}
+body.wf-page .wf-back:hover{border-color:#B5C2BA;color:#F4F5F1}
+body.wf-page .wf-main{background:#F3F4F1}
+@media (max-width:40rem){body.wf-page .wf-logo{display:none}body.wf-page .wf-eyebrow{display:none}}

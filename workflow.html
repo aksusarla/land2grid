@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
 <link rel="stylesheet" href="assets/brand.css?v=11">
 <link rel="stylesheet" href="assets/account.css?v=3">
+<link rel="stylesheet" href="assets/workspace.css?v=2">
 </head>
 <body class="wf-page">
 <!--
@@ -23,20 +24,21 @@
   workflow; ?project=<id> shows one project's steps and where it stands.
   Signed-in only; the content itself is private in Supabase Storage.
 -->
-<div class="wf-topbar">
-<a class="logo" href="index.html" aria-label="land2grid"><img class="logo-mark" src="assets/logo-mark.svg" alt="" width="34" height="34"><span class="logo-word"><span class="logo-land">land</span><span class="logo-two">2</span><span class="logo-grid">grid</span></span></a>
-<div class="wf-topbar-title"><span class="wf-eyebrow" id="wf-eyebrow">&nbsp;</span><span class="wf-name" id="wf-name">Loading&hellip;</span></div>
-<a class="wf-back" href="dashboard.html">Live Projects</a>
-</div>
+<header class="wf-topbar">
+<a class="wf-logo" href="documents.html" aria-label="Partner workspace"><img src="assets/brand/land2grid-logo_dark.svg" alt="land2grid" width="110" height="32"></a>
+<nav class="wf-crumbs" aria-label="Breadcrumb"><a href="documents.html">Workspace</a><span aria-hidden="true">/</span><b class="wf-name" id="wf-name">Loading&hellip;</b><span class="wf-eyebrow" id="wf-eyebrow"></span></nav>
+<a class="wf-back" id="wf-back" href="documents.html">Back to workspace</a>
+</header>
 <main class="wf-main" id="wf-main"><p class="wf-msg">Loading&hellip;</p></main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/icons.js?v=1"></script>
 <script src="assets/auth.js?v=5"></script>
-<script src="assets/workflow.js?v=8"></script>
+<script src="assets/workflow.js?v=9"></script>
 <script>
 (function () {
   var main = document.getElementById('wf-main');
+  var back = document.getElementById('wf-back');
   var eyebrow = document.getElementById('wf-eyebrow');
   var nameEl = document.getElementById('wf-name');
   var params = new URLSearchParams(location.search);
@@ -95,14 +97,17 @@
         var p = r[0] && r[0].data;
         if (!p) { nameEl.textContent = 'Project not found'; msg('We couldn\'t find that project. <a href="dashboard.html">Back to Live Projects</a>.'); return; }
         var step = r[1] && r[1].data && r[1].data.step;
-        eyebrow.textContent = 'Where this project stands';
+        eyebrow.textContent = 'Roadmap';
         nameEl.textContent = p.name;
+        back.href = 'documents.html?project=' + encodeURIComponent(p.id);
+        back.textContent = 'Back to project';
         document.title = p.name + ' | land2grid';
         return window.L2G_WORKFLOW.render(main, { state: p.state, step: step, projectName: p.name });
       });
     }
     if (state) {
-      eyebrow.textContent = 'Typical project workflow';
+      eyebrow.textContent = 'State roadmap';
+      back.href = 'documents.html#workflow';
       nameEl.textContent = state;
       document.title = state + ' workflow | land2grid';
       return window.L2G_WORKFLOW.render(main, { state: state });
