@@ -139,8 +139,9 @@ nothing to clean up on that front either.
 ## 8. Connectivity tab (admins only)
 
 The Connectivity tab on `admin.html` shows the land and connectivity
-roadmap (steps, timelines, fees, bank guarantees and the cost estimator
-for Bihar, Jharkhand, West Bengal and Karnataka). The file is not in this
+roadmap (step-by-step guides, flowcharts, fees, time limits and risks
+for Andhra Pradesh, Bihar, Jharkhand, Karnataka, Tamil Nadu, Telangana and
+West Bengal, with land, grid, legal and finance team views). The file is not in this
 repo, because the repo and the site are public. It lives in a private
 Supabase Storage bucket that only `admin` accounts can read.
 
