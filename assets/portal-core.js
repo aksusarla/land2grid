@@ -13,7 +13,8 @@
 (function () {
   // The workspace tabs, in order. Each page sets its own id.
   var PAGES = [
-    { id: 'home', href: 'documents.html', label: 'Overview' }
+    { id: 'home', href: 'documents.html', label: 'Overview' },
+    { id: 'documents', href: 'portal-documents.html', label: 'Documents' }
   ];
 
   function esc(s) {
@@ -59,7 +60,7 @@
       '<nav class="pw-tabs" aria-label="Partner workspace">' + PAGES.map(function (p) {
         var on = p.id === ctx.page;
         return '<a href="' + p.href + '"' + (on ? ' class="is-on" aria-current="page"' : '') + '>' + esc(p.label) +
-          '<span class="pw-tab-count" data-count="' + p.id + '" hidden></span></a>';
+          '<span class="pw-tab-count" data-pw-tab="' + p.id + '" hidden></span></a>';
       }).join('') + '</nav>';
     document.getElementById('signout-btn').addEventListener('click', function () {
       window.L2G_AUTH.signOut().then(function () { window.location.href = 'login.html?signedout=1'; });
@@ -68,7 +69,7 @@
 
   // Show a small number on a tab (for example, new updates).
   function setTabCount(id, n) {
-    var el = document.querySelector('.pw-tab-count[data-count="' + id + '"]');
+    var el = document.querySelector('.pw-tab-count[data-pw-tab="' + id + '"]');
     if (!el) return;
     el.hidden = !n;
     el.textContent = n > 99 ? '99+' : String(n || '');
@@ -222,7 +223,13 @@
       pct: total ? Math.round(nDone / total * 100) : 0,
       current: has ? stepInfo(C, stepId) : null,
       next: next, lanes: lanes,
-      steps: C.order.map(function (i) { var s = stepInfo(C, i); s.done = !!done[i]; s.here = i === stepId; return s; })
+      steps: C.order.map(function (i) {
+        var s = stepInfo(C, i);
+        s.done = !!done[i];
+        s.upstream = done[i] === 2; // on the project's own path, not an alternative route
+        s.here = i === stepId;
+        return s;
+      })
     };
   }
 
