@@ -134,3 +134,48 @@ footer{color:var(--mut)}
 footer td,footer th{border-bottom-color:var(--l2g-stone2)}
 
 @media print{body{background:#fff}}
+
+/* ------------------------------------------------------------------
+   Product layer (Dec 2026): the viewer sits inside the partner
+   workspace, so it uses the workspace's product scale. Smaller
+   titles, sentence-case labels, segmented controls, one quiet panel
+   style. Loaded after everything above, so these win.
+   ------------------------------------------------------------------ */
+body{font-size:15px}
+header{padding:22px 28px 6px}
+.wrap{padding:0 28px 40px}
+footer{padding:0 28px 40px}
+.eyebrow{font:600 13px/1.3 "Source Sans 3",Arial,sans-serif;letter-spacing:0;text-transform:none;color:var(--l2g-ink3);margin:0 0 6px}
+.eyebrow::before{display:none}
+h1{font:600 26px/1.2 Archivo,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.015em;margin:0 0 10px}
+h2.sec{font:600 18px/1.3 Archivo,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;margin:32px 0 10px;padding-top:16px}
+aside h2{font-size:18px}
+.sub,p.lead{font-size:15px;line-height:1.55;max-width:820px}
+.sub{margin:0 0 16px}
+
+/* Small labels: sentence case, no tracking */
+.kgrid h4,.ftab th,.facts span,.feeblock>b,.mx tr.stg td,.cmpt tr.stg td,aside h3,.lh{text-transform:none;letter-spacing:0;font-size:13px}
+.kgrid h4{color:var(--l2g-ink3);margin:0 0 10px}
+.lh{font-size:13px;font-weight:600;color:var(--l2g-text)}
+.stage{font-size:13px;font-weight:600}
+.chip,.pill,aside .tag{letter-spacing:0;font-size:12px}
+
+/* View switcher and audience filter: segmented controls */
+.sub2{gap:0;margin:4px 0 12px}
+.sub2 a,.sub2 button,.vsel button{font:600 13px/1 "Source Sans 3",Arial,sans-serif;min-height:32px;padding:0 12px;border-radius:0;margin-left:-1px;background:#fff;color:var(--l2g-text);border:1px solid var(--line)}
+.sub2 a:first-child,.vsel button:first-of-type{margin-left:0;border-radius:6px 0 0 6px}
+.sub2 a:nth-last-child(2),.sub2 a:last-child,.vsel button:last-of-type{border-radius:0 6px 6px 0}
+.sub2 a.on,.vsel button.on{background:var(--ink);border-color:var(--ink);color:#F4F5F1;position:relative;z-index:1}
+.sub2 button{margin-left:auto;border-radius:6px;background:#fff}
+.sub2 a:hover,.vsel button:hover{border-color:var(--l2g-ink3);position:relative;z-index:1}
+.sub2 a.on:hover,.vsel button.on:hover{border-color:var(--ink)}
+.vsel{gap:0;margin:0 0 14px;font:600 13px/1 "Source Sans 3",Arial,sans-serif;color:var(--l2g-ink3)}
+.vsel button:first-of-type{margin-left:10px}
+
+/* Legend: a quiet, collapsible panel */
+.keybox{border-radius:8px;padding:10px 16px;margin:0 0 16px}
+.keybox summary{font:600 14px "Source Sans 3",Arial,sans-serif;color:var(--l2g-text)}
+.kgrid{gap:24px;font-size:14px}
+
+/* Panels */
+.chartbox,aside,.gbox,.gcard,.card,.keybox,table.mx,table.plain,table.cmpt{border-radius:8px}
