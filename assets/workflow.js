@@ -11,6 +11,10 @@
 //            sandboxed frame.
 (function () {
   var BUCKET = 'partner-files';
+  // The brand theme for the dashboard sits next to this script.
+  var THEME_URL = (function () {
+    try { return new URL('roadmap-theme.css?v=1', document.currentScript.src).href; } catch (e) { return 'assets/roadmap-theme.css?v=1'; }
+  })();
   var cache = {};
 
   // Must match public.state_slug() in supabase/schema.sql.
@@ -105,16 +109,21 @@
   // The frame's document is srcdoc, whose links resolve against the
   // parent page's URL, so "#/bihar/plan" would leave the dashboard;
   // catching those clicks and changing location.hash keeps every tab
-  // (Flowchart, Steps, Time and money, Estimator) working.
+  // (Step-by-step guide, Flowchart, step links) working. A state opens on
+  // its guide; a project opens on the flowchart at its current step.
   function headInject(cfg) {
     var json = JSON.stringify(cfg).replace(/</g, '\\u003c');
     return '<script>window.L2G_VIEW=' + json + ';(function(){var V=L2G_VIEW,base="#/"+V.id;' +
       'function ok(h){return (h===base||h.indexOf(base+"/")===0)&&(V.admin||h.indexOf(base+"/estimate")!==0)}' +
-      'try{if(!ok(location.hash))location.hash=V.step?base+"/chart/"+V.step:base+"/chart"}catch(e){}' +
+      // srcdoc frames have an opaque origin, so history.replaceState throws;
+      // the dashboard calls it when a step is opened, so make it a no-op.
+      'try{var rs=history.replaceState.bind(history);history.replaceState=function(){try{rs.apply(null,arguments)}catch(e){}}}catch(e){}' +
+      'try{if(!ok(location.hash))location.hash=V.step?base+"/"+V.step:(V.project?base+"/chart":base)}catch(e){}' +
       'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href^=\\"#\\"]");if(!a)return;' +
-      'e.preventDefault();var h=a.getAttribute("href");location.hash=ok(h)?h:base+"/chart"},true);' +
-      'window.addEventListener("hashchange",function(){if(!ok(location.hash))location.hash=base+"/chart"},true);})();<\/script>' +
-      '<style>#tabs,.l2g-bar{display:none!important}' +
+      'e.preventDefault();var h=a.getAttribute("href");location.hash=ok(h)?h:base},true);' +
+      'window.addEventListener("hashchange",function(){if(!ok(location.hash))location.hash=base},true);})();<\/script>' +
+      // One state per frame, so the all-states tabs and "Compare" link go.
+      '<style>#tabs,.l2g-bar,.sub2 a[href="#/compare"]{display:none!important}' +
       (cfg.admin ? '' : '.tool a[href$="/estimate"]{display:none!important}') +
       '.node.l2g-done{opacity:.6;box-shadow:inset 0 0 0 2px #16332a}' +
       '.node.l2g-done .n::after,details.step.l2g-done .num::after{content:" \\2713"}' +
@@ -145,7 +154,7 @@
     'if(nx.length)h+="<div><span>Next</span><ul>"+nx.map(function(i){return "<li>"+t(st.steps[i].t)+"</li>"}).join("")+"</ul></div>";}' +
     'else{h+="<div><b>"+tot+" steps</b><span>from land to first power. land2grid will mark this project&rsquo;s current step here.</span></div>";}' +
     'return h+"</div>"}' +
-    'function tweak(){var hd=document.querySelector("header.page");if(hd&&!hd.getAttribute("data-l2g")){hd.setAttribute("data-l2g","1");' +
+    'function tweak(){var hd=document.querySelector("#app header,header.page");if(hd&&!hd.getAttribute("data-l2g")){hd.setAttribute("data-l2g","1");' +
     'var eb=hd.querySelector(".eyebrow");if(eb)eb.textContent="Where this project stands";' +
     'var h1=hd.querySelector("h1");if(h1){h1.textContent=V.project;h1.insertAdjacentHTML("afterend",sum())}' +
     'hd.querySelectorAll(".agline,.kgrp,.ksrc").forEach(function(e){e.remove()})}' +
@@ -154,19 +163,32 @@
     'tweak();new MutationObserver(tweak).observe(document.body,{childList:true,subtree:true});' +
     'document.title=V.project+" \\u00b7 where it stands \\u00b7 land2grid";})();<\/script>';
 
+  // Restyle any dashboard file to the current brand: fonts plus
+  // roadmap-theme.css, placed last in <head> so it wins over the file's
+  // own older styles.
+  function theme(html) {
+    var tags = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Source+Sans+3:wght@400;600;700&display=swap">' +
+      '<link rel="stylesheet" href="' + THEME_URL + '">';
+    return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, tags + '</head>') : tags + html;
+  }
+
   function buildDoc(html, opts) {
     var cfg = { id: slug(opts.state), step: opts.step || null, project: opts.projectName || null, admin: !!opts.admin };
-    var doc = html.replace(/<head>/i, '<head>' + headInject(cfg));
+    var doc = theme(html).replace(/<head>/i, '<head>' + headInject(cfg));
     if (opts.projectName) doc = doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, PROJECT_SCRIPT + '</body>');
     return doc;
   }
 
+  // States the current dashboard covers (keep in step with its D.states).
+  var MAPPED = ['Andhra Pradesh', 'Bihar', 'Jharkhand', 'Karnataka', 'Tamil Nadu', 'Telangana', 'West Bengal'];
+
   function missingMessage(state) {
-    var known = ['bihar', 'jharkhand', 'west-bengal', 'karnataka'].indexOf(slug(state)) !== -1;
+    var known = MAPPED.map(slug).indexOf(slug(state)) !== -1;
     var getP = window.L2G_AUTH && window.L2G_AUTH.getProfile ? window.L2G_AUTH.getProfile() : Promise.resolve(null);
     return getP.then(function (prof) {
       var staff = prof && (prof.role === 'admin' || prof.role === 'bd');
-      if (!known) return 'We haven\'t mapped the ' + esc(state) + ' workflow yet. Step-by-step roadmaps are ready for Bihar, Jharkhand, West Bengal and Karnataka.';
+      if (!known) return 'We haven\'t mapped the ' + esc(state) + ' workflow yet. Step-by-step roadmaps are ready for ' + MAPPED.slice(0, -1).join(', ') + ' and ' + MAPPED[MAPPED.length - 1] + '.';
       if (staff) return 'The ' + esc(state) + ' roadmap hasn\'t been loaded yet. On the <a href="admin.html">admin page</a>, open Connectivity and upload the latest dashboard file.';
       return 'This workflow is being set up for your account. Your land2grid contact can walk you through it in the meantime, or write to <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.';
     });
@@ -209,5 +231,5 @@
     return fetchState(state).then(function (html) { return html ? parseData(html) : null; });
   }
 
-  window.L2G_WORKFLOW = { open: open, render: render, listSteps: listSteps, slug: slug, getData: getData };
+  window.L2G_WORKFLOW = { open: open, render: render, listSteps: listSteps, slug: slug, theme: theme, getData: getData };
 })();
