@@ -103,7 +103,7 @@
       if (nd.length) {
         h += '<div class="pw-need"><span class="pw-label">Have ready</span><ul>' + nd.map(function (x) {
           return '<li>' + esc(x.item) + '<small>for ' + esc(x.step.title) + '</small></li>';
-        }).join('') + '</ul></div>';
+        }).join('') + '</ul><a class="pw-link" href="portal-documents.html?project=' + encodeURIComponent(p.id) + '">Upload documents &rarr;</a></div>';
       }
     } else if (m) {
       h += '<div class="pw-progress pw-progress-empty"><p>' + m.total + ' steps from land to first power in ' + esc(p.state) +
@@ -118,7 +118,8 @@
       '<div><dt>Power purchase (PPA)</dt><dd>' + esc(p.ppa) + '</dd></div>' +
       '</dl>' +
       '<button type="button" class="btn btn-sm portal-stands" data-id="' + esc(p.id) + '">Open the full roadmap</button>' +
-      '<div class="portal-docs"><h4>Shared links</h4>' +
+      '<div class="portal-docs"><h4>Documents</h4><p><a class="pw-link" href="portal-documents.html?project=' + encodeURIComponent(p.id) + '">Open the document room &rarr;</a></p>' +
+      '<h4>Shared links</h4>' +
       (docs.length ? '<ul>' + docs.map(function (d) {
         var safe = /^https?:\/\//i.test(d.url || '') ? d.url : '#';
         return '<li><a href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + esc(d.name) + '</a></li>';
