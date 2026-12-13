@@ -1,12 +1,13 @@
-// Header "Log in / Sign up" area. Runs on every page without loading
-// supabase-js: it only looks for a saved session in this browser and,
-// if there is one, swaps the two links for an account menu. It decides
+// Header account menu. Visitors see nothing here: they reach Log in from
+// the footer or from the Live projects prompt. If this browser has a saved
+// session, it shows an account menu (Workspace, Live projects, Account,
+// Admin for staff, Log out) so a signed-in person can get back to their
+// workspace or keep browsing. Runs without loading supabase-js and decides
 // nothing about access; the database does that.
 (function () {
   var root = document.getElementById('nav-auth');
   if (!root) return;
-  var loginLink = root.querySelector('.nav-login');
-  var prefix = loginLink ? loginLink.getAttribute('href').replace(/login\.html.*$/, '') : '';
+  var prefix = root.getAttribute('data-prefix') || '';
 
   var session = null, hint = {};
   try {
@@ -28,6 +29,7 @@
   var staff = hint.status === 'approved' && (hint.role === 'admin' || hint.role === 'bd');
   var pending = hint.status && hint.status !== 'approved';
 
+  root.hidden = false;
   root.classList.add('is-signed-in');
   root.innerHTML =
     '<button type="button" class="nav-acct" aria-haspopup="true" aria-expanded="false" aria-controls="nav-acct-menu">' +

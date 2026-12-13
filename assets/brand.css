@@ -704,6 +704,7 @@ html.motion .map-teaser.is-in .state.has-projects{fill:var(--b-gold)}
 }
 
 /* ---------- header: log in / sign up / account menu (assets/session-nav.js) ---------- */
+.nav-auth[hidden]{display:none}
 .nav-auth{position:relative;display:flex;align-items:center;gap:.25rem;margin-left:-1rem}
 .nav-auth .nav-login{display:inline-flex;align-items:center;height:2.75rem;padding:0 .9rem;font-size:.92rem;font-weight:600;
   color:var(--b-on-dark);text-decoration:none;border-radius:var(--radius);transition:color .15s ease}
