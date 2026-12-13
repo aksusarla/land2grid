@@ -157,7 +157,7 @@
 <script src="assets/icons.js?v=1"></script>
 <script src="assets/auth.js?v=5"></script>
 <script src="assets/auth-ui.js?v=1"></script>
-<script src="assets/workflow.js?v=6"></script>
+<script src="assets/workflow.js?v=7"></script>
 <script>
 (function () {
   var gate = document.getElementById('admin-gate');
@@ -250,7 +250,7 @@
       // Sandboxed without allow-same-origin: the dashboard runs in its
       // own opaque origin, so it can't read this page's login session.
       frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads');
-      frame.srcdoc = html;
+      frame.srcdoc = window.L2G_WORKFLOW && window.L2G_WORKFLOW.theme ? window.L2G_WORKFLOW.theme(html) : html;
       wrap.appendChild(frame);
       openBtn.hidden = false;
     }

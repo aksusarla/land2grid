@@ -11,6 +11,10 @@
 //            sandboxed frame.
 (function () {
   var BUCKET = 'partner-files';
+  // The brand theme for the dashboard sits next to this script.
+  var THEME_URL = (function () {
+    try { return new URL('roadmap-theme.css?v=1', document.currentScript.src).href; } catch (e) { return 'assets/roadmap-theme.css?v=1'; }
+  })();
   var cache = {};
 
   // Must match public.state_slug() in supabase/schema.sql.
@@ -159,9 +163,19 @@
     'tweak();new MutationObserver(tweak).observe(document.body,{childList:true,subtree:true});' +
     'document.title=V.project+" \\u00b7 where it stands \\u00b7 land2grid";})();<\/script>';
 
+  // Restyle any dashboard file to the current brand: fonts plus
+  // roadmap-theme.css, placed last in <head> so it wins over the file's
+  // own older styles.
+  function theme(html) {
+    var tags = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Source+Sans+3:wght@400;600;700&display=swap">' +
+      '<link rel="stylesheet" href="' + THEME_URL + '">';
+    return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, tags + '</head>') : tags + html;
+  }
+
   function buildDoc(html, opts) {
     var cfg = { id: slug(opts.state), step: opts.step || null, project: opts.projectName || null, admin: !!opts.admin };
-    var doc = html.replace(/<head>/i, '<head>' + headInject(cfg));
+    var doc = theme(html).replace(/<head>/i, '<head>' + headInject(cfg));
     if (opts.projectName) doc = doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, PROJECT_SCRIPT + '</body>');
     return doc;
   }
@@ -210,5 +224,5 @@
     window.open(base + q, '_blank', 'noopener');
   }
 
-  window.L2G_WORKFLOW = { open: open, render: render, listSteps: listSteps, slug: slug };
+  window.L2G_WORKFLOW = { open: open, render: render, listSteps: listSteps, slug: slug, theme: theme };
 })();
