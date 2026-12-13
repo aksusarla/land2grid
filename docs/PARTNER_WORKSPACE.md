@@ -7,6 +7,7 @@ What an approved partner gets after logging in, and what an admin has to switch 
 | Overview | `documents.html` | Nothing new. Set each project's current step on the admin page (Projects tab) so progress shows. |
 | Documents | `portal-documents.html` | Run `supabase/migrations/20261213_workspace_documents.sql` once. |
 | Site screening | `portal-screening.html` | Run `supabase/migrations/20261213c_workspace_screening.sql` once. |
+| Estimator | `portal-estimator.html` | Nothing new. |
 | Updates | `portal-updates.html` | Run `supabase/migrations/20261213b_workspace_updates.sql` once. For the Monday email, also deploy the `weekly-digest` function and schedule it (below). |
 
 ## Overview
@@ -80,3 +81,19 @@ While they type, a **first read** is built in the browser from that state's publ
 It restates their inputs (land per MW, distance to the substation) without judging them, and says plainly that it's a first read from published rules, not a site assessment.
 
 **Send to land2grid** saves the request in `site_screenings` and copies it into `enquiries`, so it shows on the admin page's Enquiries tab. Staff reply on the Site screening tab with a status (Received, Under review, Site visit planned, Looks feasible, Not feasible, Closed) and a note, which the partner sees under *Your requests*. A partner sees their own company's requests; staff see all. The requester's company, name and email come from their profile.
+
+## Estimator
+
+Prices every fee on a state's roadmap for the partner's project, line by line. The inputs are MW, capacity utilisation factor (for per-kWh charges), sale model, acres, land deal value and line length, and a partner can start from one of their projects. `assets/portal-pricing.js` does the arithmetic:
+
+- It reads the amount the source text starts with (`Rs 2,00,000`, `Rs 5 lakh`, `50 paise`, `2%`) and the unit (`per MW`, `per kWh`, `per acre`, `per sq m`, `per km`, `per MW per month`, `per application`, `% of market value`). It multiplies only when it understands both.
+- Anything else (formulas, "actual cost", a percentage of rent or works cost, deviation charges) is listed with the reason and left out of the totals. Nothing is guessed.
+- Losses deducted in kind are shown as percentages, not money.
+- Deposits and guarantees that are returned later are totalled separately from fees.
+- The same charge repeated on several steps is counted once.
+- **Starting selection:** captive and group captive leave out cross-subsidy and additional surcharge (Electricity Act s.42). Conditional lines ("if ...") and short-term open access start unticked. Within a category only the first line of each kind starts ticked, because lines of the same kind (size bands, voltages, sale or lease) are usually alternatives. The partner ticks what applies.
+- Banded amounts use the first figure, and the line says so.
+
+**Compare all states** runs the same inputs across every published roadmap. Time limits are listed step by step from the roadmap and are not added up, because many steps run in parallel. The page prints cleanly to PDF.
+
+The old dashboard's built-in estimator (`D.lib.est`) was admin-only. The 7-state dashboard no longer has it, and this estimator is built only from the per-step fees that partners can already see in the roadmap.
