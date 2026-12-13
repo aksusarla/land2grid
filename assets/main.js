@@ -156,15 +156,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // cookie consent: a plain accept/reject banner shown until the visitor
   // picks one, stored in localStorage so the choice persists across pages
-  // and visits. This site doesn't currently set any analytics/marketing
-  // cookies; the banner and the stored choice are here so that if/when one
-  // is added, the code can check l2g-cookie-consent before loading it.
+  // and visits. Google Analytics (assets/analytics.js) reads the same
+  // choice and only sets cookies after Accept.
+  var GA = window.L2G_ANALYTICS;
+  var gaOn = !!(GA && GA.enabled);
   var cookieBanner = document.createElement('div');
   cookieBanner.className = 'cookie-banner';
   cookieBanner.setAttribute('role', 'region');
   cookieBanner.setAttribute('aria-label', 'Cookie consent');
   cookieBanner.innerHTML =
-    '<p>We only use browser storage that the site needs to work, such as remembering this choice. No analytics or advertising cookies.</p>' +
+    (gaOn
+      ? '<p>With your OK we use Google Analytics cookies to see which pages people read, so we can improve the site. No advertising cookies. <a href="/cookie-policy.html">Cookie policy</a></p>'
+      : '<p>We only use browser storage that the site needs to work, such as remembering this choice. No analytics or advertising cookies.</p>') +
     '<div class="cookie-actions">' +
     '<button type="button" class="cookie-reject">Reject</button>' +
     '<button type="button" class="cookie-accept">Accept</button>' +
@@ -191,10 +194,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
   cookieBanner.querySelector('.cookie-accept').addEventListener('click', function () {
     try { localStorage.setItem('l2g-cookie-consent', 'accepted'); } catch (e) {}
+    if (gaOn) GA.grant();
     hideCookieBanner();
   });
   cookieBanner.querySelector('.cookie-reject').addEventListener('click', function () {
     try { localStorage.setItem('l2g-cookie-consent', 'rejected'); } catch (e) {}
+    if (gaOn) GA.deny();
     hideCookieBanner();
   });
 
