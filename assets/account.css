@@ -435,3 +435,77 @@ form[hidden],.admin-inline-form[hidden]{display:none !important}
 .v-list li.bad .v-ic{background:var(--a-bad)}
 .v-list li.bad .v-ic::after{content:"!";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:.68rem;font-weight:700}
 .v-list li.na .v-ic{background:var(--b-stone-2)}
+
+/* ---------- auth pages: calm motion (brand §6: fades, slow drift, no bounce or glow) ---------- */
+/* the photo moves to its own layer so it can drift slowly behind the overlay */
+.auth-brand{background:var(--b-forest)}
+.auth-brand::after{content:"";position:absolute;inset:-6%;z-index:-2;
+  background:url("https://images.pexels.com/photos/35105440/pexels-photo-35105440.jpeg?auto=compress&w=1400&h=1800&fit=crop&dpr=1") center/cover no-repeat;
+  animation:authDrift 48s ease-in-out infinite alternate;will-change:transform}
+@keyframes authDrift{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.1) translate3d(-2.5%,-2%,0)}}
+
+/* faint survey grid that settles over the photo */
+.auth-grid{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;
+  background-image:linear-gradient(rgba(244,245,241,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(244,245,241,.06) 1px,transparent 1px);
+  background-size:64px 64px;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 35%,#000 70%,transparent 100%);
+          mask-image:linear-gradient(180deg,transparent 0%,#000 35%,#000 70%,transparent 100%);
+  animation:authFade 1.6s .2s ease-out forwards, authGridMove 60s linear infinite}
+@keyframes authGridMove{to{background-position:64px 64px,64px 64px}}
+
+/* eyebrow gets the brand gold rule, drawn in */
+.auth-brand-copy .kicker{position:relative;padding-left:2.4rem}
+.auth-brand-copy .kicker::before{content:"";position:absolute;left:0;top:50%;width:28px;height:2px;background:var(--b-gold);
+  transform-origin:left;transform:scaleX(0);animation:authRule .6s .35s var(--a-ease) forwards}
+@keyframes authRule{to{transform:scaleX(1)}}
+
+/* staggered entrance */
+.auth-brand .auth-logo,.auth-brand-copy .kicker,.auth-brand-copy h2,.auth-brand-copy p,.auth-proof li,.auth-stats>div{
+  opacity:0;animation:authUp .7s var(--a-ease) forwards}
+.auth-brand .auth-logo{animation-delay:.05s}
+.auth-brand-copy .kicker{animation-delay:.2s}
+.auth-brand-copy h2{animation-delay:.3s}
+.auth-brand-copy p{animation-delay:.45s}
+.auth-proof li:nth-child(1){animation-delay:.6s}
+.auth-proof li:nth-child(2){animation-delay:.72s}
+.auth-proof li:nth-child(3){animation-delay:.84s}
+.auth-stats>div:nth-child(1){animation-delay:1s}
+.auth-stats>div:nth-child(2){animation-delay:1.1s}
+.auth-stats>div:nth-child(3){animation-delay:1.2s}
+@keyframes authUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes authFade{to{opacity:1}}
+
+/* proof icons draw their outline once (pathLength set by auth-motion.js) */
+.auth-proof.draw svg *{stroke-dasharray:1;stroke-dashoffset:1;animation:authDraw 1.1s var(--a-ease) forwards}
+.auth-proof.draw li:nth-child(1) svg *{animation-delay:.75s}
+.auth-proof.draw li:nth-child(2) svg *{animation-delay:.87s}
+.auth-proof.draw li:nth-child(3) svg *{animation-delay:.99s}
+@keyframes authDraw{to{stroke-dashoffset:0}}
+
+/* the stats rule draws across in gold, then settles to a hairline */
+.auth-stats{position:relative;border-top-color:transparent}
+.auth-stats::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--b-rule-dark)}
+.auth-stats::after{content:"";position:absolute;left:0;top:-1px;height:1px;width:100%;background:var(--b-gold);
+  transform-origin:left;transform:scaleX(0);animation:authLine 1.4s .95s var(--a-ease) forwards, authLineOut .8s 2.6s ease forwards}
+@keyframes authLine{to{transform:scaleX(1)}}
+@keyframes authLineOut{to{opacity:.35}}
+.auth-stats strong{font-variant-numeric:tabular-nums}
+
+/* form side: fields arrive in sequence, inputs and buttons respond calmly */
+.auth-box>*{opacity:0;animation:authUp .55s var(--a-ease) forwards}
+.auth-box>*:nth-child(1){animation-delay:.08s}
+.auth-box>*:nth-child(2){animation-delay:.16s}
+.auth-box>*:nth-child(3){animation-delay:.24s}
+.auth-box>*:nth-child(4){animation-delay:.32s}
+.auth-box>*:nth-child(5){animation-delay:.4s}
+.auth-box>*:nth-child(n+6){animation-delay:.48s}
+.auth-page input:not([type=checkbox]):not([type=radio]),.auth-page select{transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}
+
+@media (prefers-reduced-motion:reduce){
+  .auth-brand::after,.auth-grid{animation:none}
+  .auth-grid{opacity:1}
+  .auth-brand .auth-logo,.auth-brand-copy .kicker,.auth-brand-copy h2,.auth-brand-copy p,.auth-proof li,.auth-stats>div,.auth-box>*{animation:none;opacity:1}
+  .auth-brand-copy .kicker::before,.auth-stats::after{animation:none;transform:none}
+  .auth-stats::after{opacity:.35}
+  .auth-proof.draw svg *{animation:none;stroke-dashoffset:0}
+}

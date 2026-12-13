@@ -1,0 +1,136 @@
+/* land2grid brand v3.0 theme for the state roadmap dashboard.
+ *
+ * The analytics team's dashboard file (uploaded on admin.html, stored in
+ * Supabase) ships its own older styles: cream, Figtree/Inter, pills and
+ * orange accents. assets/workflow.js links this sheet just before the
+ * file's </head>, so every view of the dashboard (partner portal, Live
+ * Projects, admin Connectivity tab) gets the current look without anyone
+ * editing the file. Selectors mirror the file's own so they win by order.
+ */
+
+:root{
+  --ink:#16332A;          /* forest: borders, dark fills, headings */
+  --mut:#4A5A52;          /* ink-2 */
+  --line:#DADFD9;         /* rule */
+  --bg:#F3F4F1;           /* stone */
+  --card:#FFFFFF;
+  --y:#FBBF24;            /* gold accent */
+  /* Status signals keep the file's own colours, because its legend and
+     its inline progress bars name them ("orange dot", "red note"). */
+  --or:#F2994A;           /* partly sourced */
+  --risk:#B4441F;         /* risk or open point */
+  --lane0:#F3F4F1;--lane1:#FFFFFF;--lane2:#F3F4F1;--lane3:#FFFFFF;
+  --l2g-text:#0F2219;--l2g-ink3:#76847D;--l2g-stone2:#E9EBE6;--l2g-cream-rule:#E3D9C2;
+}
+
+/* Type: Archivo for headings and numbers, Source Sans 3 for everything else */
+body{font-family:"Source Sans 3","Helvetica Neue",Arial,sans-serif;color:var(--l2g-text);background:var(--bg);font-size:16px;-webkit-font-smoothing:antialiased}
+h1{font:500 clamp(28px,3.4vw,40px)/1.08 Archivo,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.025em;color:var(--ink);margin:0 0 12px}
+h2.sec{font:500 26px/1.1 Archivo,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em;color:var(--ink);margin:40px 0 12px;padding-top:20px;border-top:1px solid var(--line)}
+aside h2,.node .t{font-family:"Source Sans 3","Helvetica Neue",Arial,sans-serif}
+aside h2{font:600 20px/1.2 Archivo,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.015em;color:var(--ink)}
+.card h3,.gbox h3,.gbody h3{font-family:Archivo,"Helvetica Neue",Arial,sans-serif;font-weight:600;letter-spacing:-.015em;color:var(--ink)}
+.gbody h3{font-size:18px}
+.gnum{font:600 14px Archivo,"Helvetica Neue",Arial,sans-serif}
+.keybox summary{font:600 14px "Source Sans 3",Arial,sans-serif}
+.kgrid h4,.ftab th,.facts span,.feeblock>b,.mx tr.stg td,.cmpt tr.stg td{font-family:"Source Sans 3",Arial,sans-serif;font-weight:600;letter-spacing:.12em;color:var(--mut)}
+.sub,.hint,p.lead{color:var(--mut);line-height:1.6}
+.sub{font-size:17px;max-width:880px}
+
+/* Eyebrow: small caps label with a short gold rule */
+.eyebrow{display:flex;align-items:center;gap:10px;font:600 12.5px/1 "Source Sans 3",Arial,sans-serif;letter-spacing:.14em;color:var(--mut);margin:0 0 14px}
+.eyebrow::before{content:"";width:28px;height:2px;background:var(--y);flex:none}
+
+/* Page frame: more air, white cards on stone, hairlines instead of shadows */
+header{padding:36px 32px 16px}
+.chartbox,aside,.gbox,.gcard,.card,.keybox,table.mx,table.plain,table.cmpt{border-color:var(--line);border-radius:10px;box-shadow:none}
+.gcard{padding:18px 20px;gap:16px}
+.gbox{padding:18px 20px}
+.glance{gap:16px;align-items:start}
+
+/* Tabs, view switcher and buttons: rectangular, 6px corners, forest when on */
+nav.tabs a,.sub2 a,.sub2 button,.vsel button{font:600 14px/1 "Source Sans 3",Arial,sans-serif;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;min-height:36px;display:inline-flex;align-items:center}
+nav.tabs a.on,.sub2 a.on,.vsel button.on{background:var(--ink);border-color:var(--ink);color:#F4F5F1}
+.sub2 a:hover,.sub2 button:hover,.vsel button:hover,nav.tabs a:hover{border-color:var(--ink)}
+.sub2 a:focus-visible,.sub2 button:focus-visible,.vsel button:focus-visible,.node:focus-visible{outline:2px solid var(--y);outline-offset:3px}
+.vsel{font:600 13px/1 "Source Sans 3",Arial,sans-serif;color:var(--mut);margin:0 0 18px}
+
+/* Chips and pills: small square-cornered labels */
+.chip,.pill,aside .tag{border-radius:4px;font-family:"Source Sans 3",Arial,sans-serif;font-weight:600;letter-spacing:.06em;background:var(--l2g-stone2);color:var(--ink)}
+.chip.l0,.chip.l1,.chip.l2,.chip.l3{background:var(--bg)}
+.chip.g,aside .tag.g{background:var(--y);color:var(--l2g-text)}
+.chip.d,.chip.st.sourced,.pill.have{background:var(--ink);color:#F4F5F1}
+.chip.st.partial,.pill.fetch{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--y)}
+.chip.st.unclear,aside .tag.r{background:var(--risk);color:#fff}
+
+/* Flowchart */
+.lh{font-family:"Source Sans 3",Arial,sans-serif;font-weight:600;letter-spacing:.1em;border-bottom-color:var(--line)}
+.l1.lh{border-top-color:var(--ink)}.l3.lh{border-top-color:var(--y)}.l2.lh{border-top-color:var(--l2g-ink3)}.l0.lh{border-top-color:var(--l2g-cream-rule)}
+.stage{color:var(--mut);border-top-color:var(--line)}
+.stage.first,.cell.first{border-top-color:var(--ink)}
+.cell{border-top-color:var(--l2g-stone2)}
+.node{border:1px solid var(--ink);border-radius:6px;transition:border-color .15s,background-color .15s}
+.node:hover{transform:none;box-shadow:none;background:#FAFBF9;border-color:var(--ink)}
+.node .n{color:var(--l2g-ink3);font-weight:600;letter-spacing:.02em}
+.node .t{font-weight:600;color:var(--l2g-text)}
+.node .s{color:var(--mut)}
+.node.gate{box-shadow:inset 0 0 0 3px var(--y)}
+.node.dec{border-radius:6px;background:var(--ink);color:#F4F5F1}
+.node.dec .t{color:#F4F5F1}
+.node.dec .n,.node.dec .s{color:#B5C2BA}
+.node.risk::after{background:var(--risk);font-family:"Source Sans 3",Arial,sans-serif}
+.node.st-unclear{border-color:var(--risk)}
+.node.st-none{border-color:var(--l2g-cream-rule);background:var(--bg);color:var(--l2g-ink3)}
+.node.dec.st-none{background:var(--l2g-ink3)}
+.node.sel{outline:2px solid var(--y);outline-offset:3px}
+svg.edges path{stroke:var(--ink)}
+
+/* Side panel and notes */
+aside{padding:22px}
+aside dt,aside h3{color:var(--mut)}
+aside h3{font-family:"Source Sans 3",Arial,sans-serif;font-weight:600;letter-spacing:.12em}
+aside .src li{border-left:2px solid var(--y)}
+aside a,footer a,.mx a,.plain a,.srcline a,.chartlink{color:var(--ink);text-underline-offset:.2em}
+.note{background:var(--bg);border-left:3px solid var(--y)}
+.risknote{background:var(--bg);border-left:3px solid var(--risk)}
+.natbox{background:var(--bg);border-left:3px solid var(--l2g-ink3)}
+.askbox{background:#fff;border:1px dashed var(--line)}
+.facts div{background:var(--bg);border-radius:6px}
+.feeblock{background:var(--bg);border-color:var(--line);border-radius:6px}
+.gbox.risk{border-left:3px solid var(--risk)}
+.gcard.unclear{border:1px dashed var(--risk)}
+.gnum{background:var(--ink);color:#F4F5F1}
+
+/* Tables: stone headers, hairline rows */
+.ftab th{border-bottom:1px solid var(--line)}
+.ftab td,.gbox td,.mx th,.mx td,.plain th,.plain td,.cmpt th,.cmpt td{border-bottom-color:var(--l2g-stone2)}
+.ftab td.per{color:var(--mut)}
+.plain th,.cmpt th,.mx tr.stg td,.cmpt tr.stg td{background:var(--bg)}
+.mx thead th,.cmpt tr:first-child th,.cmpt tr:first-child th:first-child{background:var(--ink);color:#F4F5F1;font-family:"Source Sans 3",Arial,sans-serif;font-weight:600}
+.mx .sourced div{background:var(--ink);color:#F4F5F1}
+.mx .partial div{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--y)}
+.mx .unclear div{border-color:var(--risk);color:var(--risk)}
+.mx .none div,.mx .na div{background:var(--bg);color:var(--l2g-ink3)}
+.cmpt .per{color:var(--mut)}
+.cmpt a.sn{background:var(--bg)}
+.bar{background:var(--l2g-stone2);border-radius:3px}
+
+/* Hub cards */
+.card:hover{box-shadow:none;border-color:var(--ink)}
+.card.cmp{background:var(--ink);border-color:var(--ink)}
+.card.cmp h3{color:#F4F5F1}
+.card.cmp p.nt{color:#B5C2BA}
+.card.cmp:hover{box-shadow:none;border-color:var(--y)}
+
+/* Legend */
+.kgrid h4{color:var(--mut)}
+.kln,.kln.dsh{border-top-color:var(--ink)}.kln::after{border-left-color:var(--ink)}
+.kln.dsh{border-top-style:dashed;border-top-color:var(--l2g-ink3)}.kln.dsh::after{border-left-color:var(--l2g-ink3)}
+.klanes i{border-color:var(--line)}
+
+/* The file's own logo bar uses a retired wordmark; the site frames it instead */
+.l2g-bar{display:none!important}
+footer{color:var(--mut)}
+footer td,footer th{border-bottom-color:var(--l2g-stone2)}
+
+@media print{body{background:#fff}}
