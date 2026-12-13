@@ -16,7 +16,8 @@
     { id: 'home', href: 'documents.html', label: 'Overview' },
     { id: 'documents', href: 'portal-documents.html', label: 'Documents' },
     { id: 'updates', href: 'portal-updates.html', label: 'Updates' },
-    { id: 'screening', href: 'portal-screening.html', label: 'Site screening' }
+    { id: 'screening', href: 'portal-screening.html', label: 'Site screening' },
+    { id: 'estimator', href: 'portal-estimator.html', label: 'Estimator' }
   ];
 
   function esc(s) {
