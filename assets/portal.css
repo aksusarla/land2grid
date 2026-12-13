@@ -140,3 +140,33 @@
 .pw-recent li small{display:block;color:var(--b-ink-3);font-size:.8rem}
 @media (max-width:980px){.pw-upd-grid{grid-template-columns:1fr}}
 @media (max-width:560px){.pw-upd{grid-template-columns:1fr auto}.pw-upd-kind{grid-column:1 / -1}}
+
+/* Site screening */
+.pw-scr-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pw-gap-top{margin-top:1rem}
+.pw-read .pw-sub{margin-top:1.1rem}
+.pw-mini-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem;margin:.25rem 0 .5rem}
+.pw-mini-kpis div{background:var(--b-stone);border-radius:6px;padding:.6rem .75rem}
+.pw-mini-kpis span{display:block;font-size:.78rem;color:var(--b-ink-2)}
+.pw-mini-kpis b{font-family:var(--font-display);font-weight:500;font-size:1.25rem;color:var(--b-forest)}
+.pw-facts-wide div{grid-template-columns:10rem 1fr}
+.pw-steps{margin:0;padding-left:1.2rem;display:grid;gap:.4rem;font-size:.9rem}
+.pw-steps strong{font-weight:600;color:var(--b-ink)}
+.pw-steps span{color:var(--b-ink-2)}
+.pw-steps small{display:block;color:var(--b-ink-3);font-size:.8rem}
+.pw-table-sm td{padding:.45rem .4rem;font-size:.86rem}
+.pw-risks{margin:0;padding-left:1.1rem;display:grid;gap:.45rem;font-size:.88rem;color:var(--b-ink-2)}
+.pw-risks strong{color:var(--b-ink);font-weight:600}
+.pw-reqs{list-style:none;margin:0;padding:0}
+.pw-req{padding:1rem 0;border-top:1px solid var(--b-rule)}
+.pw-req-head{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start}
+.pw-req-head strong{display:block;font-weight:600;color:var(--b-ink)}
+.pw-req-head small{color:var(--b-ink-3);font-size:.82rem}
+.pw-req-meta{margin:.4rem 0 0;font-size:.88rem;color:var(--b-ink-2)}
+.pw-req-notes{margin:.4rem 0 0;font-size:.88rem;color:var(--b-ink);white-space:pre-line}
+.pw-req-reply{margin-top:.6rem;padding:.6rem .75rem;background:var(--b-stone);border-left:2px solid var(--b-forest);border-radius:0 6px 6px 0;font-size:.9rem;white-space:pre-line}
+.pw-req-reply small{display:block;color:var(--b-ink-3);font-size:.78rem;margin-top:.2rem}
+.pw-req-staff{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.6rem}
+.pw-req-staff select,.pw-req-staff input{font:inherit;font-size:.88rem;padding:.4rem .6rem;border:1px solid #cfd5ce;border-radius:6px}
+.pw-req-staff input{flex:1;min-width:14rem}
+@media (max-width:980px){.pw-scr-grid{grid-template-columns:1fr}}
