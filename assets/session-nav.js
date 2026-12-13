@@ -40,7 +40,7 @@
       '<div class="nav-acct-head"><strong>' + esc(name || 'Your account') + '</strong><span>' + esc(email) + '</span></div>' +
       '<a role="menuitem" href="' + prefix + 'account.html">Account &amp; profile' + (pending ? ' <em>Pending</em>' : '') + '</a>' +
       '<a role="menuitem" href="' + prefix + 'dashboard.html">Live projects</a>' +
-      '<a role="menuitem" href="' + prefix + 'documents.html">Project portal</a>' +
+      '<a role="menuitem" href="' + prefix + 'documents.html">Partner workspace</a>' +
       (staff ? '<a role="menuitem" href="' + prefix + 'admin.html">Admin console</a>' : '') +
       '<a role="menuitem" class="nav-acct-out" href="' + prefix + 'account.html?signout=1">Log out</a>' +
     '</div>';

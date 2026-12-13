@@ -1,0 +1,78 @@
+/* Partner workspace (documents.html and portal-*.html).
+   Brand v3: white and stone surfaces, forest for data and dark, gold
+   only as a thin accent. 6px corners on controls, 10px on panels,
+   hairlines instead of shadows. */
+
+.pw-head{margin-bottom:1rem}
+#pw-bar .portal-bar{margin-bottom:0;border-radius:10px 10px 0 0}
+#pw-bar .portal-bar-actions a{color:var(--b-forest)}
+
+/* Tabs */
+.pw-tabs{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--b-rule);border-top:0;border-radius:0 0 10px 10px;background:#fff;margin-bottom:2rem;overflow-x:auto}
+.pw-tabs a{display:inline-flex;align-items:center;gap:.45rem;padding:.85rem 1.15rem;color:var(--b-ink-2);font-weight:600;font-size:.95rem;text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.pw-tabs a:hover{color:var(--b-forest)}
+.pw-tabs a.is-on{color:var(--b-forest);border-bottom-color:var(--b-gold)}
+.pw-tab-count[hidden]{display:none}
+.pw-tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:1.35rem;height:1.35rem;padding:0 .35rem;border-radius:6px;background:var(--b-forest);color:var(--b-on-dark);font-size:.75rem;font-weight:700}
+
+/* KPI tiles */
+.pw-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1rem}
+.pw-kpi{background:#fff;border:1px solid var(--b-rule);border-radius:10px;padding:1.1rem 1.25rem}
+.pw-kpi-label{display:block;font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--b-ink-2)}
+.pw-kpi b{display:inline-block;margin-top:.35rem;font-family:var(--font-display);font-weight:500;font-size:2rem;letter-spacing:-.02em;line-height:1.1;color:var(--b-forest)}
+.pw-kpi-unit{display:inline-block;margin-left:.35rem;color:var(--b-ink-3);font-size:.9rem}
+@media (max-width:760px){.pw-kpis{grid-template-columns:repeat(2,1fr)}}
+
+/* Labels */
+.pw-label{display:block;font-size:.75rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--b-ink-3);margin-bottom:.3rem}
+
+/* Project progress */
+.pw-project{display:flex;flex-direction:column}
+.pw-progress{padding:0 0 1rem}
+.pw-progress-head{display:flex;justify-content:space-between;gap:1rem;font-size:.9rem;color:var(--b-ink-2);margin-bottom:.45rem}
+.pw-progress-head b{color:var(--b-forest);font-family:var(--font-display);font-weight:600}
+.pw-progress-empty p{color:var(--b-ink-2);font-size:.92rem;margin:0 0 .6rem}
+.pw-meter{height:8px;border-radius:4px;background:var(--b-stone-2);overflow:hidden}
+.pw-meter i{display:block;height:100%;background:var(--b-forest);border-radius:4px}
+.pw-lanes{list-style:none;margin:.85rem 0 0;padding:0;display:grid;gap:.4rem}
+.pw-lanes li{display:grid;grid-template-columns:8.5rem 1fr 2.6rem;align-items:center;gap:.6rem;font-size:.82rem;color:var(--b-ink-2)}
+.pw-lanes .pw-meter{height:5px}
+.pw-lane-n{text-align:right;font-variant-numeric:tabular-nums}
+.pw-now,.pw-next,.pw-need{padding:.9rem 0;border-top:1px solid var(--b-rule)}
+.pw-now strong{display:block;font-family:var(--font-display);font-weight:600;font-size:1.05rem;color:var(--b-ink);line-height:1.3}
+.pw-facts{display:grid;gap:.35rem;margin:.6rem 0 0}
+.pw-facts div{display:grid;grid-template-columns:6.5rem 1fr;gap:.5rem;font-size:.88rem}
+.pw-facts dt{color:var(--b-ink-3)}
+.pw-facts dd{margin:0;color:var(--b-ink)}
+.pw-risk{margin:.7rem 0 0;padding:.6rem .75rem;background:var(--b-stone);border-left:2px solid var(--b-gold);border-radius:0 6px 6px 0;font-size:.88rem;color:var(--b-ink)}
+.pw-risk .pw-label{display:inline;margin-right:.5rem}
+.pw-next ol,.pw-need ul{margin:0;padding-left:1.15rem;font-size:.9rem;display:grid;gap:.35rem}
+.pw-next small,.pw-need small{display:block;color:var(--b-ink-3);font-size:.8rem}
+.pw-project .portal-status{margin-top:.25rem}
+.pw-project .portal-project-foot{margin-top:auto;padding-top:1.1rem}
+.pw-project .portal-docs h4{margin-top:0}
+
+/* Shared panels, forms and tables used by later workspace pages */
+.pw-panel{background:#fff;border:1px solid var(--b-rule);border-radius:10px;padding:1.5rem}
+.pw-panel + .pw-panel{margin-top:1rem}
+.pw-empty{color:var(--b-ink-2);font-size:.95rem}
+.pw-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.pw-table th{text-align:left;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--b-ink-3);padding:.55rem .6rem;border-bottom:1px solid var(--b-rule)}
+.pw-table td{padding:.65rem .6rem;border-bottom:1px solid var(--b-rule);vertical-align:top;color:var(--b-ink)}
+.pw-table td.num,.pw-table th.num{text-align:right;font-variant-numeric:tabular-nums}
+.pw-table small{display:block;color:var(--b-ink-3)}
+.pw-tag{display:inline-block;font-size:.75rem;font-weight:700;padding:.15rem .5rem;border-radius:6px;background:var(--b-stone);color:var(--b-ink-2);white-space:nowrap}
+.pw-tag.ok{background:#e4ede8;color:var(--b-forest)}
+.pw-tag.wait{background:#fbf1d9;color:var(--b-gold-ink)}
+.pw-tag.need{background:#fff;border:1px solid var(--b-rule);color:var(--b-ink)}
+.pw-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 1.25rem}
+.pw-form .full{grid-column:1 / -1}
+.pw-form label{display:grid;gap:.35rem;font-size:.88rem;font-weight:600;color:var(--b-ink)}
+.pw-form label small{font-weight:400;color:var(--b-ink-3)}
+.pw-form input,.pw-form select,.pw-form textarea{font:inherit;font-weight:400;font-size:.95rem;padding:.6rem .75rem;border:1px solid #cfd5ce;border-radius:6px;background:#fff;color:var(--b-ink);width:100%}
+.pw-form input:focus,.pw-form select:focus,.pw-form textarea:focus{outline:2px solid var(--b-gold);outline-offset:1px}
+.pw-form textarea{min-height:5.5rem;resize:vertical}
+.pw-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.pw-msg{font-size:.9rem;color:var(--b-ink-2)}
+.pw-msg.bad{color:#9b2c1f}
+@media (max-width:640px){.pw-form{grid-template-columns:1fr}}
