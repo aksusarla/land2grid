@@ -152,7 +152,7 @@ Step cards, in step order
 - Power Trading: Unsplash 6QzjlyY9XOM (crew at a machine, Bhubaneswar) · Pexels 35254049 (fields and wind turbines) · Pexels 34583683 (power lines, Anand, Gujarat) · Unsplash WhCb7ONt6Dg (wind turbines, Nagercoil, Tamil Nadu) · Pexels 29063598 (power lines, Delhi) · Unsplash RSvAM0JqQyo (wind turbines, Nagercoil)
 - BESS Integration: Unsplash X4Ui1ibMEEM (factory beyond crops, Surat) · Unsplash mR-M2XlO18U (industrial buildings, Hathkhoj) · Unsplash 8W6z3Ow1JX4 (construction site from above, Mumbai) · Unsplash HNLlzPGbTBM (factory floor, Puducherry) · Unsplash TPWEROGxvGQ (wind turbines, Penukonda, Andhra Pradesh) · Unsplash 61ZpsjspkVA (wind turbine, Satara, Maharashtra)
 - Solar + BESS EPC: Pexels 30592246 (site helmet, Delhi) · Pexels 38804917 (solar panels, Dehradun) · Pexels 20591230 (crew pouring concrete, Mumbai) · Unsplash 4FG_Ae2MWX8 (construction workers, Bhubaneswar) · Unsplash Opa5m3FTw5E (fields and channels, Palakkad, Kerala) · Pexels 38804912 (solar panels, Dehradun)
-- Regulatory advocacy: Pexels 4308104 (colleagues at a laptop) · Unsplash SPO0ST4nVbY (men writing at a table, Chengannur, Kerala) · Pexels 4307856 (businessman at a laptop) · Unsplash VZXWRgKvwX8 (lineman, Cuttack, Odisha) · Unsplash phPsBYZ3vtk (power lines, Noida)
+- Regulatory advocacy: Pexels 4308104 (colleagues at a laptop) · Unsplash SPO0ST4nVbY (men writing at a table, Chengannur, Kerala) · Pexels 4307856 (businessman at a laptop) · Unsplash VZXWRgKvwX8 (lineman, Cuttack, Odisha) · Unsplash COn5o1bX8fo (power lines, Noida)
 
 Other places
 
