@@ -113,3 +113,57 @@ from Unsplash's CDN. None show a land2grid client or site.
 - Videos (Pexels License), with the photos above kept as posters:
   - Hero: "Aerial view of a modern solar-powered factory", Toàn BDS, https://www.pexels.com/video/aerial-view-of-a-modern-solar-powered-factory-30899663/
   - "Why Land2Grid" band: "Aerial view of modern factory with solar panels", Thilak S, https://www.pexels.com/video/aerial-view-of-modern-factory-with-solar-panels-37939612/
+
+## Indian photo refresh (December 2026)
+
+Every photo on the offering pages, the home page, What We Do and the login
+panel was replaced with a photo taken in India, and each photo now appears in
+one place only. The exception is an offering's own photo, which is shared by
+its page banner (as the video poster), its home page tile and its What We Do
+card, so the three always match.
+
+Retired: the two "solar farm" photos used most across the site (Pexels 35105456
+and 35105440) turned out to be from Ninh Thuan, Vietnam; the pylons photo
+(Pexels 16719781) and the rooftop crew photo were repeated on almost every
+page. Pexels 18468536 (substation) now stays only on the For Businesses
+"Why land2grid" band, and Unsplash photo-1694327671725 only on the For
+Businesses hero poster.
+
+Locations are as stated on each photo's own page. Pexels License and Unsplash
+License as above (free, commercial use, no attribution required).
+
+Offering photos (banner poster, home tile, What We Do card)
+
+- Ready SPVs: solar panels, Dehradun, Uttarakhand. Pexels 38804913 (~ Khantwal)
+- SPV Development: wind turbines across farmland, Western Ghats. Pexels 35254051 (venkat krishna)
+- Land Acquisition: farmland, Mandave, Maharashtra. Unsplash IYLBjfGbvMk (Pankaj Kadam), unchanged
+- Customer Acquisition: rooftop solar on a school, Navi Mumbai. Unsplash K5Mw_ZUoRPc (Zoshua Colah)
+- Power Trading: transmission towers by the road, Kanakapura, Karnataka. Unsplash mEj1l6qpuGE (ved prakash singh)
+- BESS Integration: substation and transmission towers, Koldam, Himachal Pradesh. Unsplash mR9LiAlRMNE (Rahul Karyal)
+- Solar + BESS EPC: crew installing rooftop solar. Pexels 11644973 (Trinh Trần), unchanged; no free Indian rooftop-install photo found
+- Regulatory advocacy: Vidhana Soudha, Bengaluru. Pexels 739987 (Vivek Chugh)
+
+Step cards, in step order
+
+- Ready SPVs: Pexels 4308091 (Indian colleagues at a laptop) · Unsplash z8fjl0aHkY8 (solar panels, Uttarakhand) · Unsplash Tlyteh1470o (crew in hard hats, Bengaluru) · Unsplash cW4lLTavU80 (meeting, Bengaluru) · Pexels 4308105 (colleagues talking) · Unsplash sWvDK3EO3eo (solar panels, Ralegan-Siddhi, Maharashtra)
+- SPV Development: Pexels 4308094 (colleagues with documents) · Unsplash JJyrAO26Hmo (pond and fields from above) · Pexels 29277514 (Punjab fields from above) · Unsplash 6oDV5usTD3o (pylon, Tehri, Uttarakhand) · Unsplash 0YkNVev5y08 (factory beyond a field) · Unsplash PhCh5JDmUQA (solar mounting structures, Visavadar, Gujarat)
+- Land Acquisition: Unsplash _EJ1t3_4fzo (village and fields, Jamui, Bihar) · Unsplash olnbWq2kgOs (fields from above, Kusur, Maharashtra) · Pexels 36666146 (Punjab fields from above) · Pexels 35894297 (farmer in a rice field) · Pexels 13061059 (farmer, Sundargarh, Odisha) · Pexels 35894304 (farmer in a field)
+- Customer Acquisition: Pexels 35254052 (wind farm from above) · Unsplash 5HF_v4W4s6g (industrial sheds, Hathkhoj, Chhattisgarh) · Unsplash 5sB0pQYqFuQ (rural road under wind turbines, Madgyal, Maharashtra) · Unsplash J5DO_DiE3IY (factory floor, Rajkot, Gujarat) · Pexels 32399705 (textile factory) · Pexels 35254047 (wind turbine and farmland)
+- Power Trading: Unsplash 6QzjlyY9XOM (crew at a machine, Bhubaneswar) · Pexels 35254049 (fields and wind turbines) · Pexels 34583683 (power lines, Anand, Gujarat) · Unsplash WhCb7ONt6Dg (wind turbines, Nagercoil, Tamil Nadu) · Pexels 29063598 (power lines, Delhi) · Unsplash RSvAM0JqQyo (wind turbines, Nagercoil)
+- BESS Integration: Unsplash X4Ui1ibMEEM (factory beyond crops, Surat) · Unsplash mR-M2XlO18U (industrial buildings, Hathkhoj) · Unsplash 8W6z3Ow1JX4 (construction site from above, Mumbai) · Unsplash HNLlzPGbTBM (factory floor, Puducherry) · Unsplash TPWEROGxvGQ (wind turbines, Penukonda, Andhra Pradesh) · Unsplash 61ZpsjspkVA (wind turbine, Satara, Maharashtra)
+- Solar + BESS EPC: Pexels 30592246 (site helmet, Delhi) · Pexels 38804917 (solar panels, Dehradun) · Pexels 20591230 (crew pouring concrete, Mumbai) · Unsplash 4FG_Ae2MWX8 (construction workers, Bhubaneswar) · Unsplash Opa5m3FTw5E (fields and channels, Palakkad, Kerala) · Pexels 38804912 (solar panels, Dehradun)
+- Regulatory advocacy: Pexels 4308104 (colleagues at a laptop) · Unsplash SPO0ST4nVbY (men writing at a table, Chengannur, Kerala) · Pexels 4307856 (businessman at a laptop) · Unsplash VZXWRgKvwX8 (lineman, Cuttack, Odisha) · Unsplash phPsBYZ3vtk (power lines, Noida)
+
+Other places
+
+- Home hero still: Pexels 29277511 (Punjab fields from above, dp singh Bhullar)
+- Home "Who we work with": Pexels 8536689 (wind turbines over fields, Rajapur, Madhya Pradesh, Samar Mourya)
+- Home news, CERC connectivity: Unsplash rxm67xMXw_o (transmission towers, Dharamshala)
+- Home news, load flow study: Unsplash Xx-SNybR990 (high-voltage line, Ghaziabad)
+- Closing call-to-action band: Unsplash GaN2pFwGUEA (wind turbines, Tirumala, Andhra Pradesh, Usha Kiran)
+- What We Do hero: Unsplash Hc3qLCyayUU (rice fields and power lines, Kurali, Punjab)
+- Login and sign-up panel: Pexels 11769072 (farmland from above, Srinagar)
+- For Businesses, Textiles: Pexels 32399719 (Indian textile workers at a loom, EqualStock IN)
+
+The offering banner videos and the home hero clips are unchanged; several are
+not Indian footage (see VIDEO-CREDITS.md) and are the next thing to replace.

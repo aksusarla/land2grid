@@ -23,7 +23,7 @@ body.auth-page{margin:0;min-height:100vh;background:var(--b-white);color:var(--b
 .auth-brand{position:relative;overflow:hidden;background:var(--b-forest);color:var(--b-on-dark);padding:2.5rem clamp(2rem,4vw,4rem);
   display:flex;flex-direction:column;justify-content:space-between;isolation:isolate}
 /* site photo, forest overlay for legible text (see docs/BRAND.md, Photography) */
-.auth-brand{background:var(--b-forest) url("https://images.pexels.com/photos/35105440/pexels-photo-35105440.jpeg?auto=compress&w=1400&h=1800&fit=crop&dpr=1") center/cover no-repeat}
+.auth-brand{background:var(--b-forest) url("https://images.pexels.com/photos/11769072/pexels-photo-11769072.jpeg?auto=compress&w=1400&h=1800&fit=crop&dpr=1") center/cover no-repeat}
 .auth-brand::before{content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(180deg,rgba(14,36,29,.62) 0%,rgba(14,36,29,.78) 45%,rgba(14,36,29,.94) 100%)}
 .auth-logo{display:inline-flex;align-items:center;gap:.6rem;text-decoration:none;color:var(--b-on-dark)}
@@ -440,7 +440,7 @@ form[hidden],.admin-inline-form[hidden]{display:none !important}
 /* the photo moves to its own layer so it can drift slowly behind the overlay */
 .auth-brand{background:var(--b-forest)}
 .auth-brand::after{content:"";position:absolute;inset:-6%;z-index:-2;
-  background:url("https://images.pexels.com/photos/35105440/pexels-photo-35105440.jpeg?auto=compress&w=1400&h=1800&fit=crop&dpr=1") center/cover no-repeat;
+  background:url("https://images.pexels.com/photos/11769072/pexels-photo-11769072.jpeg?auto=compress&w=1400&h=1800&fit=crop&dpr=1") center/cover no-repeat;
   animation:authDrift 48s ease-in-out infinite alternate;will-change:transform}
 @keyframes authDrift{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.1) translate3d(-2.5%,-2%,0)}}
 
