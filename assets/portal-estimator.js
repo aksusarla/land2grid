@@ -127,8 +127,7 @@
     lines.forEach(function (l) { var c = l.fee.cat || 'Other fees'; (byCat[c] = byCat[c] || []).push(l); });
     var order = cats.filter(function (c) { return byCat[c]; }).concat(Object.keys(byCat).filter(function (c) { return cats.indexOf(c) === -1; }));
 
-    var h = '<div class="pw-panel"><div class="pw-est-head"><h2 class="pw-h">' + esc(st.name) + ', ' + esc(P.fmtNum(inp.mw, 1)) + ' MW, ' + esc(SALE[inp.sale]) + '</h2>' +
-      '<button type="button" class="btn btn-sm outline" id="est-print">Print or save as PDF</button></div>' + tiles(t, inp) + '</div>';
+    var h = '<div class="pw-panel"><div class="pw-est-head"><h2 class="pw-h">' + esc(st.name) + ', ' + esc(P.fmtNum(inp.mw, 1)) + ' MW, ' + esc(SALE[inp.sale]) + '</h2></div>' + tiles(t, inp) + '</div>';
 
     h += '<div class="pw-panel"><h2 class="pw-h">Line by line</h2><p class="pw-fine pw-tight">Lines that are alternatives (size bands, voltages, sale or lease) start unticked. Tick what applies to your project.</p>';
     order.forEach(function (c) {
@@ -157,7 +156,6 @@
     out.querySelectorAll('input[type=checkbox]').forEach(function (cb) {
       cb.addEventListener('change', function () { toggles[cb.getAttribute('data-key')] = cb.checked; run(); });
     });
-    document.getElementById('est-print').addEventListener('click', function () { window.print(); });
   }
 
   function compare(out, inp, Ds) {

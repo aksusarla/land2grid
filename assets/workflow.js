@@ -13,7 +13,7 @@
   var BUCKET = 'partner-files';
   // The brand theme for the dashboard sits next to this script.
   var THEME_URL = (function () {
-    try { return new URL('roadmap-theme.css?v=2', document.currentScript.src).href; } catch (e) { return 'assets/roadmap-theme.css?v=2'; }
+    try { return new URL('roadmap-theme.css?v=3', document.currentScript.src).href; } catch (e) { return 'assets/roadmap-theme.css?v=3'; }
   })();
   var cache = {};
 
@@ -126,9 +126,7 @@
       'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href^=\\"#\\"]");if(!a)return;' +
       'e.preventDefault();var h=a.getAttribute("href");location.hash=ok(h)?h:base},true);' +
       'window.addEventListener("hashchange",function(){if(!ok(location.hash))location.hash=base},true);' +
-      // No printing from the roadmap: drop the dashboard's Print / save PDF control.
-      'window.print=function(){};function np(){var n=document.querySelectorAll("button,a");for(var i=0;i<n.length;i++){var e=n[i],t=(e.textContent||"").trim(),c=e.getAttribute("onclick")||"";if(/^print\\b/i.test(t)||/save (as )?pdf/i.test(t)||/print\\(/.test(c))e.remove()}}' +
-      'document.addEventListener("DOMContentLoaded",function(){np();new MutationObserver(np).observe(document.body,{childList:true,subtree:true})});})();<\/script>' +
+      '})();<\/script>' +
       // One state per frame, so the all-states tabs and "Compare" link go.
       '<style>#tabs,.l2g-bar,.sub2 a[href="#/compare"]{display:none!important}' +
       (cfg.admin ? '' : '.tool a[href$="/estimate"]{display:none!important}') +
@@ -172,11 +170,17 @@
     'tweak();new MutationObserver(tweak).observe(document.body,{childList:true,subtree:true});' +
     'document.title=V.project+" \\u00b7 where it stands \\u00b7 land2grid";})();<\/script>';
 
+  // No printing or PDF export from any roadmap view (partners, staff and
+  // the admin preview): remove the dashboard's Print / save PDF control.
+  var NO_PRINT = '<script>(function(){window.print=function(){};' +
+    'function np(){var n=document.querySelectorAll("button,a");for(var i=0;i<n.length;i++){var e=n[i],t=(e.textContent||"").trim(),c=e.getAttribute("onclick")||"";if(/^print\\b/i.test(t)||/save (as )?pdf/i.test(t)||/print\\(/.test(c))e.remove()}}' +
+    'document.addEventListener("DOMContentLoaded",function(){np();new MutationObserver(np).observe(document.body,{childList:true,subtree:true})})})();<\/script>';
+
   // Restyle any dashboard file to the current brand: fonts plus
   // roadmap-theme.css, placed last in <head> so it wins over the file's
   // own older styles.
   function theme(html) {
-    var tags = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+    var tags = NO_PRINT + '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
       '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Source+Sans+3:wght@400;600;700&display=swap">' +
       '<link rel="stylesheet" href="' + THEME_URL + '">';
     return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, tags + '</head>') : tags + html;

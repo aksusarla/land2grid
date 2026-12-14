@@ -133,7 +133,6 @@ aside a,footer a,.mx a,.plain a,.srcline a,.chartlink{color:var(--ink);text-unde
 footer{color:var(--mut)}
 footer td,footer th{border-bottom-color:var(--l2g-stone2)}
 
-@media print{body{background:#fff}}
 
 /* ------------------------------------------------------------------
    Product layer (Dec 2026): the viewer sits inside the partner
