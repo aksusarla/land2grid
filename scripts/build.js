@@ -46,6 +46,7 @@ const pages = [
   { file: 'services/power-trading.html' },
   { file: 'services/bess-integration.html' },
   { file: 'services/solar-bess-epc.html' },
+  { file: 'services/regulatory-advocacy.html' },
   { file: 'insights/land-aggregation-is-the-real-delay.html' },
   { file: 'insights/load-flow-study-before-you-file.html' },
   { file: 'insights/open-access-vs-group-captive.html' },

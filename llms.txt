@@ -12,6 +12,7 @@
 - [Power trading](https://land2grid.com/services/power-trading.html): Day-Ahead, bilateral and GDAM power for C&I consumers
 - [BESS integration](https://land2grid.com/services/bess-integration.html): battery storage for C&I consumers on capex or opex, through partners
 - [Solar + BESS EPC](https://land2grid.com/services/solar-bess-epc.html): turnkey plants up to 10 MWp
+- [Regulatory advocacy](https://land2grid.com/services/regulatory-advocacy.html): state banking, open access and behind-the-meter rules, regulatory approvals and landed cost beyond the tariff for C&I consumers
 - [Land management](https://land2grid.com/services/land-management.html): site identification, landowner negotiation, title and survey diligence
 - [Grid connectivity](https://land2grid.com/services/grid-connectivity.html): CTU/STU connectivity applications, substation and evacuation planning
 - [Industrial customer acquisition](https://land2grid.com/services/customer-acquisition.html): open access and captive demand mapping, PPA structuring support

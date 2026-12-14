@@ -63,6 +63,7 @@ videos (Pexels License), with the photo above kept as the poster image:
 - Power Trading: https://www.pexels.com/video/4849151
 - BESS Integration: https://www.pexels.com/video/36167827
 - Solar + BESS EPC: https://www.pexels.com/video/8853483
+- Regulatory Advocacy: https://www.pexels.com/video/37939612 (the For Businesses "Why Land2Grid" clip, reused), with the Customer Acquisition photo (https://unsplash.com/photos/1694327671725-e2a81cda3436 via the Unsplash CDN) as poster, What We Do card and home tile. No new image sources were added.
 - What We Do: video removed Dec 2026 (it showed a desert solar tower). The hero is now the still farmland photo, Mandave, Maharashtra, Pankaj Kadam, Unsplash: https://unsplash.com/photos/IYLBjfGbvMk
 
 ## Home page and What We Do cards (December 2026 redesign)
