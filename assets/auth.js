@@ -242,7 +242,7 @@
       '<div class="gate-panel" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-body">' +
         '<button type="button" class="gate-x" data-gate-close aria-label="Close">' + icon('x') + '</button>' +
         '<figure class="gate-photo">' +
-          '<img src="https://images.pexels.com/photos/35105440/pexels-photo-35105440.jpeg?auto=compress&amp;w=900&amp;h=1100&amp;fit=crop&amp;dpr=1" alt="Utility-scale solar farm in a rural landscape" width="900" height="1100" decoding="async">' +
+          '<img src="https://images.pexels.com/photos/11769072/pexels-photo-11769072.jpeg?auto=compress&amp;w=900&amp;h=1100&amp;fit=crop&amp;dpr=1" alt="Farmland seen from above in the Kashmir valley" width="900" height="1100" decoding="async">' +
           '<figcaption><strong>Land, grid and offtake</strong>Every project in one place, for approved company accounts.</figcaption>' +
         '</figure>' +
         '<div class="gate-copy">' +
