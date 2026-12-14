@@ -96,7 +96,7 @@ Prices every fee on a state's roadmap for the partner's project, line by line. T
 - **Starting selection:** captive and group captive leave out cross-subsidy and additional surcharge (Electricity Act s.42). Conditional lines ("if ...") and short-term open access start unticked. Within a category only the first line of each kind starts ticked, because lines of the same kind (size bands, voltages, sale or lease) are usually alternatives. The partner ticks what applies.
 - Banded amounts use the first figure, and the line says so.
 
-**Compare all states** runs the same inputs across every published roadmap. Time limits are listed step by step from the roadmap and are not added up, because many steps run in parallel. The page prints cleanly to PDF.
+**Compare all states** runs the same inputs across every published roadmap. Time limits are listed step by step from the roadmap and are not added up, because many steps run in parallel.
 
 The old dashboard's built-in estimator (`D.lib.est`) was admin-only. The 7-state dashboard no longer has it, and this estimator is built only from the per-step fees that partners can already see in the roadmap.
 
