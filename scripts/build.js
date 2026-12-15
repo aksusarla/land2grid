@@ -105,3 +105,6 @@ for (const page of pages) {
 }
 
 console.log(`Rebuilt header/footer in ${touched} page(s) from partials/.${missing ? ` (${missing} listed page(s) missing)` : ''}`);
+
+// Article extras (reading time box, section links, share links, related reading)
+require('./insights.js');
