@@ -92,7 +92,7 @@
   script below. Supabase stays the system of record either way; this
   is just the notification.
 -->
-<form class="contact-form" id="project-enquiry-form" name="enquiry" data-netlify="true" netlify-honeypot="bot-field" action="thank-you.html">
+<form class="contact-form" id="project-enquiry-form" data-track-form="project_enquiry" name="enquiry" data-netlify="true" netlify-honeypot="bot-field" action="thank-you.html">
 <input type="hidden" name="form-name" value="enquiry">
 <p style="display:none"><label>Don't fill this out if you're human: <input id="bot-field" name="bot-field"></label></p>
 
@@ -209,11 +209,11 @@
 </div>
 </footer>
 
-<script src="assets/analytics.js?v=1"></script>
-<script src="assets/main.js?v=25"></script>
+<script src="assets/analytics.js?v=2"></script>
+<script src="assets/main.js?v=26"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/icons.js?v=1"></script>
-<script src="assets/auth.js?v=7"></script>
+<script src="assets/auth.js?v=8"></script>
 <script>
 (function () {
   var form = document.getElementById('project-enquiry-form');
@@ -272,7 +272,7 @@
         return;
       }
       var go = function () { window.location.href = 'thank-you.html'; };
-      if (window.L2G_ANALYTICS) window.L2G_ANALYTICS.event('generate_lead', { form_name: 'project_enquiry' }, go);
+      if (window.L2G_ANALYTICS) window.L2G_ANALYTICS.event('lead_form_submitted', { form_name: 'project_enquiry' }, go);
       else go();
     });
   });

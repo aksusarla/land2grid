@@ -101,9 +101,9 @@
 </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="assets/analytics.js?v=1"></script>
+<script src="assets/analytics.js?v=2"></script>
 <script src="assets/icons.js?v=1"></script>
-<script src="assets/auth.js?v=7"></script>
+<script src="assets/auth.js?v=8"></script>
 <script src="assets/auth-ui.js?v=2"></script>
 <script>
 (function () {
@@ -184,7 +184,8 @@
         pwIn.focus();
         return;
       }
-      routeIn();
+      if (window.L2G_ANALYTICS) window.L2G_ANALYTICS.event('partner_logged_in', { method: 'password' }, routeIn);
+      else routeIn();
     }).catch(function (err) {
       U.showAlert(loginAlert, 'err', U.esc(A.friendlyError(err)));
       U.setLoading(btn, false);
