@@ -51,6 +51,7 @@ const pages = [
   { file: 'insights/load-flow-study-before-you-file.html' },
   { file: 'insights/open-access-vs-group-captive.html' },
   { file: 'insights/cerc-gives-stalled-connectivity-an-exit.html' },
+  { file: 'insights/what-is-a-land-aggregator.html' },
 ];
 
 const HEADER_RE = /<header class="site">[\s\S]*?<\/header>/;
