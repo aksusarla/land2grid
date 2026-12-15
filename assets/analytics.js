@@ -45,7 +45,11 @@
   'use strict';
 
   var TOKEN = 'phc_spkakg6bqQF5A9UdtjGFctLw49gTb8cFdAtPGNBFN5Bz'; // PostHog project 819041 (public)
-  var API_HOST = 'https://us.i.posthog.com';
+  // On land2grid.com events go through our own domain (see netlify.toml),
+  // which ad blockers leave alone. Elsewhere (deploy previews, localhost)
+  // they go straight to PostHog.
+  var FIRST_PARTY = /(^|\.)land2grid\.com$/.test(location.hostname);
+  var API_HOST = FIRST_PARTY ? '/l2g-r' : 'https://us.i.posthog.com';
   var KEY = 'l2g-cookie-consent';
   var STRIP = /^(email|token|token_hash|code|access_token|refresh_token|type|error_description)$/i;
 
@@ -70,9 +74,13 @@
     }
   }
 
+  var ENVIRONMENT = /(^|\.)localhost$|^127\./.test(location.hostname) ? 'local'
+    : /netlify\.app$/.test(location.hostname) ? 'preview' : 'production';
+
   function scrub(event) {
     if (!event || !event.properties) return event;
     var p = event.properties;
+    p.environment = ENVIRONMENT;
     ['$current_url', '$referrer', '$initial_current_url', '$initial_referrer', '$prev_pageview_pathname', 'href']
       .forEach(function (k) { if (p[k]) p[k] = cleanUrl(p[k]); });
     ['$set', '$set_once'].forEach(function (bag) {
@@ -90,6 +98,7 @@
     var accepted = stored() === 'accepted';
     window.posthog.init(TOKEN, {
       api_host: API_HOST,
+      ui_host: 'https://us.posthog.com',
       defaults: '2026-05-30',
       person_profiles: 'identified_only',
       // Consent: cookieless until Accept, cookieless again after Reject.
@@ -112,8 +121,6 @@
         else if (c === 'rejected' && status !== 'denied') ph.opt_out_capturing();
         else if (!c && status !== 'pending') ph.clear_opt_in_out_capturing();
         if (c === 'accepted') ph.startSessionRecording();
-        if (/(^|\.)localhost$|^127\./.test(location.hostname)) ph.register({ environment: 'local' });
-        else if (/netlify\.app$/.test(location.hostname)) ph.register({ environment: 'preview' });
       }
     });
   }
