@@ -1,0 +1,26 @@
+/* Article extras: side box, share links, related reading */
+.article-layout{display:grid;grid-template-columns:minmax(0,38rem) 17.5rem;gap:clamp(2rem,6vw,5rem);justify-content:space-between;align-items:start}
+.article-aside{position:sticky;top:6.5rem;display:grid;gap:1.25rem}
+.aside-box{background:var(--b-stone,#f3f4f1);padding:1.5rem 1.5rem 1.25rem}
+.aside-time{font-size:1.35rem;color:var(--b-forest,#16332a);margin:0 0 .75rem;letter-spacing:.01em}
+.aside-progress{height:3px;background:var(--b-rule,#dadfd9);margin-bottom:1.25rem;overflow:hidden}
+.aside-progress span{display:block;height:100%;width:0;background:var(--b-forest,#16332a);transition:width .15s linear}
+.aside-label{font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--b-ink-3,#76847d);margin:0 0 .6rem}
+.aside-toc{list-style:none;margin:0;padding:0;display:grid;gap:.55rem;counter-reset:toc}
+.aside-toc li{position:relative;padding-left:1.1rem;font-size:.92rem;line-height:1.35}
+.aside-toc li::before{content:"";position:absolute;left:0;top:.45em;width:.45rem;height:.45rem;background:var(--b-gold,#fbbf24)}
+.aside-toc li.is-active::before{background:var(--b-forest,#16332a)}
+.aside-toc a{color:var(--b-ink-2,#4a5a52);text-decoration:none}
+.aside-toc a:hover,.aside-toc li.is-active a{color:var(--b-forest,#16332a)}
+.share-row{display:flex;gap:.9rem;align-items:center}
+.share-row a,.share-copy{color:var(--b-ink-3,#76847d);display:inline-flex;padding:.2rem;border:0;background:none;cursor:pointer;position:relative}
+.share-row a:hover,.share-copy:hover{color:var(--b-forest,#16332a)}
+.share-copied{position:absolute;left:120%;top:50%;transform:translateY(-50%);font-size:.75rem;white-space:nowrap;color:var(--b-forest,#16332a)}
+.article-body h2[id]{scroll-margin-top:6.5rem}
+.related-reading{padding-top:clamp(2.5rem,5vw,4rem)}
+.related-reading h2{margin-bottom:1.5rem}
+@media (max-width:960px){
+  .article-layout{grid-template-columns:minmax(0,1fr)}
+  .article-aside{position:static;order:-1}
+  .article-layout .article-body{max-width:none}
+}
