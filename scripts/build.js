@@ -52,6 +52,7 @@ const pages = [
   { file: 'insights/open-access-vs-group-captive.html' },
   { file: 'insights/cerc-gives-stalled-connectivity-an-exit.html' },
   { file: 'insights/what-is-a-land-aggregator.html' },
+  { file: 'insights/group-captive-model-explained.html' },
 ];
 
 const HEADER_RE = /<header class="site">[\s\S]*?<\/header>/;
