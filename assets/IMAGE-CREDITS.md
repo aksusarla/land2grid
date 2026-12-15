@@ -139,7 +139,7 @@ Offering photos (banner poster, home tile, What We Do card)
 - Land Acquisition: farmland, Mandave, Maharashtra. Unsplash IYLBjfGbvMk (Pankaj Kadam), unchanged
 - Customer Acquisition: rooftop solar on a school, Navi Mumbai. Unsplash K5Mw_ZUoRPc (Zoshua Colah)
 - Power Trading: transmission towers by the road, Kanakapura, Karnataka. Unsplash mEj1l6qpuGE (ved prakash singh)
-- BESS Integration: substation and transmission towers, Koldam, Himachal Pradesh. Unsplash mR9LiAlRMNE (Rahul Karyal)
+- BESS Integration: substation and transmission towers, Koldam, Himachal Pradesh. Unsplash mR9LiAlRMNE (Rahul Karyal) (replaced Dec 2026, see "BESS container render" below)
 - Solar + BESS EPC: crew installing rooftop solar. Pexels 11644973 (Trinh Trần), unchanged; no free Indian rooftop-install photo found
 - Regulatory advocacy: Vidhana Soudha, Bengaluru. Pexels 739987 (Vivek Chugh)
 
@@ -167,3 +167,19 @@ Other places
 
 The offering banner videos and the home hero clips are unchanged; several are
 not Indian footage (see VIDEO-CREDITS.md) and are the next thing to replace.
+
+## BESS container render (December 2026)
+
+The BESS Integration photo (home page tile 06, What We Do card 06 and the
+poster behind the BESS page banner video) is now a cutaway render of a
+containerised battery energy storage system, supplied by land2grid. It is
+self-hosted at `assets/img/bess-container.jpg` (916 × 466, flattened onto
+white from the supplied PNG) instead of loaded from a stock CDN. It replaces
+the Koldam substation photo (Unsplash mR9LiAlRMNE), which showed a hillside
+rather than storage. Because it is a product render on a light background,
+the tile and card use the `is-render` class in `assets/brand.css` to show it
+whole instead of cropping it under the dark fade.
+
+Source and licence: supplied by land2grid for use on this site. Record the
+original source here if it came from a vendor or stock library.
+
