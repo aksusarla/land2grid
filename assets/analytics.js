@@ -74,9 +74,13 @@
     }
   }
 
+  var ENVIRONMENT = /(^|\.)localhost$|^127\./.test(location.hostname) ? 'local'
+    : /netlify\.app$/.test(location.hostname) ? 'preview' : 'production';
+
   function scrub(event) {
     if (!event || !event.properties) return event;
     var p = event.properties;
+    p.environment = ENVIRONMENT;
     ['$current_url', '$referrer', '$initial_current_url', '$initial_referrer', '$prev_pageview_pathname', 'href']
       .forEach(function (k) { if (p[k]) p[k] = cleanUrl(p[k]); });
     ['$set', '$set_once'].forEach(function (bag) {
@@ -117,8 +121,6 @@
         else if (c === 'rejected' && status !== 'denied') ph.opt_out_capturing();
         else if (!c && status !== 'pending') ph.clear_opt_in_out_capturing();
         if (c === 'accepted') ph.startSessionRecording();
-        if (/(^|\.)localhost$|^127\./.test(location.hostname)) ph.register({ environment: 'local' });
-        else if (/netlify\.app$/.test(location.hostname)) ph.register({ environment: 'preview' });
       }
     });
   }
