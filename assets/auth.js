@@ -78,6 +78,7 @@
   // don't load supabase-js (name, initials, role). It's never used to
   // decide access.
   function saveHint(p) {
+    if (window.L2G_ANALYTICS) window.L2G_ANALYTICS.identify(p);
     try {
       localStorage.setItem(HINT_KEY, JSON.stringify({
         name: p.full_name || '', email: p.email || '', role: p.role, status: p.status
@@ -89,6 +90,7 @@
   function signOut(scope) {
     var c = getClient();
     clearHint();
+    if (window.L2G_ANALYTICS) { window.L2G_ANALYTICS.event('partner_logged_out', {}, function () {}); window.L2G_ANALYTICS.reset(); }
     if (!c) return Promise.resolve();
     return c.auth.signOut(scope ? { scope: scope } : undefined).catch(function () {});
   }

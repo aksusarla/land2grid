@@ -156,8 +156,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // cookie consent: a plain accept/reject banner shown until the visitor
   // picks one, stored in localStorage so the choice persists across pages
-  // and visits. Google Analytics (assets/analytics.js) reads the same
-  // choice and only sets cookies after Accept.
+  // and visits. PostHog (assets/analytics.js) reads the same choice: it
+  // counts cookielessly until Accept and only sets its cookie after.
   var GA = window.L2G_ANALYTICS;
   var gaOn = !!(GA && GA.enabled);
   var cookieBanner = document.createElement('div');
@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', function () {
   cookieBanner.setAttribute('aria-label', 'Cookie consent');
   cookieBanner.innerHTML =
     (gaOn
-      ? '<p>With your OK we use Google Analytics cookies to see which pages people read, so we can improve the site. No advertising cookies. <a href="/cookie-policy.html">Cookie policy</a></p>'
+      ? '<p>We count visits and clicks without cookies so we can improve the site. With your OK we also use an analytics cookie to recognise returning visitors. No advertising cookies. <a href="/cookie-policy.html">Cookie policy</a></p>'
       : '<p>We only use browser storage that the site needs to work, such as remembering this choice. No analytics or advertising cookies.</p>') +
     '<div class="cookie-actions">' +
     '<button type="button" class="cookie-reject">Reject</button>' +

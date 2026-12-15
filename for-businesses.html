@@ -198,7 +198,7 @@
 <h2>Share your power details</h2>
 <p class="biz-lede">We will come back with a free first read.</p>
 <div class="biz-form-grid">
-<form class="contact-form" id="biz-enquiry-form" name="enquiry" data-netlify="true" netlify-honeypot="bot-field" action="thank-you.html">
+<form class="contact-form" id="biz-enquiry-form" data-track-form="business_enquiry" name="enquiry" data-netlify="true" netlify-honeypot="bot-field" action="thank-you.html">
 <input type="hidden" name="form-name" value="enquiry">
 <p style="display:none"><label>Don't fill this out if you're human: <input id="bot-field" name="bot-field"></label></p>
 
@@ -363,12 +363,12 @@
 </div>
 </footer>
 
-<script src="assets/analytics.js?v=1"></script>
-<script src="assets/main.js?v=25"></script>
+<script src="assets/analytics.js?v=2"></script>
+<script src="assets/main.js?v=26"></script>
 <script src="assets/offerings.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/icons.js?v=1"></script>
-<script src="assets/auth.js?v=7"></script>
+<script src="assets/auth.js?v=8"></script>
 <script>
 (function () {
   var form = document.getElementById('biz-enquiry-form');
@@ -441,7 +441,7 @@
         return;
       }
       var go = function () { window.location.href = 'thank-you.html'; };
-      if (window.L2G_ANALYTICS) window.L2G_ANALYTICS.event('generate_lead', { form_name: 'business_enquiry' }, go);
+      if (window.L2G_ANALYTICS) window.L2G_ANALYTICS.event('lead_form_submitted', { form_name: 'business_enquiry' }, go);
       else go();
     });
   });
