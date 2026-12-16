@@ -51,6 +51,8 @@ const pages = [
   { file: 'insights/load-flow-study-before-you-file.html' },
   { file: 'insights/open-access-vs-group-captive.html' },
   { file: 'insights/cerc-gives-stalled-connectivity-an-exit.html' },
+  { file: 'insights/what-is-a-land-aggregator.html' },
+  { file: 'insights/group-captive-model-explained.html' },
 ];
 
 const HEADER_RE = /<header class="site">[\s\S]*?<\/header>/;
@@ -103,3 +105,6 @@ for (const page of pages) {
 }
 
 console.log(`Rebuilt header/footer in ${touched} page(s) from partials/.${missing ? ` (${missing} listed page(s) missing)` : ''}`);
+
+// Article extras (reading time box, section links, share links, related reading)
+require('./insights.js');
