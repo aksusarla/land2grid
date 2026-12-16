@@ -337,6 +337,14 @@ main > .wrap > .page-head + section,main > .wrap + section{border-top:0}
 .tile-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,20,15,.9) 0%,rgba(8,20,15,.35) 50%,rgba(8,20,15,.05) 100%);transition:background .3s ease}
 .tile-photo:hover img{transform:scale(1.05)}
 .tile-photo:hover::after{background:linear-gradient(0deg,rgba(8,20,15,.94) 0%,rgba(8,20,15,.5) 60%,rgba(8,20,15,.15) 100%)}
+/* Product renders on a light background (e.g. the BESS container cutaway):
+   show the whole object above the text instead of cropping it behind the
+   dark fade. The image takes whatever height the text leaves free. */
+.tile-photo.is-render,.offer-card .card-photo.is-render{background:#f8f8f8}
+.tile-photo.is-render img{position:relative;inset:auto;flex:1 1 0;min-height:0;height:auto;object-fit:contain;padding:1rem 1rem .75rem;box-sizing:border-box}
+.tile-photo.is-render::after{display:none}
+.tile-photo.is-render .tile-body{background:linear-gradient(180deg,#14221b 0%,#0b1611 100%)}
+.offer-card .card-photo.is-render img{object-fit:contain;padding:.75rem;box-sizing:border-box}
 .tile-photo .tile-body{position:relative;z-index:1;padding:1.75rem}
 .tile-photo .tile-tag{display:block;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--b-gold);font-weight:600;margin-bottom:.6rem}
 .tile-photo h3{color:var(--b-on-dark);font-size:1.45rem;font-weight:500;letter-spacing:-.015em;margin:0 0 .5rem}
