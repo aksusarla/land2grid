@@ -53,6 +53,7 @@ const pages = [
   { file: 'insights/cerc-gives-stalled-connectivity-an-exit.html' },
   { file: 'insights/what-is-a-land-aggregator.html' },
   { file: 'insights/group-captive-model-explained.html' },
+  { file: 'insights/almm-list-ii-net-metering-open-access-mnre-order-december-2026.html' },
 ];
 
 const HEADER_RE = /<header class="site">[\s\S]*?<\/header>/;
