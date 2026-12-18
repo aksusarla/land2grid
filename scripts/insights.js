@@ -117,7 +117,7 @@ ${related.map((o) => `<a class="insight-card" href="${o.file}">
 <!--related:end-->`;
   html = html.replace(/(\n<section class="flush">\s*<div class="wrap">\s*<div class="contact">)/, `${block}$1`);
 
-  html = html.replace(/(<link rel="stylesheet" href="\.\.\/assets\/brand\.css[^>]*>)/, `$1\n<link rel="stylesheet" href="../assets/article.css?v=1">`);
+  html = html.replace(/(<link rel="stylesheet" href="\.\.\/assets\/brand\.css[^>]*>)/, `$1\n<link rel="stylesheet" href="../assets/article.css?v=2">`);
   html = html.replace(/(<script src="\.\.\/assets\/main\.js[^>]*><\/script>)/, `$1\n<script src="../assets/article.js?v=1" defer></script>`);
 
   fs.writeFileSync(path.join(DIR, a.file), html);
