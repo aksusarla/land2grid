@@ -62,6 +62,40 @@
     return list;
   }
 
+
+  // One segmented track per workstream: a segment for every step,
+  // filled when it's done. Shows where a project is held up at a glance.
+  function tracks(m) {
+    return '<div class="tracks" role="img" aria-label="' + esc(m.pct + '% done, step ' + m.current.num + ' of ' + m.total + '. ' +
+      m.lanes.map(function (l) { return l.name + ' ' + l.done + ' of ' + l.total; }).join(', ')) + '">' +
+      m.lanes.map(function (l) {
+        var seg = '';
+        for (var i = 0; i < l.total; i++) seg += '<i' + (i < l.done ? ' class="on"' : '') + '></i>';
+        return '<div class="trk"><span class="trk-k">' + esc(l.name) + '</span><span class="trk-s">' + seg + '</span>' +
+          '<span class="trk-n">' + l.done + '/' + l.total + '</span></div>';
+      }).join('') + '<div class="trk-foot">' + m.pct + '% &middot; step ' + m.current.num + ' of ' + m.total + '</div></div>';
+  }
+
+  // What the partner has to do now, ahead of everything else on the page.
+  function waiting(projects) {
+    var items = [];
+    projects.forEach(function (p) {
+      needs(p._map).forEach(function (x) { items.push({ p: p, x: x }); });
+    });
+    if (!items.length) return '<section class="surface wait-on wait-clear"><div class="s-head"><h2>Waiting on you</h2>' +
+      '<small>Nothing right now. We\'ll show it here when a step needs something from you.</small></div></section>';
+    var show = items.slice(0, 6);
+    return '<section class="surface wait-on"><div class="s-head"><h2>Waiting on you</h2><small>' +
+      plural(items.length, 'item', 'items') + ' to keep your projects moving</small></div><ul class="wait-grid">' +
+      show.map(function (o) {
+        return '<li><span class="wait-p">' + esc(o.p.name) + ' &middot; step ' + o.x.step.num + '</span>' +
+          '<b>' + esc(o.x.item) + '</b><small>For ' + esc(o.x.step.title) + '</small>' +
+          '<a class="wbtn primary sm" href="' + esc(docsHref(o.p)) + '">Upload &rarr;</a></li>';
+      }).join('') + '</ul>' +
+      (items.length > show.length ? '<p class="s-empty"><a class="wlink" href="/workspace/documents/">See all ' + items.length + ' in Documents &rarr;</a></p>' : '') +
+      '</section>';
+  }
+
   function summary(projects, states, team) {
     var mw = 0, tracked = 0, pctSum = 0, done = 0, total = 0, need = 0, needP = 0;
     projects.forEach(function (p) {
@@ -92,9 +126,9 @@
   }
 
   function projectTable(projects, team) {
-    return '<section class="surface"><div class="s-head"><h2>Projects</h2><small>Select a project to open it</small></div>' +
+    return '<section class="surface"><div class="s-head"><h2>Path to first power</h2><small>Steps done in each workstream. Select a project to open it</small></div>' +
       '<div class="tbl-wrap"><table class="tbl tbl-projects"><thead><tr><th scope="col">Project</th><th scope="col" class="num">MW</th><th scope="col">Stage</th>' +
-      '<th scope="col">Roadmap</th><th scope="col" class="hm">Current step</th><th scope="col" class="hm num">Days in step</th>' +
+      '<th scope="col">Path to first power</th><th scope="col" class="hm">Current step</th><th scope="col" class="hm num">Days in step</th>' +
       (team ? '' : '<th scope="col" class="hm">From you</th>') + '<th scope="col" class="hm">Updated</th></tr></thead><tbody>' +
       projects.map(function (p) {
         var m = p._map, has = m && m.has;
@@ -104,27 +138,13 @@
           '<td class="c-name"><a class="name" href="' + esc(projectHref(p)) + '">' + esc(p.name) + '</a><span class="sub">' + esc(p.state) + '</span></td>' +
           '<td class="num c-mw" data-label="MW">' + esc(P.fmtNum(p.capacity, 1)) + '</td>' +
           '<td class="c-stage">' + badge(p) + '</td>' +
-          '<td class="c-prog"><div class="prog">' + bar(has ? m.pct : 0, has ? m.pct + '% of the roadmap done' : 'Not marked yet') +
-            '<span>' + (has ? 'Step ' + m.current.num + ' of ' + m.total : (m ? 'Not marked yet' : 'No roadmap yet')) + '</span></div></td>' +
+          '<td class="c-prog">' + (has ? tracks(m) : '<div class="prog">' + bar(0, 'Not marked yet') +
+            '<span>' + (m ? 'Not marked yet' : 'No roadmap yet') + '</span></div>') + '</td>' +
           '<td class="hm c-step" data-label="Current step">' + (has ? esc(m.current.title) + (m.current.who ? '<span class="sub">' + esc(m.current.who) + '</span>' : '') : '<span class="sub">' + esc(p.land || '') + '</span>') + '</td>' +
           '<td class="hm num c-days" data-label="Days in step">' + (days != null ? days : '&ndash;') + '</td>' +
           (team ? '' : '<td class="hm c-you" data-label="From you">' + (n ? '<span class="st you">' + plural(n, 'item', 'items') + '</span>' : '<span class="st idle">Nothing now</span>') + '</td>') +
           '<td class="hm c-upd" data-label="Updated">' + esc(P.fmtDate(p.last_updated)) + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
-  }
-
-  function attention(projects) {
-    var items = [];
-    projects.forEach(function (p) {
-      needs(p._map).forEach(function (x) { items.push({ p: p, x: x }); });
-    });
-    var h = '<section class="surface"><div class="s-head"><h2>To have ready</h2><small>' + plural(items.length, 'item', 'items') + '</small></div>';
-    if (!items.length) return h + '<p class="s-empty">Nothing is asked of you on the current steps.</p></section>';
-    return h + '<ul class="att">' + items.slice(0, 8).map(function (o) {
-      return '<li><span><b>' + esc(o.x.item) + '</b><small>' + esc(o.p.name) + ' &middot; for step ' + o.x.step.num + ', ' + esc(o.x.step.title) + '</small></span>' +
-        '<a class="wbtn sm" href="' + esc(docsHref(o.p)) + '">Upload</a></li>';
-    }).join('') + '</ul>' +
-      (items.length > 8 ? '<p class="s-empty"><a class="wlink" href="/workspace/documents/">See all ' + items.length + ' in Documents</a></p>' : '') + '</section>';
   }
 
   function updateTitle(u, p) {
@@ -158,10 +178,10 @@
     P.setHead({
       sub: plural(projects.length, 'project', 'projects') + ' in ' + states.map(esc).join(', ') +
         (tracked < projects.length ? '. ' + (projects.length - tracked) + ' not yet marked on a roadmap.' : '.'),
-      actions: ctx.team ? '' : '<a class="wbtn primary" href="/workspace/documents/">Upload a document</a>'
+      actions: ctx.team ? '' : '<a class="wbtn primary" href="/workspace/documents/">Upload a document &rarr;</a>'
     });
-    var h = summary(projects, states, ctx.team) + projectTable(projects, ctx.team) +
-      (ctx.team ? recent(ctx, projects) : '<div class="grid2"><div>' + attention(projects) + '</div><div>' + recent(ctx, projects) + '</div></div>');
+    var h = (ctx.team ? '' : waiting(projects)) + summary(projects, states, ctx.team) + projectTable(projects, ctx.team) +
+      recent(ctx, projects);
 
     root.innerHTML = h;
 

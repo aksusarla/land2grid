@@ -305,3 +305,26 @@ body.wf-page .wf-frame{flex:1;display:flex;flex-direction:column;min-height:0;ma
 body.wf-page .wf-frame iframe{flex:1;width:100%;border:0;background:#fff;min-height:0}
 body.wf-page .wf-states button:focus-visible{outline:2px solid #FBBF24;outline-offset:-2px}
 @media (max-width:40rem){body.wf-page .wf-logo{display:none}body.wf-page .wf-eyebrow{display:none}}
+
+/* Overview: waiting on you, and workstream tracks (portfolio direction, Dec 2026) */
+.ws .wait-on{background:var(--w-gold-wash);border-color:#EED9A0}
+.ws .wait-on .s-head{border-bottom-color:#EED9A0}
+.ws .wait-on .s-head h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--w-gold);margin-right:.5rem;vertical-align:middle}
+.ws .wait-clear{background:#fff;border-color:var(--w-rule)}.ws .wait-clear .s-head{border-bottom:0}
+.ws .wait-clear .s-head h2::before{background:var(--w-ok)}
+.ws .wait-grid{list-style:none;margin:0;padding:1rem 1.1rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.75rem}
+.ws .wait-grid li{background:#fff;border:1px solid #EED9A0;border-radius:8px;padding:.85rem .95rem;display:flex;flex-direction:column;gap:.15rem}
+.ws .wait-grid .wait-p{font-size:.75rem;font-weight:600;color:var(--w-gold-ink);text-transform:uppercase;letter-spacing:.06em}
+.ws .wait-grid b{font:600 .95rem/1.3 var(--w-head);color:var(--w-ink)}
+.ws .wait-grid small{color:var(--w-ink-2);font-size:.8125rem}
+.ws .wait-grid .wbtn{align-self:flex-start;margin-top:.55rem}
+.ws .tracks{display:grid;gap:.3rem;min-width:17rem}
+.ws .trk{display:grid;grid-template-columns:6.6rem minmax(0,1fr) 2.2rem;align-items:center;gap:.5rem;font-size:.75rem;color:var(--w-ink-2)}
+.ws .trk-k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws .trk-s{display:flex;gap:2px;height:6px}
+.ws .trk-s i{flex:1;background:var(--w-stone-2);border-radius:1px}
+.ws .trk-s i.on{background:var(--w-forest)}
+.ws .trk-n{text-align:right;font-variant-numeric:tabular-nums}
+.ws .trk-foot{font-size:.75rem;color:var(--w-ink-3);margin-top:.1rem}
+.ws .tbl-projects .c-prog{min-width:16rem}
+@container (max-width:52rem){.ws .tbl-projects .c-prog{min-width:0}.ws .tracks{min-width:0}}
