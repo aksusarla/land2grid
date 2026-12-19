@@ -93,7 +93,7 @@
 
   function projectTable(projects, team) {
     return '<section class="surface"><div class="s-head"><h2>Projects</h2><small>Select a project to open it</small></div>' +
-      '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th scope="col">Project</th><th scope="col" class="num">MW</th><th scope="col">Stage</th>' +
+      '<div class="tbl-wrap"><table class="tbl tbl-projects"><thead><tr><th scope="col">Project</th><th scope="col" class="num">MW</th><th scope="col">Stage</th>' +
       '<th scope="col">Roadmap</th><th scope="col" class="hm">Current step</th><th scope="col" class="hm num">Days in step</th>' +
       (team ? '' : '<th scope="col" class="hm">From you</th>') + '<th scope="col" class="hm">Updated</th></tr></thead><tbody>' +
       projects.map(function (p) {
@@ -101,15 +101,15 @@
         var days = has ? P.daysSince(p._stepSince) : null;
         var n = has ? needs(m).length : 0;
         return '<tr class="row" data-href="' + esc(projectHref(p)) + '">' +
-          '<td><a class="name" href="' + esc(projectHref(p)) + '">' + esc(p.name) + '</a><span class="sub">' + esc(p.state) + '</span></td>' +
-          '<td class="num">' + esc(P.fmtNum(p.capacity, 1)) + '</td>' +
-          '<td>' + badge(p) + '</td>' +
-          '<td><div class="prog">' + bar(has ? m.pct : 0, has ? m.pct + '% of the roadmap done' : 'Not marked yet') +
+          '<td class="c-name"><a class="name" href="' + esc(projectHref(p)) + '">' + esc(p.name) + '</a><span class="sub">' + esc(p.state) + '</span></td>' +
+          '<td class="num c-mw" data-label="MW">' + esc(P.fmtNum(p.capacity, 1)) + '</td>' +
+          '<td class="c-stage">' + badge(p) + '</td>' +
+          '<td class="c-prog"><div class="prog">' + bar(has ? m.pct : 0, has ? m.pct + '% of the roadmap done' : 'Not marked yet') +
             '<span>' + (has ? 'Step ' + m.current.num + ' of ' + m.total : (m ? 'Not marked yet' : 'No roadmap yet')) + '</span></div></td>' +
-          '<td class="hm">' + (has ? esc(m.current.title) + (m.current.who ? '<span class="sub">' + esc(m.current.who) + '</span>' : '') : '<span class="sub">' + esc(p.land || '') + '</span>') + '</td>' +
-          '<td class="hm num">' + (days != null ? days : '&ndash;') + '</td>' +
-          (team ? '' : '<td class="hm">' + (n ? '<span class="st you">' + plural(n, 'item', 'items') + '</span>' : '<span class="st idle">Nothing now</span>') + '</td>') +
-          '<td class="hm">' + esc(P.fmtDate(p.last_updated)) + '</td></tr>';
+          '<td class="hm c-step" data-label="Current step">' + (has ? esc(m.current.title) + (m.current.who ? '<span class="sub">' + esc(m.current.who) + '</span>' : '') : '<span class="sub">' + esc(p.land || '') + '</span>') + '</td>' +
+          '<td class="hm num c-days" data-label="Days in step">' + (days != null ? days : '&ndash;') + '</td>' +
+          (team ? '' : '<td class="hm c-you" data-label="From you">' + (n ? '<span class="st you">' + plural(n, 'item', 'items') + '</span>' : '<span class="st idle">Nothing now</span>') + '</td>') +
+          '<td class="hm c-upd" data-label="Updated">' + esc(P.fmtDate(p.last_updated)) + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
   }
 

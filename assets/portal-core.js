@@ -87,7 +87,13 @@
     var cur = PAGES.filter(function (p) { return p.id === ctx.page; })[0];
     if (side) {
       side.innerHTML =
-        '<a class="brand" href="/workspace/" aria-label="Partner workspace home"><img src="/assets/brand/land2grid-logo_dark.svg" alt="land2grid" width="118" height="34"></a>' +
+        '<div class="side-bar"><a class="brand" href="/workspace/" aria-label="Partner workspace home"><img src="/assets/brand/land2grid-logo_dark.svg" alt="land2grid" width="118" height="34"></a>' +
+        // Phones and tablets: the sidebar folds into this menu.
+        '<button type="button" class="side-toggle" id="pw-menu-btn" aria-expanded="false" aria-controls="pw-menu">' +
+        '<span class="side-toggle-label">' + esc(cur ? cur.label : 'Menu') + '</span>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>' +
+        '<span class="sr-only">Open the workspace menu</span></button></div>' +
+        '<div class="side-menu" id="pw-menu">' +
         (org ? '<div class="org"><span class="av" aria-hidden="true">' + esc(initials(org)) + '</span><span>' + esc(org) +
           '<small>' + (ctx.team ? esc(TEAMS[ctx.team]) + ', all projects' : ctx.staff ? 'land2grid team, all projects' : 'Partner workspace') + '</small></span></div>' : '') +
         '<nav aria-label="Partner workspace">' + pages.map(function (p) {
@@ -102,7 +108,9 @@
         '</nav>' +
         '<div class="me"><div class="me-id"><span class="av" aria-hidden="true">' + esc(initials(who)) + '</span><span><b>' + esc(who) + '</b>' +
         '<small>' + esc(ctx.session.user.email) + '</small></span></div>' +
-        '<div class="me-links"><a href="/account.html">Account</a><button type="button" id="signout-btn">Log out</button></div></div>';
+        '<div class="me-links"><a href="/account.html">Account</a><button type="button" id="signout-btn">Log out</button></div></div>' +
+        '</div>';
+      menu(side);
       var top = document.getElementById('pw-top');
       if (top) {
         top.innerHTML = '<div class="crumbs" id="pw-crumbs"><b>' + esc(cur ? cur.label : '') + '</b></div>' +
@@ -128,6 +136,26 @@
     document.getElementById('signout-btn').addEventListener('click', function () {
       window.L2G_AUTH.signOut().then(function () { window.location.href = '/login.html?signedout=1'; });
     });
+  }
+
+  // The folded sidebar on phones and tablets: one button opens the
+  // whole menu (sections, reference links, account, log out).
+  function menu(side) {
+    var btn = document.getElementById('pw-menu-btn');
+    if (!btn) return;
+    function set(open) {
+      side.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.querySelector('.sr-only').textContent = open ? 'Close the workspace menu' : 'Open the workspace menu';
+    }
+    btn.addEventListener('click', function () { set(!side.classList.contains('is-open')); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && side.classList.contains('is-open')) { set(false); btn.focus(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (side.classList.contains('is-open') && !side.contains(e.target)) set(false);
+    });
+    side.querySelectorAll('.side-menu a').forEach(function (a) { a.addEventListener('click', function () { set(false); }); });
   }
 
   // Page title, intro, actions and breadcrumb, for views drawn after boot
