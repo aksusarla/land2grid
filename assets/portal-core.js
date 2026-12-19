@@ -94,8 +94,6 @@
         '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>' +
         '<span class="sr-only">Open the workspace menu</span></button></div>' +
         '<div class="side-menu" id="pw-menu">' +
-        (org ? '<div class="org"><span class="av" aria-hidden="true">' + esc(initials(org)) + '</span><span>' + esc(org) +
-          '<small>' + (ctx.team ? esc(TEAMS[ctx.team]) + ', all projects' : ctx.staff ? 'land2grid team, all projects' : 'Partner workspace') + '</small></span></div>' : '') +
         '<nav aria-label="Partner workspace">' + pages.map(function (p) {
           var on = p.id === ctx.page;
           return '<a href="' + p.href + '"' + (on ? ' class="is-on" aria-current="page"' : '') + '>' + ico(p.id) + esc(p.label) +
@@ -106,8 +104,9 @@
         '<a href="/dashboard.html" target="_blank" rel="noopener">' + ico('live') + 'Live projects</a>' +
         (ctx.staff ? '<a href="/admin.html">' + ico('admin') + 'Admin</a>' : '') +
         '</nav>' +
+        // Who is signed in, and for which company: shown once, here.
         '<div class="me"><div class="me-id"><span class="av" aria-hidden="true">' + esc(initials(who)) + '</span><span><b>' + esc(who) + '</b>' +
-        '<small>' + esc(ctx.session.user.email) + '</small></span></div>' +
+        '<small title="' + esc(ctx.session.user.email) + '">' + esc(ctx.team ? TEAMS[ctx.team] : ctx.staff ? 'land2grid team' : org || ctx.session.user.email) + '</small></span></div>' +
         '<div class="me-links"><a href="/account.html">Account</a><button type="button" id="signout-btn">Log out</button></div></div>' +
         '</div>';
       menu(side);
@@ -115,7 +114,14 @@
       if (top) {
         top.innerHTML = '<div class="crumbs" id="pw-crumbs"><b>' + esc(cur ? cur.label : '') + '</b></div>' +
           '<div class="top-r">' + (ctx.staff ? '<span class="staff">land2grid team</span>' : ctx.team ? '<span class="staff">' + esc(TEAMS[ctx.team]) + '</span>' : '') +
-          '<a class="hm" href="mailto:contact@land2grid.com">Help</a><a class="hm" href="/index.html">land2grid.com</a></div>';
+          '<a class="wbtn sm" id="pw-ask" href="mailto:contact@land2grid.com">Ask the land2grid team &rarr;</a></div>';
+        // The email names the page or project the partner is looking at,
+        // so the team can answer without a back-and-forth.
+        document.getElementById('pw-ask').addEventListener('click', function () {
+          var about = (document.getElementById('pw-title') || {}).textContent || (cur ? cur.label : 'the workspace');
+          this.href = 'mailto:contact@land2grid.com?subject=' + encodeURIComponent('Question about ' + about.trim() + (org ? ' (' + org + ')' : '')) +
+            '&body=' + encodeURIComponent('Page: ' + location.href + '\n\n');
+        });
       }
     } else {
       var bar = document.getElementById('pw-bar');

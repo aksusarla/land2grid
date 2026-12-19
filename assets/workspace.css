@@ -328,3 +328,4 @@ body.wf-page .wf-states button:focus-visible{outline:2px solid #FBBF24;outline-o
 .ws .trk-foot{font-size:.75rem;color:var(--w-ink-3);margin-top:.1rem}
 .ws .tbl-projects .c-prog{min-width:16rem}
 @container (max-width:52rem){.ws .tbl-projects .c-prog{min-width:0}.ws .tracks{min-width:0}}
+.ws .top-r .wbtn{color:var(--w-ink)}
