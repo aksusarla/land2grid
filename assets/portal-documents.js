@@ -166,17 +166,17 @@
   function filesTable() {
     var g = grouped();
     if (!g.length) return '<p class="pw-empty">No files uploaded yet.</p>';
-    return '<table class="pw-table"><thead><tr><th>File</th><th>For</th><th>Sent by</th><th class="num">Size</th><th></th></tr></thead><tbody>' +
+    return '<table class="pw-table pw-files"><thead><tr><th>File</th><th>For</th><th>Sent by</th><th class="num">Size</th><th></th></tr></thead><tbody>' +
       g.map(function (vs) {
         var f = vs[0];
         var mine = f.uploaded_by === ctx.session.user.id;
         return '<tr><td><strong>' + esc(f.name) + '</strong>' +
           (vs.length > 1 ? '<small>Version ' + vs.length + ' &middot; <a href="#" class="pw-hist" data-name="' + esc(f.name.toLowerCase()) + '">earlier versions</a></small>' : '') +
           (f.note ? '<small>' + esc(f.note) + '</small>' : '') + '</td>' +
-          '<td>' + esc(itemLabel(f.item_key) || 'General') + '</td>' +
-          '<td>' + esc(f.uploader_name || '') + '<small>' + esc(P.fmtDateTime(f.created_at)) + '</small></td>' +
-          '<td class="num">' + esc(fmtSize(f.size)) + '</td>' +
-          '<td class="num"><a href="#" class="pw-dl" data-id="' + esc(f.id) + '">Download</a>' +
+          '<td data-label="For">' + esc(itemLabel(f.item_key) || 'General') + '</td>' +
+          '<td data-label="Sent by">' + esc(f.uploader_name || '') + '<small>' + esc(P.fmtDateTime(f.created_at)) + '</small></td>' +
+          '<td class="num" data-label="Size">' + esc(fmtSize(f.size)) + '</td>' +
+          '<td class="num pw-file-act"><a href="#" class="pw-dl" data-id="' + esc(f.id) + '">Download</a>' +
           ((ctx.staff || mine) ? ' &middot; <a href="#" class="pw-del" data-id="' + esc(f.id) + '">Delete</a>' : '') + '</td></tr>' +
           (vs.length > 1 ? '<tr class="pw-hist-rows" data-name="' + esc(f.name.toLowerCase()) + '" hidden><td colspan="5"><ul class="pw-hist-list">' +
             vs.slice(1).map(function (o, i) {
