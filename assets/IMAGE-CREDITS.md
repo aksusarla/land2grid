@@ -183,3 +183,10 @@ whole instead of cropping it under the dark fade.
 Source and licence: supplied by land2grid for use on this site. Record the
 original source here if it came from a vendor or stock library.
 
+
+## Home news cards (25 December 2026)
+
+The home page now shows the three newest articles. The ALMM List-II card uses
+the photo from the retired "Open access or group captive" card (Unsplash
+photo-1658298775754-5839ffd434cc) and the group captive card uses the one from
+the retired load flow study card (Unsplash Xx-SNybR990). CERC is unchanged.
