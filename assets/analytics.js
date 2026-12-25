@@ -54,7 +54,24 @@
   var FIRST_PARTY = /(^|\.)land2grid\.com$/.test(location.hostname);
   var API_HOST = FIRST_PARTY ? '/l2g-r' : 'https://us.i.posthog.com';
   var KEY = 'l2g-cookie-consent';
-  var STRIP = /^(email|token|token_hash|code|access_token|refresh_token|type|error_description)$/i;
+  // Team devices: every event from a browser marked as ours carries
+  // team_member: true, and PostHog's "filter out internal and test users"
+  // leaves it out of the dashboard. A browser is marked when an admin or
+  // BD account signs in on it, or by opening any page once with
+  // ?l2g_team=1 (?l2g_team=0 unmarks it). The mark is one localStorage
+  // entry on our own team's browsers; visitors never get it.
+  var TEAM_KEY = 'l2g-team-device';
+  function isTeam() {
+    try { return localStorage.getItem(TEAM_KEY) === '1'; } catch (e) { return false; }
+  }
+  function markTeam(on) {
+    try { if (on) localStorage.setItem(TEAM_KEY, '1'); else localStorage.removeItem(TEAM_KEY); } catch (e) {}
+  }
+  (function () {
+    var m = /[?&]l2g_team=([01])\b/.exec(location.search);
+    if (m) markTeam(m[1] === '1');
+  })();
+  var STRIP = /^(l2g_team|email|token|token_hash|code|access_token|refresh_token|type|error_description)$/i;
 
   var enabled = /^phc_[A-Za-z0-9]{20,}$/.test(TOKEN);
 
@@ -110,6 +127,7 @@
     if (!event || !event.properties) return event;
     var p = event.properties;
     p.environment = ENVIRONMENT;
+    if (isTeam()) p.team_member = true;
     // Approximate location from our own host (see netlify/edge-functions/
     // l2g-geo.ts). PostHog fills these itself for visitors who accepted
     // cookies; for cookieless visitors this is the only location it gets.
@@ -231,6 +249,7 @@
     // Link events to a signed-in partner. Only takes effect after Accept:
     // in cookieless mode PostHog ignores identify(). No email is sent.
     identify: function (profile) {
+      if (profile && profile.status === 'approved' && (profile.role === 'admin' || profile.role === 'bd')) markTeam(true);
       var p = ph(); if (!p || !profile || !profile.id) return;
       if (stored() !== 'accepted') return;
       p.identify(profile.id, {
