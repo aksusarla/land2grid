@@ -274,6 +274,18 @@
 <label for="message">Anything else we should know?</label>
 <textarea id="message" name="message" placeholder="Number of sites, green power targets, timelines, offers you already have."></textarea>
 
+<label for="found">How did you find us? (optional)</label>
+<select id="found" name="found">
+<option value="">Select</option>
+<option>Google or another search engine</option>
+<option>ChatGPT or another AI assistant</option>
+<option>LinkedIn</option>
+<option>YouTube</option>
+<option>News or an article elsewhere</option>
+<option>Someone referred me</option>
+<option>Other</option>
+</select>
+
 <button class="btn" type="submit" id="biz-submit">Send details</button>
 <p class="auth-message" id="biz-message" role="status"></p>
 <p class="form-note">Prefer to send the bill itself? Email it to <a href="mailto:contact@land2grid.com?subject=Power%20bill%20for%20review">contact@land2grid.com</a> or send it on <a href="https://wa.me/918920339597" target="_blank" rel="noopener noreferrer">WhatsApp</a>. We keep your data private and use it only to advise you.</p>
@@ -405,7 +417,8 @@
       'Phone: ' + v('phone'),
       'Industry: ' + (v('industry') || 'not given'),
       'Monthly consumption or bill: ' + (v('consumption') || 'not given'),
-      'Contract demand (kVA): ' + (v('demand') || 'not given')
+      'Contract demand (kVA): ' + (v('demand') || 'not given'),
+      'Found us through: ' + (v('found') || 'not given')
     ];
     if (v('message')) details.push('', v('message'));
 
@@ -441,7 +454,7 @@
         return;
       }
       var go = function () { window.location.href = 'thank-you.html'; };
-      if (window.L2G_ANALYTICS) window.L2G_ANALYTICS.event('lead_form_submitted', { form_name: 'business_enquiry', company: row.company, state: row.state || null, capacity: row.capacity || null, need: row.need || null }, go);
+      if (window.L2G_ANALYTICS) window.L2G_ANALYTICS.event('lead_form_submitted', { form_name: 'business_enquiry', company: row.company, state: row.state || null, capacity: row.capacity || null, need: row.need || null, found_through: v('found') || null }, go);
       else go();
     });
   });

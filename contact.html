@@ -141,6 +141,18 @@
 <label for="message">Tell us more</label>
 <textarea id="message" name="message" placeholder="Timeline, technology, anything else that matters."></textarea>
 
+<label for="found">How did you find us? (optional)</label>
+<select id="found" name="found">
+<option value="">Select</option>
+<option>Google or another search engine</option>
+<option>ChatGPT or another AI assistant</option>
+<option>LinkedIn</option>
+<option>YouTube</option>
+<option>News or an article elsewhere</option>
+<option>Someone referred me</option>
+<option>Other</option>
+</select>
+
 <button class="btn" type="submit" id="enquiry-submit">Send enquiry</button>
 <p class="auth-message" id="enquiry-message" role="status"></p>
 <p class="form-note">Prefer email? Write to us directly at <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>, call <a href="tel:+918920339597">+91 89203 39597</a>, or message us on <a href="https://wa.me/918920339597" target="_blank" rel="noopener noreferrer">WhatsApp</a>.</p>
@@ -246,6 +258,9 @@
       need: data.get('need') || '',
       message: (data.get('message') || '').trim()
     };
+    // No column for this, so it goes into the message, where the team reads it.
+    var found = data.get('found') || '';
+    if (found) row.message = (row.message ? row.message + '\n\n' : '') + 'Found us through: ' + found;
     if (!row.name || !row.email || !row.company) {
       msg.textContent = 'Please fill in your name, email and company.';
       return;
@@ -272,7 +287,7 @@
         return;
       }
       var go = function () { window.location.href = 'thank-you.html'; };
-      if (window.L2G_ANALYTICS) window.L2G_ANALYTICS.event('lead_form_submitted', { form_name: 'project_enquiry', company: row.company, state: row.state || null, capacity: row.capacity || null, need: row.need || null }, go);
+      if (window.L2G_ANALYTICS) window.L2G_ANALYTICS.event('lead_form_submitted', { form_name: 'project_enquiry', company: row.company, state: row.state || null, capacity: row.capacity || null, need: row.need || null, found_through: found || null }, go);
       else go();
     });
   });

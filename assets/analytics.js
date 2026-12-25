@@ -36,7 +36,7 @@
  *
  * EVENTS
  *   lead_form_started    first time someone types in an enquiry form   { form_name }
- *   lead_form_submitted  enquiry saved     { form_name, company, state, capacity, need } (never name, email or phone)
+ *   lead_form_submitted  enquiry saved     { form_name, company, state, capacity, need, found_through } (never name, email or phone)
  *   signup_submitted     partner account created, waiting on the code  { method }
  *   email_verified       6-digit code or email link accepted
  *   partner_logged_in    password login succeeded
