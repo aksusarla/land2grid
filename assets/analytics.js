@@ -21,6 +21,9 @@
  *   switches back to cookieless and deletes PostHog's cookie.
  * - Emails and one-time tokens are stripped from URLs before they leave
  *   the browser.
+ * - Every event carries an approximate location (country, state, city)
+ *   from our host's edge (netlify/edge-functions/l2g-geo.ts). The IP
+ *   address itself is never sent to PostHog for cookieless visitors.
  *
  * The project token below is PostHog's public client key: it can only
  * send events, never read them, so it is safe in page source. Never put
@@ -33,7 +36,7 @@
  *
  * EVENTS
  *   lead_form_started    first time someone types in an enquiry form   { form_name }
- *   lead_form_submitted  enquiry saved                                 { form_name }
+ *   lead_form_submitted  enquiry saved     { form_name, company, state, capacity, need } (never name, email or phone)
  *   signup_submitted     partner account created, waiting on the code  { method }
  *   email_verified       6-digit code or email link accepted
  *   partner_logged_in    password login succeeded
@@ -77,10 +80,42 @@
   var ENVIRONMENT = /(^|\.)localhost$|^127\./.test(location.hostname) ? 'local'
     : /netlify\.app$/.test(location.hostname) ? 'preview' : 'production';
 
+  // Filled by fetchGeo() below; added to every event by scrub().
+  var geo = null;
+  function fetchGeo(done) {
+    var finished = false;
+    function finish() { if (!finished) { finished = true; done(); } }
+    setTimeout(finish, 800); // never hold the first pageview longer than this
+    if (ENVIRONMENT === 'local' || !window.fetch) { finish(); return; }
+    fetch('/l2g-geo', { credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.country_code) {
+          geo = {
+            $geoip_country_code: d.country_code,
+            $geoip_country_name: d.country_name,
+            $geoip_subdivision_1_code: d.region_code,
+            $geoip_subdivision_1_name: d.region_name,
+            $geoip_city_name: d.city,
+            $geoip_time_zone: d.timezone,
+            geo_source: 'host_edge'
+          };
+        }
+      })
+      .catch(function () {})
+      .then(finish);
+  }
+
   function scrub(event) {
     if (!event || !event.properties) return event;
     var p = event.properties;
     p.environment = ENVIRONMENT;
+    // Approximate location from our own host (see netlify/edge-functions/
+    // l2g-geo.ts). PostHog fills these itself for visitors who accepted
+    // cookies; for cookieless visitors this is the only location it gets.
+    if (geo) {
+      for (var g in geo) if (geo[g] && p[g] == null) p[g] = geo[g];
+    }
     ['$current_url', '$referrer', '$initial_current_url', '$initial_referrer', '$prev_pageview_pathname', 'href']
       .forEach(function (k) { if (p[k]) p[k] = cleanUrl(p[k]); });
     ['$set', '$set_once'].forEach(function (bag) {
@@ -105,7 +140,9 @@
       cookieless_mode: 'on_reject',
       opt_out_capturing_by_default: true,
       autocapture: true,
-      capture_pageview: 'history_change',
+      // The first pageview is sent by hand once the approximate location
+      // is known (or after 800 ms), so it carries country and city too.
+      capture_pageview: false,
       capture_pageleave: true,
       enable_heatmaps: true,
       disable_session_recording: !accepted,
@@ -121,6 +158,7 @@
         else if (c === 'rejected' && status !== 'denied') ph.opt_out_capturing();
         else if (!c && status !== 'pending') ph.clear_opt_in_out_capturing();
         if (c === 'accepted') ph.startSessionRecording();
+        fetchGeo(function () { ph.capture('$pageview'); });
       }
     });
   }
