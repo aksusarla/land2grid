@@ -528,7 +528,7 @@
       enquiriesList.innerHTML =
         '<table class="admin-table"><thead><tr>' +
           '<th>Received</th><th>Name</th><th>Email</th><th>Company</th>' +
-          '<th>State(s)</th><th>Capacity</th><th>Need</th><th>Message</th><th></th>' +
+          '<th>State(s)</th><th>Capacity</th><th>Need</th><th>Message</th>' + (isAdminViewer ? '<th></th>' : '') +
         '</tr></thead><tbody>' +
         enquiries.map(function (e) {
           return '<tr data-id="' + e.id + '">' +
@@ -540,7 +540,8 @@
             '<td>' + escapeHTML(e.capacity) + '</td>' +
             '<td>' + escapeHTML(e.need) + '</td>' +
             '<td>' + escapeHTML(e.message) + '</td>' +
-            '<td><button type="button" class="admin-btn-sm btn-remove-enquiry">Delete</button></td>' +
+            // BD can read enquiries but only admins can delete them.
+            (isAdminViewer ? '<td><button type="button" class="admin-btn-sm btn-remove-enquiry">Delete</button></td>' : '') +
           '</tr>';
         }).join('') +
         '</tbody></table>';
