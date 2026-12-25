@@ -118,6 +118,15 @@ do $t$ begin
 exception when others then
   insert into t_results(test, outcome) values ('T6c bd suspends admin', 'PASS: ' || sqlerrm);
 end $t$;
+-- BD reads enquiries (20261225_bd_read_enquiries.sql) but can't delete them
+do $t$ declare n int; begin
+  insert into public.enquiries (name, email, company) values ('Access test', 'access-test@example.com', 'Access test');
+  select count(*) into n from public.enquiries where email = 'access-test@example.com';
+  insert into t_results(test, outcome) values ('T6d bd reads enquiries', case when n = 1 then 'PASS' else 'FAIL: sees ' || n end);
+  delete from public.enquiries where email = 'access-test@example.com';
+  get diagnostics n = row_count;
+  insert into t_results(test, outcome) values ('T6e bd deletes enquiry', case when n = 0 then 'PASS: refused' else 'FAIL: deleted' end);
+end $t$;
 reset role;
 
 -- T7: approved user sees all projects and state files, but not other companies' documents
