@@ -48,11 +48,10 @@
   'use strict';
 
   var TOKEN = 'phc_spkakg6bqQF5A9UdtjGFctLw49gTb8cFdAtPGNBFN5Bz'; // PostHog project 819041 (public)
-  // On land2grid.com events go through our own domain (see netlify.toml),
-  // which ad blockers leave alone. Elsewhere (deploy previews, localhost)
-  // they go straight to PostHog.
-  var FIRST_PARTY = /(^|\.)land2grid\.com$/.test(location.hostname);
-  var API_HOST = FIRST_PARTY ? '/l2g-r' : 'https://us.i.posthog.com';
+  // Events go straight to PostHog. The live site is served by GitHub Pages,
+  // which cannot run the /l2g-r proxy in netlify.toml: sending there loses
+  // every event. Only switch back once the domain is served by Netlify.
+  var API_HOST = 'https://us.i.posthog.com';
   var KEY = 'l2g-cookie-consent';
   // Team devices: every event from a browser marked as ours carries
   // team_member: true, and PostHog's "filter out internal and test users"
