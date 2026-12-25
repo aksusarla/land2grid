@@ -1,0 +1,26 @@
+# First-party route for PostHog analytics, so ad blockers that block
+# posthog.com don't hide visitors. assets/analytics.js sends to /l2g-r
+# only on land2grid.com: Netlify proxies don't work on *.netlify.app
+# deploy previews, which keep talking to PostHog directly.
+# The asset rules must come before the catch-all.
+
+[[redirects]]
+  from = "/l2g-r/static/*"
+  to = "https://us-assets.i.posthog.com/static/:splat"
+  host = "us-assets.i.posthog.com"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/l2g-r/array/*"
+  to = "https://us-assets.i.posthog.com/array/:splat"
+  host = "us-assets.i.posthog.com"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/l2g-r/*"
+  to = "https://us.i.posthog.com/:splat"
+  host = "us.i.posthog.com"
+  status = 200
+  force = true
