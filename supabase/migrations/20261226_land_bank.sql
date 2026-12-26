@@ -18,6 +18,7 @@
 -- exact location. Add a separate table or function that returns only the
 -- agreed columns, and give partners access to that.
 --
+-- Already applied to the live project on 26 December 2026.
 -- Needs is_admin() and is_staff() from 20261212_accounts_and_access.sql
 -- and is_team() from 20261213d_team_roles.sql. Safe to re-run.
 -- ---------------------------------------------------------------
