@@ -19,7 +19,8 @@
     { id: 'screening', href: '/workspace/screening/', label: 'Site screening' },
     { id: 'estimator', href: '/workspace/estimator/', label: 'Estimator' },
     // internal: land2grid's own people only, never shown to partners.
-    { id: 'landbank', href: '/workspace/land-bank/', label: 'Land bank', internal: true }
+    { id: 'landbank', href: '/workspace/land-bank/', label: 'Land bank', internal: true },
+    { id: 'outreach', href: '/workspace/outreach/', label: 'Outreach', internal: true }
   ];
 
   // land2grid's own land, legal and finance teams: every project, the
@@ -70,6 +71,7 @@
     screening: '<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
     estimator: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M8 18h8"/>',
     landbank: '<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+    outreach: '<path d="M3 5h18v14H3z"/><path d="m3 6 9 7 9-7"/>',
     roadmaps: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
     live: '<circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
     admin: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'

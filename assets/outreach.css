@@ -1,0 +1,41 @@
+/* Outreach (/workspace/outreach/). Loaded after workspace.css. */
+.ws .or-status{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.25rem;padding:.85rem 1.1rem;font-size:.875rem}
+.ws .or-status .grow{flex:1 1 18rem;min-width:0}
+.ws .or-status small{display:block;color:var(--w-ink-2);font-size:.8125rem}
+.ws .or-status label{display:inline-flex;align-items:center;gap:.4rem;color:var(--w-ink-2)}
+.ws .or-status input[type=number]{width:4.2rem;height:2.1rem;box-sizing:border-box;border:1px solid var(--w-rule);padding:0 .5rem;font:inherit}
+.ws .or-err{color:var(--w-gold-ink)}
+.ws .or-tabs{margin:0 0 1rem}
+.ws .or-bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;padding:.75rem 1.1rem;border-bottom:1px solid var(--w-rule)}
+.ws .or-bar input[type=search],.ws .or-bar input[type=text],.ws .or-bar select{height:2.1rem;box-sizing:border-box;border:1px solid var(--w-rule);border-radius:6px;padding:0 .6rem;font:400 .875rem var(--w-body);color:var(--w-ink);background:#fff;min-width:0}
+.ws .or-bar input[type=text]{flex:1 1 16rem}
+.ws .or-bar .end{margin-left:auto}
+.ws .or-msg{padding:.6rem 1.1rem;margin:0;font-size:.875rem;color:var(--w-ink-2)}
+.ws .or-msg:empty{display:none}
+.ws .or-page-scroll{overflow-x:auto}
+.ws .or-tbl td{vertical-align:top}
+.ws .or-tbl .check{width:1.5rem;padding-right:0}
+.ws .or-tbl input[type=checkbox]{width:1.05rem;height:1.05rem;margin:.15rem 0 0;accent-color:var(--w-forest)}
+.ws .or-mail{border-bottom:1px solid var(--w-rule);padding:1rem 1.1rem}
+.ws .or-mail:last-child{border-bottom:0}
+.ws .or-mail header{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:baseline;justify-content:space-between;margin:0 0 .75rem}
+.ws .or-mail header b{font-weight:600}
+.ws .or-mail header small{color:var(--w-ink-2);font-size:.8125rem;display:block;overflow-wrap:anywhere}
+.ws .or-mail label{display:block;font-size:.8125rem;font-weight:600;color:var(--w-ink-2);margin:0 0 .7rem}
+.ws .or-mail input,.ws .or-mail textarea{display:block;width:100%;box-sizing:border-box;margin-top:.25rem;border:1px solid var(--w-rule);border-radius:6px;padding:.5rem .65rem;font:400 .9375rem/1.5 var(--w-body);color:var(--w-ink);background:#fff}
+.ws .or-mail textarea{resize:vertical}
+.ws .or-mail .note{margin:0 0 .75rem}
+.ws .or-acts{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.ws .or-acts span{font-size:.8125rem;color:var(--w-ink-2)}
+.ws .or-read{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.875rem;color:var(--w-ink-2);margin:.5rem 0 0}
+.ws .or-checks{list-style:none;margin:0;padding:0}
+.ws .or-checks li{display:grid;grid-template-columns:minmax(9rem,14rem) minmax(0,1fr);gap:.25rem 1rem;padding:.55rem 1.1rem;border-top:1px solid var(--w-rule);font-size:.875rem}
+.ws .or-checks li:first-child{border-top:0}
+.ws .wbtn[disabled]{opacity:.55;cursor:default}
+@media (max-width:640px){
+  .ws .or-bar .end{margin-left:0}
+  .ws .or-checks li{grid-template-columns:1fr}
+  .ws .or-tbl .hide-s{display:none}
+}
+.ws .or-mail details{margin:0 0 .75rem;font-size:.875rem}
+.ws .or-mail summary{cursor:pointer}

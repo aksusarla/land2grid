@@ -11,6 +11,7 @@ Every workspace page uses the app shell in `assets/workspace.css`: a sidebar dra
 | Site screening | `/workspace/screening/` | Run `supabase/migrations/20261213c_workspace_screening.sql` once. |
 | Estimator | `/workspace/estimator/` | Nothing new. |
 | Land bank (land2grid team only) | `/workspace/land-bank/` | Run `supabase/migrations/20261226_land_bank.sql` once, then load the workbook on the page. |
+| Outreach (admin and BD only) | `/workspace/outreach/` | Follow `docs/OUTREACH.md`. |
 | Updates | `/workspace/updates/` | Run `supabase/migrations/20261213b_workspace_updates.sql` once. For the Monday email, also deploy the `weekly-digest` function and schedule it (below). |
 
 ## Overview

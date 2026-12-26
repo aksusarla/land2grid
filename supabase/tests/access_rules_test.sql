@@ -135,6 +135,20 @@ do $t$ begin
 exception when others then
   insert into t_results(test, outcome) values ('T6g bd replaces land bank', case when sqlerrm = 'admin_only' then 'PASS: refused' else 'FAIL: ' || sqlerrm end);
 end $t$;
+-- Outreach (20261227_outreach.sql): BD can approve, but not start sending or mark as sent
+insert into t_results(test, outcome) select 'T6h bd reads outreach', count(*)::text || ' emails' from public.outreach_emails;
+do $t$ begin
+  perform public.outreach_configure(false, null);
+  insert into t_results(test, outcome) values ('T6i bd starts sending', 'FAIL: allowed');
+exception when others then
+  insert into t_results(test, outcome) values ('T6i bd starts sending', case when sqlerrm = 'admin_only' then 'PASS: refused' else 'FAIL: ' || sqlerrm end);
+end $t$;
+do $t$ begin
+  perform public.outreach_claim(1, true);
+  insert into t_results(test, outcome) values ('T6j bd takes emails to send', 'FAIL: allowed');
+exception when others then
+  insert into t_results(test, outcome) values ('T6j bd takes emails to send', 'PASS: refused');
+end $t$;
 reset role;
 
 -- T7: approved user sees all projects and state files, but not other companies' documents
@@ -146,6 +160,8 @@ insert into t_results(test, outcome) select 'T7c approved, no company: progress 
 insert into t_results(test, outcome) select 'T7f partner reads land bank', case when
   (select count(*) from public.land_bank_leads) + (select count(*) from public.land_bank_stations) +
   (select count(*) from public.land_bank_substations) + (select count(*) from public.land_bank_imports) = 0 then 'PASS: nothing' else 'FAIL: sees rows' end;
+insert into t_results(test, outcome) select 'T7g partner reads outreach', case when
+  (select count(*) from public.outreach_settings) + (select count(*) from public.outreach_emails) = 0 then 'PASS: nothing' else 'FAIL: sees rows' end;
 insert into t_results(test, outcome) select 'T7d approved: profiles visible', count(*)::text from public.profiles;
 do $t$ begin
   insert into public.projects(state, name, capacity) values ('X','Y',1);
