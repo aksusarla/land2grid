@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=118">
+<link rel="stylesheet" href="assets/style.css?v=119">
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
 <link rel="stylesheet" href="assets/account.css?v=3">
@@ -47,6 +47,7 @@
 <button type="button" class="admin-tab" data-tab="people">Users <span class="seg-n" id="users-tab-n" hidden></span></button>
 <button type="button" class="admin-tab" data-tab="companies">Companies</button>
 <button type="button" class="admin-tab" data-tab="connectivity" id="connectivity-tab" hidden>Connectivity</button>
+<a class="admin-tab" href="/workspace/land-bank/">Land bank</a>
 </nav>
 
 <section class="admin-tabpanel is-active" data-panel="enquiries">
@@ -201,7 +202,7 @@
 
   // ---------------- Tabs ----------------
 
-  var tabs = document.querySelectorAll('.admin-tab');
+  var tabs = document.querySelectorAll('.admin-tab[data-tab]');
   var panels = document.querySelectorAll('.admin-tabpanel');
   tabs.forEach(function (tab) {
     tab.addEventListener('click', function () {

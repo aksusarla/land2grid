@@ -1,0 +1,81 @@
+/* Land bank map (/workspace/land-bank/). Loaded after workspace.css;
+   uses its colours and controls. */
+
+.ws.lb-page main.page{max-width:none}
+.ws .lb-note{margin:0 0 1rem;background:#fff}
+
+/* filters */
+.ws .lb-filters{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;padding:.85rem 1.1rem}
+.ws .lb-filters label{display:grid;gap:.25rem;flex:1 1 7rem;min-width:0;color:var(--w-ink-2);font-size:.8125rem}
+.ws .lb-filters label.is-wide{flex:2 1 13rem}
+.ws .lb-filters input,.ws .lb-filters select{width:100%;min-width:0;color:var(--w-ink)}
+.ws .lb-filters .wbtn{height:2.25rem}
+
+/* map beside the list */
+.ws .lb-grid{display:grid;grid-template-columns:minmax(0,1fr) 23rem;gap:1rem;height:max(34rem,calc(100vh - 7rem))}
+.ws .lb-grid>.surface{margin:0;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.ws .lb-layers{display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;padding:.7rem 1.1rem;border-bottom:1px solid var(--w-rule)}
+.ws .lb-layer{display:inline-flex;align-items:center;gap:.4rem;cursor:pointer;min-height:1.75rem}
+.ws .lb-layer input{margin:0;accent-color:var(--w-forest)}
+.ws .lb-layer small{color:var(--w-ink-2);font-size:.8125rem}
+.ws #lb-map{flex:1;min-height:0;background:var(--w-stone-2);z-index:0;font:inherit}
+.ws .lb-tiles{filter:grayscale(.75) opacity(.75)}
+.ws .lb-legend{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;padding:.6rem 1.1rem;border-top:1px solid var(--w-rule);font-size:.8125rem;color:var(--w-ink-2)}
+.ws .lb-legend span{display:inline-flex;align-items:center;gap:.4rem}
+.ws .lb-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.ws .lb-dot.is-hollow{background:#fff;box-shadow:inset 0 0 0 2px var(--c)}
+.ws .lb-dot.is-faded{opacity:.45}
+.ws .lb-dot+.lb-dot{margin-left:-.25rem}
+
+/* pins: solid = real point, hollow = village, dashed = mandal */
+.ws .lb-pin,.ws .lb-mark{box-sizing:border-box;border-radius:50%;border:2px solid var(--w-ink);background:var(--w-gold)}
+.ws .lb-mark{display:inline-block;flex:none;width:14px;height:14px}
+.ws .lb-pin{display:grid;place-items:center;font:700 .8125rem/1 var(--w-body);color:var(--w-ink)}
+.ws .lb-pin.is-village,.ws .lb-mark.is-village{background:#fff;border:3px solid #D99A0B}
+.ws .lb-pin.is-mandal,.ws .lb-mark.is-mandal{background:#fff;border:2px dashed var(--w-gold-ink)}
+.ws .lb-pin.is-on{outline:3px solid var(--w-forest);outline-offset:2px}
+.ws .lb-pop{font:400 .875rem/1.45 var(--w-body);color:var(--w-ink)}
+.ws .lb-pop p{margin:.35rem 0;color:var(--w-ink-2)}
+.ws .lb-pop .lb-warn{color:var(--w-gold-ink)}
+.ws .leaflet-popup-content-wrapper{border-radius:8px}
+.ws .leaflet-container a.wlink{color:var(--w-forest)}
+
+/* list and details */
+.ws .lb-grid>.lb-side{overflow-y:auto}
+.ws .lb-side .s-head{position:sticky;top:0;background:#fff;z-index:1}
+.ws .lb-list{list-style:none;margin:0;padding:0}
+.ws .lb-list li{border-bottom:1px solid var(--w-rule)}
+.ws .lb-list button{display:grid;grid-template-columns:1.75rem minmax(0,1fr);gap:.7rem;width:100%;padding:.8rem 1.1rem;border:0;background:none;text-align:left;font:inherit;color:var(--w-ink);cursor:pointer}
+.ws .lb-list button:hover{background:var(--w-row)}
+.ws .lb-list button:focus-visible{outline-offset:-2px}
+.ws .lb-rank{display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--w-forest);color:var(--w-on-dark);font-weight:700;font-size:.8125rem}
+.ws .lb-rank.is-none{background:var(--w-stone-2);color:var(--w-ink-2)}
+.ws .lb-row{display:grid;gap:.1rem;justify-items:start;font-size:.8125rem;color:var(--w-ink-2)}
+.ws .lb-row b{font-size:.9375rem;font-weight:600;color:var(--w-ink)}
+.ws .lb-basis{display:inline-flex;align-items:center;gap:.35rem;margin-top:.25rem;font-size:.8125rem;font-weight:600;color:var(--w-ink-2)}
+.ws .lb-basis::before{content:"";box-sizing:border-box;width:11px;height:11px;border-radius:50%;border:2px solid var(--w-ink);background:var(--w-gold)}
+.ws .lb-basis.is-village::before{border-color:#D99A0B;background:#fff}
+.ws .lb-basis.is-mandal,.ws .lb-basis.is-none{color:var(--w-gold-ink)}
+.ws .lb-basis.is-mandal::before{border:2px dashed var(--w-gold-ink);background:#fff}
+.ws .lb-basis.is-none::before{border-color:var(--w-ink-3);background:none}
+.ws .lb-side .s-body h2{font:600 1.25rem/1.25 var(--w-head);margin:0;outline:none}
+.ws .lb-side .s-body h3{font:600 .9375rem/1.3 var(--w-head);margin:1.25rem 0 .5rem;padding-top:1rem;border-top:1px solid var(--w-rule)}
+.ws .lb-sub{margin:.2rem 0 0;font-size:.875rem;color:var(--w-ink-2)}
+.ws .lb-where p{margin:.2rem 0 0;font-size:.8125rem;color:var(--w-ink-2)}
+.ws .lb-where{margin-top:.6rem}
+.ws .lb-kv{display:grid;grid-template-columns:8rem minmax(0,1fr);gap:.4rem .8rem;margin:0;font-size:.875rem}
+.ws .lb-pop .lb-kv{grid-template-columns:7rem minmax(0,1fr);gap:.2rem .6rem;margin:.4rem 0;font-size:.8125rem}
+.ws .lb-kv dt{color:var(--w-ink-2)}
+.ws .lb-kv dd{margin:0;overflow-wrap:anywhere}
+.ws .lb-links{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;margin:1.25rem 0 0}
+.ws .lb-foot{margin:.75rem 0 1.5rem;font-size:.8125rem;color:var(--w-ink-2);max-width:none}
+.ws .lb-import-act{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin:.8rem 0 0;font-size:.875rem}
+.ws .lb-import-act label.wbtn:focus-within{outline:2px solid var(--w-gold);outline-offset:2px}
+
+@media (max-width:1100px){
+  .ws .lb-grid{grid-template-columns:minmax(0,1fr);height:auto}
+  .ws #lb-map{flex:none;height:60vh}
+  .ws .lb-grid>.lb-side{overflow:visible}
+  .ws .lb-side .s-head{position:static}
+}
+@media (max-width:640px){.ws .lb-filters label{flex-basis:calc(50% - .4rem)}.ws .lb-filters label.is-wide{flex-basis:100%}}
