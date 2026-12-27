@@ -106,3 +106,6 @@
   .ind-fit td{margin-top:.6rem}
   .ind-fit td::before{content:attr(data-label);display:block;font-weight:600;font-size:.9rem;color:var(--b-ink-2)}
 }
+
+/* phones: the banner text runs the full width, so darken the whole photo */
+@media (max-width:48rem){.service-hero-overlay{background:rgba(8,20,15,.74)}}

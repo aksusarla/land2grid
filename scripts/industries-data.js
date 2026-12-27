@@ -328,7 +328,7 @@ const INDUSTRIES = [
     img: 'https://images.unsplash.com/photo-1764885449332-7eb941d53b7e?auto=format&fit=crop',
     title: 'Renewable power for hospitals',
     desc: 'Electricity use per square metre in Indian hospitals by climate, where the units go, how solar and storage fit beside backup power, and what hospital groups are doing.',
-    h1: 'Lower bills, with nothing at risk',
+    h1: 'Greener power, same backup',
     lead: 'A hospital can\'t trade reliability for a cheaper unit. It doesn\'t have to. Green power can come through the connection you already have, while your backup stays exactly as it is.',
     for: ['Hospital groups', 'Facility heads', 'CFOs and trustees'],
     facts: [
