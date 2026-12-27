@@ -214,6 +214,7 @@
         // Pending, rejected and suspended accounts get nothing from the
         // database anyway; send them to their account status page.
         if (!profile || profile.status !== 'approved') { window.location.replace('/account.html'); return null; }
+        if (profile.role === 'buyer') { window.location.replace('/business/'); return null; }
         var staff = profile.role === 'admin' || profile.role === 'bd';
         var team = TEAMS[profile.role] ? profile.role : null;
         if (team && TEAM_PAGES.indexOf(page) === -1) { window.location.replace('/workspace/'); return null; }

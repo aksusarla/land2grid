@@ -325,7 +325,7 @@ const INDUSTRIES = [
   /* ------------------------------------------------------------ */
   {
     slug: 'hospitals', name: 'Hospitals', short: 'Hospitals', form: 'Hospital',
-    img: 'https://images.unsplash.com/photo-1764885449332-7eb941d53b7e?auto=format&fit=crop',
+    img: 'https://images.unsplash.com/photo-1778151270757-f3793f65e2de?auto=format&fit=crop',
     title: 'Renewable power for hospitals',
     desc: 'Electricity use per square metre in Indian hospitals by climate, where the units go, how solar and storage fit beside backup power, and what hospital groups are doing.',
     h1: 'Greener power, same backup',

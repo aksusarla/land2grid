@@ -43,9 +43,14 @@
 <section class="auth-box wide" aria-labelledby="su-title">
 <ol class="auth-steps" aria-label="Registration progress"><li class="is-on" aria-current="step">1. Your details</li><li>2. Verify email</li><li>3. Approval</li></ol>
 <h1 id="su-title">Create your account</h1>
-<p class="lede">Register with your company email. Our team reviews every account before project information is shared.</p>
+<p class="lede">Register with your company email. Our team reviews every account before access is given.</p>
 <div class="a-alert" id="su-alert" hidden></div>
 <form id="su-form" novalidate>
+<fieldset class="f-choice">
+<legend>What does your company do?</legend>
+<label><input type="radio" name="su-type" value="partner" checked><span><strong>Develops or builds projects</strong>IPPs, developers and EPCs</span></label>
+<label><input type="radio" name="su-type" value="buyer"><span><strong>Buys power</strong>Factories, malls, hospitals, offices, data centres</span></label>
+</fieldset>
 <div class="f-row">
 <div class="f">
 <label for="su-name">Full name</label>
@@ -122,8 +127,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/analytics.js?v=6"></script>
 <script src="assets/icons.js?v=1"></script>
-<script src="assets/auth.js?v=8"></script>
-<script src="assets/auth-ui.js?v=2"></script>
+<script src="assets/auth.js?v=9"></script>
+<script src="assets/auth-ui.js?v=3"></script>
 <script>
 (function () {
   var A = window.L2G_AUTH, U = window.L2G_UI;
@@ -146,6 +151,9 @@
   var name = el('su-name'), company = el('su-company'), email = el('su-email'), cc = el('su-cc'), ccOther = el('su-cc-other'),
       phone = el('su-phone'), pw = el('su-password'), cf = el('su-confirm'), terms = el('su-terms'), btn = el('su-submit');
   var touched = {};
+  // Links meant for power buyers open this page with ?type=buyer.
+  function isBuyer() { return document.querySelector('input[name="su-type"]:checked').value === 'buyer'; }
+  if (new URLSearchParams(location.search).get('type') === 'buyer') document.querySelector('input[name="su-type"][value="buyer"]').checked = true;
 
   function clean(s) { return s.replace(/\s+/g, ' ').trim(); }
   function vName() {
@@ -246,7 +254,7 @@
         password: pw.value,
         options: {
           emailRedirectTo: location.origin + location.pathname.replace(/signup\.html$/, 'verify.html'),
-          data: { full_name: clean(name.value), company_name: clean(company.value), phone: e164 }
+          data: { full_name: clean(name.value), company_name: clean(company.value), phone: e164, account_type: isBuyer() ? 'buyer' : 'partner' }
         }
       }).then(function (res) {
         if (res.error) {
@@ -258,7 +266,7 @@
         // the person verifies with the 6-digit code we just emailed.
         try { sessionStorage.setItem('l2g-verify-email', addr); } catch (x) {}
         var go = function () { location.href = 'verify.html?email=' + encodeURIComponent(addr) + '&new=1' + (next ? '&next=' + encodeURIComponent(next) : ''); };
-        if (window.L2G_ANALYTICS) window.L2G_ANALYTICS.event('signup_submitted', { method: 'email' }, go);
+        if (window.L2G_ANALYTICS) window.L2G_ANALYTICS.event('signup_submitted', { method: 'email', account_type: isBuyer() ? 'buyer' : 'partner' }, go);
         else go();
       });
     }).catch(function (err) {
