@@ -17,6 +17,14 @@
     'hosp':  { name: 'Hospital or hotel', h: function (h) { return h >= 8 && h < 21 ? 1 : 0.62; }, days: 7, off: 1 }
   };
 
+  // Wind on the southern and western coasts: most of it comes from June to
+  // September, and evenings run stronger than mornings. A planning shape, to be
+  // replaced by the plant's own forecast.
+  var WIND_M = [0.050, 0.045, 0.050, 0.060, 0.105, 0.150, 0.170, 0.145, 0.090, 0.045, 0.040, 0.050];
+  function windDay(m, yearly) {
+    var s = []; for (var h = 0; h < 24; h++) s.push((1 + 0.25 * Math.cos((h + 0.5 - 19) * Math.PI / 12)) / 24 * yearly * WIND_M[m] / DAYS[m]); return s;
+  }
+
   function inHours(h, list) { return list.some(function (r) { return h >= r[0] && h < r[1]; }); }
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
 
@@ -214,9 +222,11 @@
   var DEFAULTS = {
     yieldOn: null, yieldOff: null, sqmPerKwp: 9, exportRate: 0, rte: 0.88, dod: 0.9, bessLife: 12, bessFade: 0.025, cycleLife: 6000,
     solarGst: 0.089, bessGst: 0.18, solarCost: null, bessCost: null, fastExtra: 0.2, omKwp: 700, omEsc: 0.05, bessOm: 0.015, degr: 0.006,
-    tariffEsc: 0.02, discount: 0.11, years: 25, resco: 4.25, ppa: 3.75, offCapexKwp: 40000, dcac: 1.35, equityShare: 0.3, groupShare: 0.26, oaFees: 0.05,
+    tariffEsc: 0.02, discount: 0.11, years: 25, resco: 4.25, ppa: 3.75, offCapexKwp: 40000, dcac: 1.35, windShare: 0, windYield: 2800, windCapexKw: 80000, equityShare: 0.3, groupShare: 0.26, oaFees: 0.05,
     dieselRate: 28, taxRate: 0.2517, accDep: false, co2: 0.675, plantOn: 'local'
   };
+
+  function blend(x, y, w) { return x.map(function (v, i) { return v * (1 - w) + y[i] * w; }); }
 
   // Turn page inputs into a complete case. Anything missing falls back to
   // the state preset and is listed in `assumed`.
@@ -249,11 +259,15 @@
       wheeling: oi.wheeling != null ? oi.wheeling : pick(o.wheeling), loss: oi.loss != null ? oi.loss / 100 : pick(local ? o.lossLocal : o.lossGrid),
       css: oi.css != null ? oi.css : (o.css ? pick(o.css[cat]) : null), as: oi.as != null ? oi.as : o.as, bank: o.bank, bankCap: o.bankCap, bankFee: o.bankFee || 0
     };
+    // An off-site plant can be part wind. A kW of wind uses a full kW of grid
+    // capacity, while solar panels are oversized against theirs.
+    a.windShare = Math.max(0, Math.min(1, a.windShare)); a.offYield = (1 - a.windShare) * a.yieldOff + a.windShare * a.windYield; a.acPerKw = (1 - a.windShare) / a.dcac + a.windShare;
+    a.offCapexKwp = (1 - a.windShare) * a.offCapexKwp + a.windShare * a.windCapexKw;
     // Transmission is charged on plant capacity, so spread it over the plant's output.
-    var perKwAc = a.yieldOff * a.dcac;
+    var perKwAc = a.offYield / a.acPerKw;
     oa.tx = local ? 0 : oi.tx != null ? oi.tx : o.txUnit != null ? o.txUnit : o.txKw != null ? o.txKw * 12 / perKwAc : null;
     oa.ready = oa.wheeling != null && oa.loss != null && oa.tx != null;
-    var sun = [], sunOff = []; for (m = 0; m < 12; m++) { sun.push(solarDay(m, a.yieldOn, st.lat)); sunOff.push(solarDay(m, a.yieldOff, st.lat)); }
+    var sun = [], sunOff = []; for (m = 0; m < 12; m++) { sun.push(solarDay(m, a.yieldOn, st.lat)); sunOff.push(blend(solarDay(m, a.yieldOff, st.lat), windDay(m, a.windYield), a.windShare)); }
     return { st: st, c: c, a: a, T: T, L: L, oa: oa.ready ? oa : null, oaRaw: oa, sun: sun, sunOff: sunOff, blocks: T.slot.map(blocks), peakKw: peakKw, assumed: assumed, input: input };
   }
 
@@ -284,7 +298,7 @@
     var a = ctx.a, s = simulate(ctx, plan), y, life = lifeOf(a, s, plan), cf = { onsite: [], bess: [], off: [] };
     var fixed = (plan.kwp || 0) / 1.2 * ctx.st.onsiteFixed * 12, capS = (plan.kwp || 0) * solarCost(plan.kwp || 1, a) * (1 + a.solarGst);
     var capB = (plan.bessKwh || 0) * bessCost(plan.bessKwh || 1, a, plan.bessKw) * (1 + a.bessGst);
-    var g = offsite(ctx, plan, s), dg = plan.bessKwh ? dieselSave(ctx, plan) + demandSave(ctx, plan) : 0;
+    var g = offsite(ctx, plan, s), fuelCut = plan.bessKwh ? dieselSave(ctx, plan) : 0, dg = plan.bessKwh ? fuelCut + demandSave(ctx, plan) : 0;
     esc = esc == null ? a.tariffEsc : esc;
     cf.onsite.push(-capS); cf.bess.push(-capB); cf.off.push(-g.equity);
     for (y = 1; y <= a.years; y++) {
@@ -296,7 +310,7 @@
       cf.bess.push(bs * (1 - tb * a.taxRate) + (tb ? capB * 0.4 * Math.pow(0.6, y - 1) * a.taxRate : 0));
       cf.off.push(d * (s.offAvoid * e - g.ppaCost - g.charges * e) - g.om * om);
     }
-    return { s: s, cf: cf, capS: capS, capB: capB, off: g, life: life, onNet: cf.onsite[1] - 0, bessNet: cf.bess[1], offNet: cf.off[1], diesel: dg };
+    return { s: s, cf: cf, capS: capS, capB: capB, off: g, life: life, onNet: cf.onsite[1] - 0, bessNet: cf.bess[1], offNet: cf.off[1], diesel: dg, streams: { shift: s.bessSave, demand: dg - fuelCut, diesel: fuelCut } };
   }
   function lifeOf(a, s, plan) { return plan.bessKwh && s.bessCycles ? Math.max(5, Math.min(a.bessLife, Math.floor(a.cycleLife / s.bessCycles))) : a.bessLife; }
 
@@ -351,7 +365,7 @@
 
   function bestOffsite(ctx, base, model) {
     if (!ctx.oa || ctx.c.cd < 100 || (model === 'third' && (ctx.oa.css == null || ctx.oa.as == null))) return 0;
-    var cap = Math.max(0, ctx.c.cd - (base.kwp || 0) / 1.2) * ctx.a.dcac, best = { k: 0, v: 0 }, i;
+    var cap = Math.max(0, ctx.c.cd - (base.kwp || 0) / 1.2) / ctx.a.acPerKw, best = { k: 0, v: 0 }, i;
     for (i = 1; i <= 40; i++) {
       var k = cap * i / 40, f = flows(ctx, { kwp: base.kwp, bessKwh: base.bessKwh, bessKw: base.bessKw, offKw: k, offModel: model });
       var v = npv(f.cf.off, ctx.a.discount); if (v > best.v && f.offNet > 0) best = { k: k, v: v };
@@ -398,7 +412,7 @@
     var year1 = tot[1], green = f.s.solarUsed + f.s.offUsed, dgKwh = 0;
     return { bill: B, s: f.s, plan: plan, capital: capital, capSolar: resco ? 0 : f.capS, capBess: f.capB, capOff: f.off.equity, year1: year1, on1: on[1], bess1: f.cf.bess[1], off1: f.cf.off[1],
       pct: year1 / B.total, newBill: B.total - year1, payback: capital > 0 ? payback(tot) : 0, irr: capital > 0 ? irr(tot) : null, npv: npv(tot, a.discount), life: sum(tot), cash: tot, offsite: f.off, bessLife: f.life,
-      green: green / f.s.load, co2: green * a.co2 / 1000, area: plan.kwp * a.sqmPerKwp, diesel: f.diesel, lcoe: plan.kwp ? lcoe(f, plan, a) : null };
+      green: green / f.s.load, co2: green * a.co2 / 1000, area: plan.kwp * a.sqmPerKwp, diesel: f.diesel, streams: f.streams, lcoe: plan.kwp ? lcoe(f, plan, a) : null };
   }
   function lcoe(f, plan, a) { return levelised(f.capS, plan.kwp * a.omKwp, f.s.solarUsed, a); }
 
@@ -406,7 +420,7 @@
   function cautious(input, over, plan, fund) {
     var o = {}, k; for (k in over || {}) o[k] = over[k];
     var x = prepare(input, o); if (x.error) return null;
-    o.yieldOn = x.a.yieldOn * 0.93; o.yieldOff = x.a.yieldOff * 0.93; o.tariffEsc = 0;
+    o.yieldOn = x.a.yieldOn * 0.93; o.yieldOff = x.a.yieldOff * 0.93; o.windYield = x.a.windYield * 0.93; o.tariffEsc = 0;
     o.solarCost = solarCost(plan.kwp || 1, x.a) * 1.1; o.bessCost = bessCost(plan.bessKwh || 1, x.a) * 1.1; o.ppa = x.a.ppa + 0.25; o.resco = x.a.resco + 0.25;
     return evaluate(prepare(input, o), plan, fund);
   }
@@ -434,7 +448,7 @@
   var PARTS = ['Power', 'Losses and unused units', 'Transmission', 'Wheeling', 'Surcharges', 'Other fees'];
   function landed(ctx, opt) {
     opt = opt || {};
-    var a = ctx.a, c = ctx.c, o = ctx.oa, kwp = opt.kwp || bestOnsite(ctx) || round(Math.min(areaCap(ctx), c.cd * 0.5)), off = opt.offKw || bestOffsite(ctx, {}, 'group') || Math.max(500, round(c.cd * 0.4 * a.dcac)), out = [];
+    var a = ctx.a, c = ctx.c, o = ctx.oa, kwp = opt.kwp || bestOnsite(ctx) || round(Math.min(areaCap(ctx), c.cd * 0.5)), off = opt.offKw || bestOffsite(ctx, {}, 'group') || Math.max(500, round(c.cd * 0.4 / a.acPerKw)), out = [];
     var add = function (id, name, r) { r.id = id; r.name = name; out.push(r); return r; };
     var fromParts = function (p) { return p.reduce(function (s, x) { return s + x[1]; }, 0); };
     if (kwp > 0) {
@@ -469,6 +483,38 @@
     return out;
   }
 
+  // The site run four ways: today's supply, then each part of the plan added.
+  // cost is the present value of 25 years of power, and unit spreads it over
+  // the units used, so the rows compare like with like.
+  function scenarios(ctx, plan, fund) {
+    var a = ctx.a, B = bill(ctx), today = B.total + (ctx.input.dieselKwh || 0) * 12 * a.dieselRate, pv = 0, u = 0, out = [];
+    for (var y = 1; y <= a.years; y++) { pv += today * Math.pow(1 + a.tariffEsc, y - 1) / Math.pow(1 + a.discount, y); u += (B.units + (ctx.input.dieselKwh || 0) * 12) / Math.pow(1 + a.discount, y); }
+    out.push({ id: 'grid', name: ctx.input.dieselKwh ? 'Grid and diesel' : 'Grid only', capital: 0, year1: today, cost: pv, unit: pv / u, green: 0 });
+    var add = function (id, name, p) { var e = evaluate(ctx, p, fund); out.push({ id: id, name: name, capital: e.capital, year1: today - e.year1, cost: pv - e.npv, unit: (pv - e.npv) / u, green: e.green }); };
+    if (plan.kwp) add('solar', 'With on-site solar', { kwp: plan.kwp });
+    if (plan.bessKwh) add('bess', plan.kwp ? 'With on-site solar and battery' : 'With battery', { kwp: plan.kwp, bessKwh: plan.bessKwh, bessKw: plan.bessKw });
+    if (plan.offKw) add('off', 'With off-site power too', plan);
+    return out;
+  }
+
+  // What the energy costs in each tariff slot over the year.
+  function slotCost(ctx) {
+    var c = ctx.c, r = { peak: [0, 0], normal: [0, 0], low: [0, 0] };
+    ctx.L.load.forEach(function (mo, m) { mo.forEach(function (d, t) { d.forEach(function (v, h) { var q = r[ctx.T.slot[m][h]], u = v * ctx.L.days[m][t]; q[0] += u; q[1] += u * (ctx.T.rate[m][h] / c.pfDiv + c.other) * (1 + c.tax); }); }); });
+    return ['peak', 'normal', 'low'].filter(function (k) { return r[k][0] > 0; }).map(function (k) { return { slot: k, units: r[k][0], cost: r[k][1], rate: r[k][1] / r[k][0] }; });
+  }
+
+  // The same load placed in each state at that state's preset rates.
+  function acrossStates(input, over, offKw) {
+    var skip = { energyRate: 1, demandRate: 1, otherRate: 1, taxPct: 1, peakAdd: 1, lowCut: 1, tod: 1, oa: 1, billTotal: 1 };
+    return Object.keys(root.L2G_STATES).filter(function (k) { return k !== 'XX'; }).map(function (k) {
+      var i = {}, f, o = {}; for (f in input) if (!skip[f]) i[f] = input[f]; i.state = k; for (f in over || {}) if (f !== 'yieldOn' && f !== 'yieldOff') o[f] = over[f];
+      var x = prepare(i, o); if (x.error) return null; var B = bill(x), r = { state: k, name: x.st.name, perUnit: B.perUnit, src: x.st.src };
+      ['group', 'third'].forEach(function (m) { if (!x.oa || x.c.cd < 100 || (m === 'third' && (x.oa.css == null || x.oa.as == null))) { r[m] = null; return; } var e = evaluate(x, { offKw: offKw, offModel: m }); r[m] = { landed: e.offsite.landed, gain: e.s.offAvoid / Math.max(1, e.s.offUsed) - e.offsite.landed }; });
+      return r;
+    }).filter(Boolean);
+  }
+
   // How far one change moves an off-site route's landed cost.
   function movers(input, over, model, offKw) {
     var run = function (o, tweak, mod) {
@@ -479,7 +525,8 @@
     };
     var base = run(), a = prepare(input, over).a, list = []; if (!base) return null;
     var add = function (name, r) { if (r) list.push({ name: name, landed: r.landed, by: r.landed - base.landed, year1: r.year1 }); };
-    if (model !== 'captive') add('Solar tariff ₹0.25 higher', run({ ppa: a.ppa + 0.25 })); else add('Plant costs 10% more', run({ offCapexKwp: a.offCapexKwp * 1.1 }));
+    if (a.windShare < 0.5) add('Plant is half wind, half solar at the same tariff', model === 'captive' ? null : run({ windShare: 0.5 }));
+    if (model !== 'captive') add('Plant tariff ₹0.25 higher', run({ ppa: a.ppa + 0.25 })); else add('Plant costs 10% more', run({ offCapexKwp: ((over || {}).offCapexKwp || DEFAULTS.offCapexKwp) * 1.1, windCapexKw: a.windCapexKw * 1.1 }));
     if (input.voltage !== '132') add(a.plantOn === 'local' ? 'Plant connects to the state grid instead' : 'Plant connects to the same discom network instead', run({ plantOn: a.plantOn === 'local' ? 'grid' : 'local' }));
     add('No banking of spare units', run(null, function (x) { x.oa.bankCap = 0; }));
     add('Losses 2 points higher', run(null, function (x) { x.oa.loss += 0.02; }));
@@ -498,5 +545,5 @@
       intensity: i.output > 0 ? B.units / (/^(sq m|bed|room)$/.test(i.outputUnit) ? 1 : 12) / i.output : null, profiled: !!(i.meter || i.curve || (i.tod && (i.tod.peak || i.tod.low))) };
   }
 
-  root.L2G_ENGINE = { PARTS: PARTS, landed: landed, movers: movers, measures: measures, SHAPES: SHAPES, DEFAULTS: DEFAULTS, DAYS: DAYS, dayShape: dayShape, slotShare: slotShare, prepare: prepare, bill: bill, recommend: recommend, evaluate: evaluate, cautious: cautious, routes: routes, bestOffsite: bestOffsite, bestOnsite: bestOnsite, bessSizes: bessSizes, simulate: simulate, solarCost: solarCost, bessCost: bessCost, irr: irr, npv: npv, payback: payback };
+  root.L2G_ENGINE = { PARTS: PARTS, landed: landed, movers: movers, scenarios: scenarios, slotCost: slotCost, acrossStates: acrossStates, measures: measures, SHAPES: SHAPES, DEFAULTS: DEFAULTS, DAYS: DAYS, dayShape: dayShape, slotShare: slotShare, prepare: prepare, bill: bill, recommend: recommend, evaluate: evaluate, cautious: cautious, routes: routes, bestOffsite: bestOffsite, bestOnsite: bestOnsite, bessSizes: bessSizes, simulate: simulate, solarCost: solarCost, bessCost: bessCost, irr: irr, npv: npv, payback: payback };
 })(typeof window !== 'undefined' ? window : globalThis);

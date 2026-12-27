@@ -20,7 +20,7 @@
       commercial: [{ hours: [[18, 22]], add: 1.0 }]
     },
     todText: { industry: 'Peak 6 to 10 am and 6 to 10 pm: ₹1.00 to ₹1.50 more. 10 am to 3 pm and midnight to 6 am: ₹0.75 less.', commercial: '6 to 10 pm: ₹1.00 more.' },
-    other: 0.46, tax: 0, onsiteFixed: 15, netMeterCap: 500,
+    other: 0.46, tax: 0, onsiteFixed: 15, netMeterCap: 500, green: [0.75, 'order'],
     oa: { wheeling: { '11': 1.00, '33': 0.47, '132': 0 }, lossLocal: { '11': 0.0629, '33': 0.0297, '132': 0 }, lossGrid: { '11': 0.0867, '33': 0.058, '132': 0.0292 },
       txKw: 201.8, css: { industry: { '11': 1.89, '33': 1.54, '132': 1.37 }, commercial: { '11': 2.09, '33': 2.28, '132': 1.69 } }, as: 0, bank: 0.08, bankCap: 0.3 },
     src: { tariff: 'order', charges: 'order', other: 'est', bank: 'report' },
@@ -107,12 +107,12 @@
     demand: { industry: 280, commercial: 210 }, minDemand: 1, excess: 3,
     tod: { all: [{ hours: [[17, 22]], mul: 0.2 }, { hours: [[9, 17]], mul: -0.2 }] },
     todText: { all: '5 to 10 pm: 20% more. 9 am to 5 pm: 20% less.' },
-    other: 0, tax: 0.05, onsiteFixed: 0, netMeterCap: null,
+    other: 0, tax: 0.05, green: [1.00, 'report'], onsiteFixed: 0, netMeterCap: null,
     oa: { wheeling: { '11': null, '33': 0.27, '132': 0 }, lossLocal: { '11': 0.11, '33': 0.05, '132': 0 }, lossGrid: { '11': 0.14, '33': 0.083, '132': 0.033 },
       txKw: null, css: { industry: { '11': 1.81, '33': 1.81, '132': 1.81 }, commercial: { '11': 1.81, '33': 1.81, '132': 1.81 } }, as: 0, bank: 0.08, bankCap: 0.3 },
     src: { tariff: 'order', charges: 'order', other: 'est', bank: 'est' },
     notes: 'HT Industries-II, option 1. The daytime rate is 20% lower, which cuts what solar saves compared with the flat ₹8.09 rate. Consumers may opt out of time-of-day rates. The 11 kV wheeling charge and transmission charge were not found.',
-    links: [['APDCL tariff notice FY2026-27', 'https://www.apdcl.org/website/docs/acts_and_rules/TariffnoticeforFY2026-27.pdf']]
+    links: [['APDCL tariff notice FY2026-27', 'https://www.apdcl.org/website/docs/acts_and_rules/TariffnoticeforFY2026-27.pdf'], ['Green tariff premium, Ember', 'https://ember-energy.org/latest-insights/indian-states-electricity-transition-set-2026/dimension-3-market-enablers/']]
   };
 
   S.XX = {

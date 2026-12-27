@@ -90,10 +90,12 @@
     plan.offModel = 'group';
     if (!x.oa) plan.offKw = 0;
     var fund = rec.fund || 'own';
+    // A premium we entered wins; otherwise the state's, if it is from an official order.
+    var g = x.st.green, green = rec.inp.green != null ? rec.inp.green : g && g[1] === 'order' ? g[0] : null;
     return {
       ctx: x, bess: best.bess, plan: plan, bill: E.bill(x), m: E.measures(x),
       e: E.evaluate(x, plan, fund), low: E.cautious(rec.inp, rec.over || {}, plan, fund),
-      land: E.landed(x, { kwp: plan.kwp, exchange: rec.inp.exchange, green: rec.inp.green }),
+      land: E.landed(x, { kwp: plan.kwp, exchange: rec.inp.exchange, green: green }),
       alert: x.st.alert || null
     };
   }
