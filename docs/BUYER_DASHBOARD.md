@@ -72,7 +72,8 @@ Two test logins, each with its own test company. Use a private window or a
 second browser profile, because one browser holds one login at a time.
 
 - **Developer:** `developer@land2grid.com`, company "land2grid test partner".
-  It sees the real project list, like any approved developer.
+  Like any approved developer, it sees only its own company's projects.
+  The test company is set on three real ones.
 - **Power buyer:** `consumer@land2grid.com`, company "land2grid test buyer",
   with three made-up sites from `supabase/seeds/test_buyer.sql`.
 
