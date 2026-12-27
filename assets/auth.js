@@ -3,7 +3,8 @@
 //
 // Used by login.html, signup.html, verify.html, account.html,
 // dashboard.html, /workspace/, /roadmaps/ and admin.html.
-// After login, approved accounts land on /workspace/.
+// After login, approved accounts land on /workspace/, and power buyers
+// on /business/.
 //
 // Security note: nothing here decides what a person may see. The
 // database does that (row-level security, private storage and the
@@ -69,7 +70,8 @@
         status: status,
         approved: approved,
         staff: approved && (p.role === 'admin' || p.role === 'bd'),
-        admin: approved && p.role === 'admin'
+        admin: approved && p.role === 'admin',
+        buyer: approved && p.role === 'buyer'
       };
     });
   }
@@ -110,7 +112,11 @@
     if (!access.approved) return '/account.html';
     // Every approved role starts in the workspace; staff reach the admin
     // page from its sidebar.
-    return safeNext(next) || '/workspace/';
+    // Businesses that buy power have their own dashboard, and nothing in
+    // the workspace, so only their own pages count as a next page.
+    var to = safeNext(next);
+    if (access.buyer) return to && /^\/?(business\/|account\.html)/.test(to) ? to : '/business/';
+    return to || '/workspace/';
   }
 
   // ---------------------------------------------------------------
