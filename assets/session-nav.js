@@ -28,6 +28,7 @@
   var email = session.user.email || hint.email || '';
   var initials = (name || email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('') || 'A';
   var staff = hint.status === 'approved' && (hint.role === 'admin' || hint.role === 'bd');
+  var buyer = hint.role === 'buyer';
   var pending = hint.status && hint.status !== 'approved';
 
   function mount() {
@@ -38,8 +39,8 @@
     dock.innerHTML =
       '<div class="acct-dock-menu" id="acct-dock-menu" role="menu" hidden>' +
         '<div class="acct-dock-head"><strong>' + esc(name || 'Your account') + '</strong><span>' + esc(email) + '</span></div>' +
-        (pending ? '' : '<a role="menuitem" href="' + '/workspace/">Workspace</a>') +
-        '<a role="menuitem" href="' + prefix + 'dashboard.html">Live projects</a>' +
+        (pending ? '' : '<a role="menuitem" href="' + (buyer ? '/business/">Dashboard' : '/workspace/">Workspace') + '</a>') +
+        (buyer ? '' : '<a role="menuitem" href="' + prefix + 'dashboard.html">Live projects</a>') +
         '<a role="menuitem" href="' + prefix + 'account.html">Account' + (pending ? ' <em>Pending</em>' : '') + '</a>' +
         (staff ? '<a role="menuitem" href="' + prefix + 'admin.html">Admin</a>' : '') +
         '<a role="menuitem" class="acct-dock-out" href="' + prefix + 'account.html?signout=1">Log out</a>' +
@@ -48,7 +49,7 @@
         '<span class="acct-dock-av" aria-hidden="true">' + esc(initials) +
           (pending ? '<span class="acct-dock-dot" title="Awaiting approval"></span>' : '') + '</span>' +
         '<span class="acct-dock-text"><span>' + esc(name ? name.split(' ')[0] : 'Account') + '</span>' +
-          '<small>' + (pending ? 'Awaiting approval' : 'Your workspace') + '</small></span>' +
+          '<small>' + (pending ? 'Awaiting approval' : buyer ? 'Your dashboard' : 'Your workspace') + '</small></span>' +
         '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
       '</button>';
     document.body.appendChild(dock);

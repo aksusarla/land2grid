@@ -20,21 +20,25 @@
 //   { "action": "invite", "email": "someone@example.com", "role": "partner", "company_id": "<uuid>|null" }
 //     role and company_id are both optional (default role: "partner",
 //     default company_id: null). Only an admin can invite someone as
-//     "admin" or "bd"; a bd caller can only invite partners.
+//     "admin" or "bd"; a bd caller can only invite partners and buyers.
 //   { "action": "update_profile", "userId": "<uuid>", "role": "partner", "company_id": "<uuid>|null" }
 //     role and company_id are both optional, send only what's
 //     changing. An admin can change anyone's role/company; a bd
-//     caller can only change a partner's company (role must already
-//     be, and stay, "partner").
+//     caller can only change a partner's or buyer's company, or move an
+//     account between those two roles.
 //   { "action": "remove", "userId": "<uuid>" }
 //     An admin can remove anyone (except themselves); a bd caller can
-//     only remove a partner.
+//     only remove a partner or buyer.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Every role an account can have. "land", "legal" and "finance" are
 // land2grid's own teams: they see every project broadly, read-only.
-const ROLES = ["admin", "bd", "partner", "land", "legal", "finance"];
+const ROLES = ["admin", "bd", "partner", "buyer", "land", "legal", "finance"];
+
+// Outside accounts, which bd can manage: developers and EPCs ("partner")
+// and businesses that buy power ("buyer"). Only these have a company.
+const OUTSIDE = ["partner", "buyer"];
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -116,10 +120,10 @@ Deno.serve(async (req) => {
     if (!ROLES.includes(requestedRole)) {
       return json({ error: "Invalid role." }, 400);
     }
-    if (requestedRole !== "partner" && !isAdmin) {
+    if (!OUTSIDE.includes(requestedRole) && !isAdmin) {
       return json({ error: "Only admins can invite land2grid staff." }, 403);
     }
-    const companyId = requestedRole === "partner" ? (body.company_id || null) : null;
+    const companyId = OUTSIDE.includes(requestedRole) ? (body.company_id || null) : null;
 
     // Invite links land on login.html, which asks the person to choose a
     // password. Only known site origins are used for the link.
@@ -180,14 +184,14 @@ Deno.serve(async (req) => {
     if (body.role !== undefined) {
       const newRole = String(body.role).trim();
       if (!ROLES.includes(newRole)) return json({ error: "Invalid role." }, 400);
-      if (!isAdmin && (target.role !== "partner" || newRole !== "partner")) {
+      if (!isAdmin && (!OUTSIDE.includes(target.role) || !OUTSIDE.includes(newRole))) {
         return json({ error: "Only admins can change that." }, 403);
       }
       updates.role = newRole;
     }
 
     if (body.company_id !== undefined) {
-      if (!isAdmin && target.role !== "partner") {
+      if (!isAdmin && !OUTSIDE.includes(target.role)) {
         return json({ error: "Only admins can change that." }, 403);
       }
       updates.company_id = body.company_id || null;
@@ -219,7 +223,7 @@ Deno.serve(async (req) => {
         .eq("id", userId)
         .single();
       if (targetErr || !target) return json({ error: "Person not found." }, 404);
-      if (target.role !== "partner") return json({ error: "Only admins can remove that person." }, 403);
+      if (!OUTSIDE.includes(target.role)) return json({ error: "Only admins can remove that person." }, 403);
     }
 
     const { error } = await adminClient.auth.admin.deleteUser(userId);

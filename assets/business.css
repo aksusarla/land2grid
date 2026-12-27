@@ -1,0 +1,28 @@
+/* Buyer dashboard (/business/): additions on top of workspace.css. */
+.ws .hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);background:var(--w-forest);color:var(--w-on-dark);border-radius:8px;margin:0 0 1rem;padding:0}
+.ws .hero>div{padding:1.5rem}
+.ws .hero>div+div{border-left:1px solid var(--w-rule-dark)}
+.ws .hero .k{color:var(--w-on-dark-2);font-size:.875rem}
+.ws .hero h2{font:600 1.25rem/1.3 var(--w-head);letter-spacing:-.01em;color:var(--w-on-dark);margin:.25rem 0 .4rem}
+.ws .hero>div:first-child h2{font-size:1.75rem;line-height:1.15}
+.ws .hero p{color:var(--w-on-dark-2);margin:0;max-width:34rem}
+.ws .hero-act{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.1rem}
+.ws .hero .wbtn{height:2.5rem}
+.ws .hero .wbtn.gold{background:var(--w-gold);border-color:var(--w-gold);color:var(--w-ink)}
+.ws .hero .wbtn.ghost{background:none;border-color:rgba(244,245,241,.4);color:var(--w-on-dark)}
+.ws .early{margin:0 0 1rem;padding:.7rem 1rem;background:#fff;border:1px solid var(--w-rule);border-radius:8px;font-size:.875rem;color:var(--w-ink-2)}
+.ws .bsteps{list-style:none;margin:0;padding:0}
+.ws .bsteps li{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto;gap:.3rem .8rem;padding:.85rem 1.1rem;border-top:1px solid var(--w-rule)}
+.ws .bsteps li:first-child{border-top:0}
+.ws .bsteps li::before{content:"";width:12px;height:12px;border-radius:50%;margin-top:.3rem;border:2px solid var(--w-ink-3)}
+.ws .bsteps li.now{background:var(--w-gold-wash)}
+.ws .bsteps li.now::before{background:var(--w-gold);border-color:var(--w-gold)}
+.ws .bsteps b{font-weight:600}
+.ws .bsteps small{display:block;color:var(--w-ink-2);font-size:.875rem}
+.ws .bsteps em{font-style:normal;color:var(--w-ink-2);font-size:.8125rem}
+@media (max-width:900px){
+  .ws .hero{grid-template-columns:minmax(0,1fr)}
+  .ws .hero>div{padding:1.1rem}
+  .ws .hero>div+div{border-left:0;border-top:1px solid var(--w-rule-dark)}
+}
+@media (max-width:560px){.ws .bsteps li{grid-template-columns:1.25rem minmax(0,1fr)}.ws .bsteps em{grid-column:2}}
