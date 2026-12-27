@@ -258,7 +258,7 @@
         '<button type="button" class="gate-x" data-gate-close aria-label="Close">' + icon('x') + '</button>' +
         '<figure class="gate-photo">' +
           '<img src="https://images.pexels.com/photos/11769072/pexels-photo-11769072.jpeg?auto=compress&amp;w=900&amp;h=1100&amp;fit=crop&amp;dpr=1" alt="Farmland seen from above in the Kashmir valley" width="900" height="1100" decoding="async">' +
-          '<figcaption><strong>Land, grid and offtake</strong>Every project in one place, for approved company accounts.</figcaption>' +
+          '<figcaption><strong>Land, grid and offtake</strong>Your company&rsquo;s projects in one place, for approved accounts.</figcaption>' +
         '</figure>' +
         '<div class="gate-copy">' +
           '<p class="gate-kicker">' + icon('lock') + '<span id="gate-kicker">Members only</span></p>' +
@@ -304,13 +304,13 @@
     if (opts.mode === 'pending') {
       kicker.textContent = 'Awaiting approval';
       title.textContent = 'Your account is under review';
-      body.textContent = 'We check every company account, usually within one business day. Project detail opens as soon as yours is approved.';
+      body.textContent = 'We check every company account, usually within one business day. Your workspace opens as soon as yours is approved.';
       fine.innerHTML = 'Questions? Write to <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.';
       actions.innerHTML = '<a class="btn" href="/account.html">View account status</a>';
     } else {
       kicker.textContent = 'Members only';
       title.textContent = 'Log in to see project detail';
-      body.textContent = 'Approved company accounts see each project\u2019s land, grid connectivity and PPA status, state connectivity flowcharts, and documents shared with their company.';
+      body.textContent = 'Approved accounts see their own company\u2019s projects: land, grid connectivity and PPA status, and shared documents. They also get state connectivity flowcharts.';
       fine.textContent = 'Company email required. Every account is reviewed by our team.';
       actions.innerHTML =
         '<a class="btn" href="/login.html?next=' + next + '">Log in</a>' +
