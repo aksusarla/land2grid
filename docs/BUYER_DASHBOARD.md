@@ -35,7 +35,7 @@ someone who picks "Buys power" at sign-up is saved as a developer.
 
 For bill analysis, landed cost and sizing, also run
 `supabase/migrations/20261228_buyer_sites.sql` before that pull request is
-merged. The check is `supabase/tests/buyer_sites_test.sql`, with 19 lines
+merged. The check is `supabase/tests/buyer_sites_test.sql`, with 20 lines
 that should say PASS.
 
 ## Bills and results
@@ -65,6 +65,22 @@ enter it for them on `/business/bills/`.
   Someone who picked the wrong option can be changed there. Approving a
   company as a developer shows it the whole pipeline.
 - Assign their company, then approve.
+
+## Seeing it as a customer
+
+Two test logins, each with its own test company. Use a private window or a
+second browser profile, because one browser holds one login at a time.
+
+- **Developer:** the existing "Test Partner" account, company "land2grid test
+  partner". Set a new password with "Forgot password?" on the login page.
+- **Power buyer:** once both migrations have run, run
+  `supabase/seeds/test_buyer.sql`. It adds "land2grid test buyer" with three
+  made-up sites. Then go to **Admin** > **Users** and invite an address you
+  can open as a power buyer of that company. The email lets you choose the
+  password.
+
+The test sites start as "not checked". Tick the check as staff to see the
+other state. Test companies never count in comparisons.
 
 ## Adding a page
 

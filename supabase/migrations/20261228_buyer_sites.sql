@@ -9,6 +9,9 @@
 -- Who sees a row: the buyers of that company, once approved, and land2grid
 -- staff. Nobody else, and that includes developers.
 
+-- Our own test companies. Their sites never count in anyone's comparison.
+alter table public.companies add column if not exists is_test boolean not null default false;
+
 create table if not exists public.buyer_sites (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies(id) on delete cascade,
@@ -94,7 +97,7 @@ create policy "buyer_sites: staff can delete" on public.buyer_sites
 
 -- Middle values for similar sites, without saying whose they are.
 -- Counts only sites our team has checked, one for each other company in the
--- same sector, and gives a figure only when at least 5 companies have it.
+-- same sector, never a test company, and gives a figure only when at least 5 companies have it.
 -- Cost a unit also has to come from the same state, because tariffs differ.
 create or replace function public.similar_sites(p_site uuid)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -110,6 +113,7 @@ begin
   with peers as (
     select distinct on (s.company_id) s.record -> 'inp' ->> 'state' as state, s.measures as m
     from public.buyer_sites s
+    join public.companies c on c.id = s.company_id and not c.is_test
     where s.checked_at is not null and s.company_id <> me.company_id
       and s.record -> 'inp' ->> 'sector' = me.record -> 'inp' ->> 'sector'
     order by s.company_id, s.updated_at desc

@@ -83,13 +83,19 @@ insert into public.buyer_sites (company_id, name, record, measures, checked_at) 
 select pg_temp.be(pg_temp.id('b1'));
 select pg_temp.ok('S17 five companies give a middle value, but not across states or without hourly data', x = '{"enough": true, "middle": {"loadFactor": 0.40}}', x::text) from public.similar_sites(pg_temp.id('s1')) x;
 
+-- A test company's checked site doesn't count.
+select pg_temp.be(current_setting('t.bd')::uuid);
+update public.companies set is_test = true where id = pg_temp.id('co6');
+select pg_temp.be(pg_temp.id('b1'));
+select pg_temp.ok('S18 a test company doesn''t count', x = '{"enough": false, "middle": {}}', x::text) from public.similar_sites(pg_temp.id('s1')) x;
+
 -- A buyer's change clears our check.
 select pg_temp.be(current_setting('t.bd')::uuid);
 update public.buyer_sites set checked_at = now() where id = pg_temp.id('s1');
 select pg_temp.be(pg_temp.id('b1'));
-select pg_temp.ok('S18 buyer sees the check', checked_at is not null) from public.buyer_sites where id = pg_temp.id('s1');
+select pg_temp.ok('S19 buyer sees the check', checked_at is not null) from public.buyer_sites where id = pg_temp.id('s1');
 update public.buyer_sites set name = 'Mill one' where id = pg_temp.id('s1');
-select pg_temp.ok('S19 a buyer''s change clears the check', checked_at is null and checked_by is null and name = 'Mill one') from public.buyer_sites where id = pg_temp.id('s1');
+select pg_temp.ok('S20 a buyer''s change clears the check', checked_at is null and checked_by is null and name = 'Mill one') from public.buyer_sites where id = pg_temp.id('s1');
 reset role;
 
 do $t$ declare r text; begin
