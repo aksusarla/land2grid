@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Written by scripts/industries.js from scripts/industries-data.js. Edit those, then run: node scripts/build.js -->
+<title>Renewable power for data centres | land2grid</title>
+<meta name="description" content="India&#8217;s data centre load, PUE benchmarks and what they mean in units, how round-the-clock renewable supply is built, and what operators have already contracted.">
+<link rel="canonical" href="https://land2grid.com/industries/data-centres.html">
+<meta property="og:title" content="Renewable power for data centres | land2grid">
+<meta property="og:description" content="India&#8217;s data centre load, PUE benchmarks and what they mean in units, how round-the-clock renewable supply is built, and what operators have already contracted.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://land2grid.com/industries/data-centres.html">
+<meta property="og:image" content="https://land2grid.com/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="land2grid">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../assets/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css?v=118">
+<link rel="stylesheet" href="../assets/tokens.css?v=1.1">
+<link rel="stylesheet" href="../assets/recolour.css?v=1.1">
+<link rel="stylesheet" href="../assets/offerings.css?v=5">
+<link rel="stylesheet" href="../assets/brand.css?v=15">
+<link rel="stylesheet" href="../assets/for-businesses.css?v=6">
+<link rel="stylesheet" href="../assets/industries.css?v=1">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"For businesses","item":"https://land2grid.com/for-businesses.html"},{"@type":"ListItem","position":2,"name":"Data centres","item":"https://land2grid.com/industries/data-centres.html"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can we be 100% renewable round the clock?","acceptedAnswer":{"@type":"Answer","text":"Over a year, yes, by buying as many green units as you use. Hour by hour is much harder and needs wind, storage and more capacity than your load. Decide which claim your customers want before you sign."}},{"@type":"Question","name":"Our load is still ramping. How do we size a contract?","acceptedAnswer":{"@type":"Answer","text":"In phases. We look for contracts where volume steps up with your halls, and where unused power in the early months does not become a penalty."}},{"@type":"Question","name":"Does open access affect reliability?","acceptedAnswer":{"@type":"Answer","text":"Your physical supply still comes through the grid connection you have, with the same feeders and backup. Open access changes who you buy from and how it is billed."}}]}]</script>
+</head>
+<body>
+
+<header class="site">
+<div class="wrap">
+<button class="nav-toggle" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+<a class="logo" href="../index.html" aria-label="land2grid"><img class="logo-mark" src="../assets/logo-mark.svg" alt="" width="52" height="52"><span class="logo-word"><span class="logo-land">land</span><span class="logo-two">2</span><span class="logo-grid">grid</span></span></a>
+<nav class="primary" aria-label="Primary">
+<a href="../index.html" class="nav-home">Home</a>
+<a href="../about.html">About us</a>
+<div class="nav-item has-sub">
+<a href="../services/what-we-do.html" class="nav-parent">What we do</a>
+<button type="button" class="sub-toggle" aria-expanded="false" aria-controls="wwd-menu" aria-label="Show What We Do menu"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="sub-menu" id="wwd-menu">
+<div class="sub-col">
+<span class="sub-head">For IPPs &amp; EPCs</span>
+<a href="../services/ready-to-build-spv.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg><strong>Ready SPVs</strong> <span class="sub-tick"><span class="sub-tick-track"><span>Land secured &middot; Grid connectivity in place &middot; C&amp;I buyer lined up &middot; Ready to build &middot; </span><span aria-hidden="true">Land secured &middot; Grid connectivity in place &middot; C&amp;I buyer lined up &middot; Ready to build &middot; </span></span></span></a>
+<a href="../services/spv-development.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><strong>SPV development</strong> <span class="sub-tick"><span class="sub-tick-track"><span>Land in your SPV&#8217;s name &middot; Connectivity filed &middot; Buyer alongside &middot; One accountable team &middot; </span><span aria-hidden="true">Land in your SPV&#8217;s name &middot; Connectivity filed &middot; Buyer alongside &middot; One accountable team &middot; </span></span></span></a>
+<a href="../services/ci-customer-acquisition.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg><strong>Customer acquisition</strong> <span class="sub-tick"><span class="sub-tick-track"><span>Demand mapping &middot; Qualified C&amp;I leads &middot; PPA negotiation &middot; Open access and group captive &middot; </span><span aria-hidden="true">Demand mapping &middot; Qualified C&amp;I leads &middot; PPA negotiation &middot; Open access and group captive &middot; </span></span></span></a>
+<a href="../services/land-acquisition.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg><strong>Land acquisition</strong> <span class="sub-tick"><span class="sub-tick-track"><span>Site search &middot; Aggregation &middot; Title clearance &middot; Purchase or lease &middot; Nine states &middot; </span><span aria-hidden="true">Site search &middot; Aggregation &middot; Title clearance &middot; Purchase or lease &middot; Nine states &middot; </span></span></span></a>
+</div>
+<div class="sub-col">
+<span class="sub-head">For C&amp;I consumers</span>
+<a href="../services/power-trading.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><strong>Power trading</strong> <span class="sub-tick"><span class="sub-tick-track"><span>Day-Ahead Market &middot; Bilateral contracts &middot; Green Day-Ahead Market &middot; Pan-India open access &middot; </span><span aria-hidden="true">Day-Ahead Market &middot; Bilateral contracts &middot; Green Day-Ahead Market &middot; Pan-India open access &middot; </span></span></span></a>
+<a href="../services/bess-integration.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/><path d="m11 9-2 3h4l-2 3"/></svg><strong>BESS integration</strong> <span class="sub-tick"><span class="sub-tick-track"><span>Peak shaving &middot; Time-of-day shifting &middot; Capex or opex &middot; Partner-delivered &middot; </span><span aria-hidden="true">Peak shaving &middot; Time-of-day shifting &middot; Capex or opex &middot; Partner-delivered &middot; </span></span></span></a>
+<a href="../services/solar-bess-epc.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 17 6.5 8h11L20 17z"/><path d="M12 8v9M5.2 12.5h13.6"/><path d="M12 17v4M8 21h8"/></svg><strong>Solar + BESS EPC</strong> <span class="sub-tick"><span class="sub-tick-track"><span>Up to 10 MWp &middot; Rooftop and ground-mount &middot; Approvals included &middot; Partner-delivered &middot; </span><span aria-hidden="true">Up to 10 MWp &middot; Rooftop and ground-mount &middot; Approvals included &middot; Partner-delivered &middot; </span></span></span></a>
+<a href="../services/regulatory-advocacy.html"><svg class="sub-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 9.5 12 4l10 5.5z"/><path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 21h18"/></svg><strong>Regulatory advocacy</strong> <span class="sub-tick"><span class="sub-tick-track"><span>Banking policy &middot; Open access &middot; Behind-the-meter solar and BESS &middot; Landed cost beyond the tariff &middot; </span><span aria-hidden="true">Banking policy &middot; Open access &middot; Behind-the-meter solar and BESS &middot; Landed cost beyond the tariff &middot; </span></span></span></a>
+</div>
+<a class="sub-all" href="../services/what-we-do.html">See the full Integrated RE Platform &rarr;</a>
+</div>
+</div>
+<a href="../for-businesses.html">For businesses</a>
+<a href="../insights.html">News &amp; insights</a>
+<a href="../careers.html">Careers</a>
+</nav>
+<a href="../dashboard.html" class="nav-find" target="_blank" rel="noopener"><span class="full">Live projects</span> <span class="short">Projects</span></a>
+<script src="../assets/session-nav.js?v=5" data-prefix="../" defer></script>
+</div>
+</header>
+
+<main>
+<div class="service-hero offer-hero">
+<img class="hero-vid is-still" src="https://images.unsplash.com/photo-1584169417032-d34e8d805e8b?auto=format&amp;fit=crop&amp;w=1600&amp;h=900&amp;q=70" alt="" width="1600" height="900">
+<div class="service-hero-overlay"></div>
+<div class="wrap">
+<p class="crumbs"><a href="../for-businesses.html">For businesses</a> <span aria-hidden="true">/</span> Industries</p>
+<div class="page-head">
+<span class="eyebrow offer-eyebrow">Data centres</span>
+<h1>Green power for a load that never sleeps</h1>
+<p>Your load is flat, your customers have climate targets and your next hall is already sold. You need supply that grows with you and holds up when someone audits it. We line up the land, grid and developer behind it.</p>
+<div class="offer-for"><span class="offer-for-label">Built for</span><span>Colocation operators</span><span>Captive data centres</span><span>Energy and sustainability heads</span></div>
+<div class="offer-cta"><a class="btn" href="../for-businesses.html?industry=Data%20centre#enquiry">Share your power bill</a><a class="btn-ghost" href="#check">Check your numbers</a></div>
+</div>
+</div>
+</div>
+
+<section class="offer-facts-band">
+<div class="wrap">
+<ul class="offer-facts">
+<li><strong>About 1,575 MW</strong><span>installed in India by August 2026, from 375 MW in 2020<sup class="cite"><a href="#source-1" aria-label="Source 1">1</a></sup></span></li>
+<li><strong>About 17 GW</strong><span>of data centre power demand expected by 2031-32<sup class="cite"><a href="#source-1" aria-label="Source 1">1</a></sup></span></li>
+<li><strong>1.45 to 1.55</strong><span>typical PUE of Indian data centres<sup class="cite"><a href="#source-2" aria-label="Source 2">2</a></sup></span></li>
+<li><strong>30 to 40%</strong><span>of a facility&#8217;s energy typically goes to cooling<sup class="cite"><a href="#source-3" aria-label="Source 3">3</a></sup></span></li>
+</ul>
+</div>
+</section>
+
+<section>
+<div class="wrap ind-split">
+<div>
+<span class="eyebrow">What is coming</span>
+<h2>Four times the electricity in six years</h2>
+<p>S&amp;P Global expects data centres to go from 0.8% of India&#8217;s electricity demand to 2.6% by 2030.</p>
+<p>Clean power and grid connections near Mumbai, Chennai, Hyderabad and Noida will be in demand. We expect operators who book early to have more choice.</p>
+</div>
+<figure class="ind-fig">
+<figcaption>Electricity used by data centres in India <span>TWh</span></figcaption>
+<ul class="ind-bars">
+<li><span class="ind-lab">2024</span><span class="ind-track"><span class="ind-bar" style="width:21.7%"></span></span><span class="ind-val">13</span></li>
+<li><span class="ind-lab">2030, projected</span><span class="ind-track"><span class="ind-bar" style="width:95.0%"></span></span><span class="ind-val">57</span></li>
+</ul>
+<p class="ind-note">S&amp;P Global figures, quoted by CEEW. Other forecasts differ widely. Source: <a href="#source-4">4</a>.</p>
+</figure>
+</div>
+</section>
+
+<section class="band-stone">
+<div class="wrap ind-split">
+<div>
+<span class="eyebrow">What each rack really costs</span>
+<h2>PUE sets how much power you have to buy</h2>
+<p>PUE is the power the whole site draws divided by the power the servers use. At 1.5, every unit of computing needs another half unit for cooling and losses.</p>
+<p>Lowering it shrinks the renewable contract you need, so settle your PUE target before you size the supply.</p>
+</div>
+<figure class="ind-fig">
+<figcaption>PUE, lower is better</figcaption>
+<ul class="ind-bars ind-ranges">
+<li><span class="ind-lab">Older Indian buildings</span><span class="ind-track"><span class="ind-span" style="left:50.0%;width:10.0%"></span></span><span class="ind-val">1.5 to 1.6</span></li>
+<li><span class="ind-lab">Typical in India</span><span class="ind-track"><span class="ind-span" style="left:45.0%;width:10.0%"></span></span><span class="ind-val">1.45 to 1.55</span></li>
+<li><span class="ind-lab">Global average, 2025</span><span class="ind-track"><span class="ind-dot" style="left:54.0%"></span></span><span class="ind-val">1.54</span></li>
+<li><span class="ind-lab">New hyperscale sites, aim below</span><span class="ind-track"><span class="ind-dot" style="left:30.0%"></span></span><span class="ind-val">1.3</span></li>
+</ul>
+<p class="ind-scale" aria-hidden="true"><span>1</span><span>2</span></p>
+<p class="ind-note">Trade press figures. Few Indian operators publish a measured PUE. Source: <a href="#source-2">2</a>.</p>
+</figure>
+</div>
+</section>
+
+<section id="check">
+<div class="wrap">
+<span class="eyebrow">Check your own</span>
+<h2>What your PUE costs in units</h2>
+<p class="biz-lede">Enter your average IT load and see how many units a year sit between your PUE and a lower one.</p>
+<div class="ind-calc" data-calc="{&quot;kind&quot;:&quot;pue&quot;}">
+<form novalidate>
+<div class="ind-fields"><div><label for="c-it">Average IT load (kW)</label><input id="c-it" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 5,000"><p class="form-hint">What the servers draw, not the installed size</p></div><div><label for="c-pue">Your PUE</label><input id="c-pue" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 1.6"></div><div><label for="c-pue2">PUE to compare with</label><input id="c-pue2" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 1.4"></div><div><label for="c-rate">What you pay a unit (Rs, optional)</label><input id="c-rate" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 8.50"><p class="form-hint">Total bill divided by units</p></div></div>
+<button class="btn" type="submit" data-track="industry_check_data-centres">Compare</button>
+</form>
+<div class="ind-out" aria-live="polite"><p class="ind-empty">Your result will show here. Nothing you type leaves this page.</p></div>
+</div>
+<p class="ind-note">A gap to a benchmark is a question to look into, not a promise of savings.</p>
+</div>
+</section>
+
+<section class="band-stone" id="what-fits">
+<div class="wrap">
+<span class="eyebrow">What fits</span>
+<h2>The options, and what to watch for</h2>
+<table class="ind-fit">
+<thead><tr><th scope="col">Option</th><th scope="col">Fits</th><th scope="col">Watch for</th></tr></thead>
+<tbody>
+<tr><th scope="row">Wind-solar hybrid with storage</th><td data-label="Fits">Large halls with a flat load</td><td data-label="Watch for">Ask what share is matched hour by hour, not only over the year.</td></tr>
+<tr><th scope="row">Group captive across several sites</th><td data-label="Fits">Operators with a few campuses in one state</td><td data-label="Watch for">Plan the equity for the load you will have in year three.</td></tr>
+<tr><th scope="row">Open access solar as a first step</th><td data-label="Fits">Sites filling up slowly</td><td data-label="Watch for">Solar covers daytime only. Leave room to add wind and storage later.</td></tr>
+<tr><th scope="row">Exchange green power</th><td data-label="Fits">Topping up in months when supply falls short</td><td data-label="Watch for">Prices move, so keep it as the balancing piece.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="rules">
+<div class="wrap">
+<span class="eyebrow">Rules that affect you</span>
+<h2>What the law asks, and when</h2>
+<ul class="ind-rules">
+<li><span class="ind-when">In force</span><h3>Renewable Consumption Obligation</h3><p>If you buy through open access or run a captive plant, a set share of that power must be renewable: 35.95% in 2026-27, rising to 43.33% in 2029-30. You can meet it with renewable power, certificates or a buyout price.<sup class="cite"><a href="#source-5" aria-label="Source 5">5</a></sup></p></li>
+<li><span class="ind-when">Since April 2026</span><h3>Group captive test</h3><p>Captive users together hold at least 26% of the plant and use at least 51% of its power. From 1 April 2026, use above your proportionate share is not counted as your own captive use, unless you hold 26% or more.<sup class="cite"><a href="#source-6" aria-label="Source 6">6</a></sup></p></li>
+<li><span class="ind-when">In force</span><h3>Green open access from 100 kW</h3><p>A contract demand or sanctioned load of 100 kW is enough to buy renewable power through open access. State charges and banking rules still decide what it costs at your meter.<sup class="cite"><a href="#source-7" aria-label="Source 7">7</a></sup></p></li>
+<li><span class="ind-when">State by state</span><h3>Data centre policies</h3><p>Many states offer data centres their own terms on power, duty and open access, and they do change. Check that a concession survives if you move supply away from the discom.</p></li>
+</ul>
+<p class="ind-note">Rules checked on 27 December 2026. This is general information, not legal advice. <a href="../services/regulatory-advocacy.html">How we help with state rules</a></p>
+</div>
+</section>
+
+<section class="band-dark" id="who-has-moved">
+<div class="wrap ind-split">
+<div>
+<span class="eyebrow">Who has moved</span>
+<h2>Already happening in your industry</h2>
+<p>These are public announcements by the companies or press reports about them. They are not land2grid projects.</p>
+</div>
+<ul class="biz-why-points">
+<li><strong>Nxtra by Airtel</strong><span>Reports 49% renewable energy across its core sites and targets 70% by 2027.<sup class="cite"><a href="#source-2" aria-label="Source 2">2</a></sup></span></li>
+<li><strong>STT GDC India</strong><span>Reports about 70% renewable after passing 130 MW of solar partnerships in Tamil Nadu and Maharashtra.<sup class="cite"><a href="#source-2" aria-label="Source 2">2</a></sup></span></li>
+<li><strong>Sify Technologies</strong><span>Has signed for more than 230 MW, with its Mumbai campus close to 70% renewable.<sup class="cite"><a href="#source-2" aria-label="Source 2">2</a></sup></span></li>
+</ul>
+</div>
+</section>
+
+<section id="your-bill">
+<div class="wrap ind-split">
+<div>
+<span class="eyebrow">Where we start</span>
+<h2>What we read on your bill</h2>
+<p>Twelve months of bills tell us most of this. Meter data by the quarter hour, if you have it, tells us the rest.</p>
+<div class="offer-cta"><a class="btn" href="../for-businesses.html?industry=Data%20centre#enquiry">Share your power bill</a></div>
+</div>
+<ol class="ind-list">
+<li>Contract demand today and the ramp you expect by quarter</li>
+<li>IT load and total load, so PUE is measured and not assumed</li>
+<li>Supply voltage and number of feeders</li>
+<li>Diesel units used in outages</li>
+<li>What your customers&#8217; contracts promise on green power</li>
+</ol>
+</div>
+</section>
+
+<section class="band-stone" id="faq">
+<div class="wrap">
+<span class="eyebrow">Questions</span>
+<h2>Common questions</h2>
+<div class="offer-faq">
+<details><summary>Can we be 100% renewable round the clock?</summary><p>Over a year, yes, by buying as many green units as you use. Hour by hour is much harder and needs wind, storage and more capacity than your load. Decide which claim your customers want before you sign.</p></details>
+<details><summary>Our load is still ramping. How do we size a contract?</summary><p>In phases. We look for contracts where volume steps up with your halls, and where unused power in the early months does not become a penalty.</p></details>
+<details><summary>Does open access affect reliability?</summary><p>Your physical supply still comes through the grid connection you have, with the same feeders and backup. Open access changes who you buy from and how it is billed.</p></details>
+</div>
+</div>
+</section>
+
+<section id="sources">
+<div class="wrap">
+<span class="eyebrow">Sources</span>
+<h2>Where these numbers come from</h2>
+<ol class="ind-sources">
+<li id="source-1"><a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2298108" target="_blank" rel="noopener noreferrer">Press Information Bureau, data centres and clean energy, 12 August 2026</a></li>
+<li id="source-2"><a href="https://tele.net.in/telefocus/building-smarter-efficiency-and-sustainability-emerge-as-key-pillars-of-data-centre-expansion-12226383" target="_blank" rel="noopener noreferrer">tele.net.in, efficiency and sustainability in data centre expansion, 4 August 2026</a></li>
+<li id="source-3"><a href="https://www.teriin.org/sites/default/files/2026-12/Grundfos_Whitepaper_Updated.pdf" target="_blank" rel="noopener noreferrer">TERI and Grundfos, white paper on data centre cooling</a></li>
+<li id="source-4"><a href="https://www.ceew.in/blogs/why-is-water-based-cooling-a-big-issue-for-ai-data-centres-in-india" target="_blank" rel="noopener noreferrer">CEEW, water-based cooling and AI data centres (citing S&amp;P Global)</a></li>
+<li id="source-5"><a href="https://beeindia.gov.in/sites/default/files/RCO_amendment_notification_dt_27th_Sept_2025.pdf" target="_blank" rel="noopener noreferrer">Ministry of Power, notification S.O. 4421(E), 27 September 2025 (Renewable Consumption Obligation)</a></li>
+<li id="source-6"><a href="https://pib.gov.in/PressReleasePage.aspx?PRID=2240205" target="_blank" rel="noopener noreferrer">Press Information Bureau, Electricity (Amendment) Rules, 2026, 14 March 2026</a></li>
+<li id="source-7"><a href="https://pib.gov.in/PressReleasePage.aspx?PRID=1842737" target="_blank" rel="noopener noreferrer">Press Information Bureau, Green Energy Open Access Rules, 2022</a></li>
+</ol>
+<p class="ind-note">Some public figures are several years old because we found nothing newer in public. We give the year each time. Found a better one? <a href="../contact.html">Tell us</a>.</p>
+</div>
+</section>
+
+<section class="band-stone" id="other-industries">
+<div class="wrap">
+<span class="eyebrow">Other industries</span>
+<h2>Not quite your business?</h2>
+<ul class="ind-others">
+<li><a href="manufacturing.html">Factories and manufacturing</a></li>
+<li><a href="cement.html">Cement</a></li>
+<li><a href="steel-and-metals.html">Steel and metals</a></li>
+<li><a href="textiles.html">Textiles</a></li>
+<li><a href="hospitals.html">Hospitals</a></li>
+<li><a href="malls-and-retail.html">Malls and retail</a></li>
+<li><a href="offices-and-it-parks.html">Offices and IT parks</a></li>
+</ul>
+</div>
+</section>
+
+<section class="flush">
+<div class="wrap">
+<div class="contact">
+<h2>Ready to look at your power bill?</h2>
+<p>Send a recent bill and your state. We come back with a free first read.</p>
+<a class="btn" href="../for-businesses.html?industry=Data%20centre#enquiry">Share your power bill</a>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="site band-navy">
+<div class="wrap footer-grid">
+<div class="footer-brand">
+<a class="logo" href="../index.html" aria-label="land2grid"><span class="logo-word"><span class="logo-land">land</span><span class="logo-two">2</span><span class="logo-grid">grid</span></span></a>
+<p class="footer-about">An integrated renewable energy platform. Land, grid connectivity and industrial offtake for solar, wind and storage projects across India, delivered by one accountable team.</p>
+<div class="social-row">
+<a href="https://www.linkedin.com/company/land2grid-re-india/" target="_blank" rel="noopener noreferrer" aria-label="Land2Grid on LinkedIn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm7 0h3.6v1.7h.05c.5-.95 1.75-1.95 3.6-1.95 3.85 0 4.55 2.5 4.55 5.75V21h-4v-5.65c0-1.35-.03-3.1-1.9-3.1-1.9 0-2.2 1.5-2.2 3V21h-4V9Z"/></svg></a>
+</div>
+</div>
+<div class="footer-col">
+<h4>What we do</h4>
+<a href="../services/ready-to-build-spv.html">Ready SPVs</a>
+<a href="../services/spv-development.html">SPV development</a>
+<a href="../services/land-acquisition.html">Land acquisition</a>
+<a href="../services/ci-customer-acquisition.html">Customer acquisition</a>
+<a href="../services/power-trading.html">Power trading</a>
+<a href="../services/bess-integration.html">BESS integration</a>
+<a href="../services/solar-bess-epc.html">Solar + BESS EPC</a>
+<a href="../services/regulatory-advocacy.html">Regulatory advocacy</a>
+</div>
+<div class="footer-col">
+<h4>Company</h4>
+<a href="../about.html">About us</a>
+<a href="../services/what-we-do.html">Integrated RE Platform</a>
+<a href="../for-businesses.html">For businesses</a>
+<a href="../dashboard.html">Live projects</a>
+<a href="../insights.html">News &amp; insights</a>
+<a href="../careers.html">Careers</a>
+<a href="../login.html">Log in</a>
+<a href="../signup.html">Create an account</a>
+</div>
+<div class="footer-col">
+<h4>Contact</h4>
+<p>WeWork Manyata Tech Park<br>Bengaluru 560045, India</p>
+<a href="mailto:contact@land2grid.com">contact@land2grid.com</a>
+<a class="footer-phone" href="tel:+918920339597">+91 89203 39597</a>
+<a href="../contact.html">Send us a message</a>
+<a class="footer-whatsapp" href="https://wa.me/918920339597" target="_blank" rel="noopener noreferrer" aria-label="Talk to us on WhatsApp"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.47-1.76-1.65-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.75-.72 2-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35ZM12.04 21.8h-.01a9.8 9.8 0 0 1-5-1.37l-.36-.21-3.72.98 1-3.63-.24-.37a9.8 9.8 0 0 1-1.5-5.22c0-5.42 4.41-9.83 9.84-9.83 2.63 0 5.1 1.03 6.95 2.88a9.77 9.77 0 0 1 2.88 6.96c0 5.42-4.41 9.83-9.84 9.83Zm8.37-18.2A11.75 11.75 0 0 0 12.04.13C5.52.13.2 5.44.2 11.97c0 2.09.55 4.12 1.58 5.92L.1 24l6.27-1.64a11.8 11.8 0 0 0 5.66 1.44h.01c6.52 0 11.84-5.31 11.84-11.84 0-3.16-1.23-6.13-3.47-8.37Z"/></svg>Talk to us on WhatsApp</a>
+</div>
+</div>
+<div class="wrap footer-bottom">
+<span class="footer-copy">&copy; 2026 land2grid. All rights reserved.</span><nav class="footer-legal"><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><a href="../cookie-policy.html">Cookie policy</a></nav>
+</div>
+</footer>
+
+<script src="../assets/analytics.js?v=6"></script>
+<script src="../assets/main.js?v=26"></script>
+<script src="../assets/offerings.js?v=3"></script>
+<script src="../assets/industries.js?v=1"></script>
+</body>
+</html>
