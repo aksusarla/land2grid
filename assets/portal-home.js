@@ -21,18 +21,20 @@
     root.innerHTML = '<div class="surface"><p class="s-empty">Loading your projects&hellip;</p></div>';
 
     Promise.all([
-      ctx.client.from('documents').select('*').then(function (r) { return r.data || []; }, function () { return []; }),
+      ctx.client.from('documents').select('*').then(function (r) { return r.error ? null : r.data || []; }, function () { return null; }),
       ctx.client.from('project_updates').select('*').in('project_id', projects.map(function (p) { return p.id; }))
         .order('created_at', { ascending: false }).limit(5).then(function (r) { return r.error ? null : (r.data || []); }, function () { return null; }),
       Promise.all(states.map(function (s) { return P.stateData(s); }))
     ]).then(function (r) {
       ctx._recent = r[1];
+      ctx._linksFailed = !r[0];
       var docsBy = {};
-      r[0].forEach(function (d) { (docsBy[d.project_id] = docsBy[d.project_id] || []).push(d); });
+      (r[0] || []).forEach(function (d) { (docsBy[d.project_id] = docsBy[d.project_id] || []).push(d); });
       var dataBy = {};
       states.forEach(function (s, i) { dataBy[s] = r[2][i]; });
       projects.forEach(function (p) {
         p._map = dataBy[p.state] ? P.roadmap(dataBy[p.state], p._step) : null;
+        p._mapFailed = !p._map && P.stateFailed(p.state);
       });
       var want = new URLSearchParams(location.search).get('project');
       var one = want && projects.filter(function (p) { return String(p.id) === want; })[0];
@@ -82,6 +84,9 @@
     projects.forEach(function (p) {
       needs(p._map).forEach(function (x) { items.push({ p: p, x: x }); });
     });
+    // Roadmaps that didn't load may ask for something, so don't say
+    // there's nothing to do.
+    if (!items.length && projects.some(function (p) { return p._mapFailed; })) return '';
     if (!items.length) return '<section class="surface wait-on wait-clear"><div class="s-head"><h2>Waiting on you</h2>' +
       '<small>Nothing right now. We\'ll show it here when a step needs something from you.</small></div></section>';
     var show = items.slice(0, 6);
@@ -97,7 +102,7 @@
   }
 
   function summary(projects, states, team) {
-    var mw = 0, tracked = 0, pctSum = 0, done = 0, total = 0, need = 0, needP = 0;
+    var mw = 0, unloaded = projects.filter(function (p) { return p._mapFailed; }).length, tracked = 0, pctSum = 0, done = 0, total = 0, need = 0, needP = 0;
     projects.forEach(function (p) {
       mw += Number(p.capacity) || 0;
       if (p._map && p._map.has) {
@@ -110,12 +115,12 @@
         if (n) needP++;
       }
     });
-    var off = projects.length - tracked;
+    var off = projects.length - tracked - unloaded;
     var cells = [
-      ['Projects', String(projects.length), '', off ? plural(off, 'project', 'projects') + ' not yet marked on a roadmap' : 'All marked on their state roadmap', ''],
+      ['Projects', String(projects.length), '', unloaded ? plural(unloaded, 'roadmap', 'roadmaps') + ' couldn\'t be loaded' : off ? plural(off, 'project', 'projects') + ' not yet marked on a roadmap' : 'All marked on their state roadmap', ''],
       ['Capacity', P.fmtNum(mw, 1), 'MW', 'Across ' + plural(states.length, 'state', 'states'), ''],
-      ['Roadmap progress', tracked ? String(Math.round(pctSum / tracked)) : '–', tracked ? '% average' : '', tracked ? done + ' of ' + total + ' steps done' : 'Not marked yet', ''],
-      ['To have ready', String(need), need === 1 ? 'item' : 'items', need ? 'For the current step on ' + plural(needP, 'project', 'projects') : 'Nothing asked of you right now', need ? ' you' : '']
+      ['Roadmap progress', tracked ? String(Math.round(pctSum / tracked)) : '–', tracked ? '% average' : '', tracked ? done + ' of ' + total + ' steps done' : unloaded ? 'Couldn\'t be loaded' : 'Not marked yet', ''],
+      ['To have ready', !need && unloaded ? '–' : String(need), !need && unloaded ? '' : need === 1 ? 'item' : 'items', !need && unloaded ? 'Couldn\'t be checked' : need ? 'For the current step on ' + plural(needP, 'project', 'projects') : 'Nothing asked of you right now', need ? ' you' : '']
     ];
     // The land, legal and finance teams don't collect partner documents.
     if (team) cells.pop();
@@ -139,10 +144,10 @@
           '<td class="num c-mw" data-label="MW">' + esc(P.fmtNum(p.capacity, 1)) + '</td>' +
           '<td class="c-stage">' + badge(p) + '</td>' +
           '<td class="c-prog">' + (has ? tracks(m) : '<div class="prog">' + bar(0, 'Not marked yet') +
-            '<span>' + (m ? 'Not marked yet' : 'No roadmap yet') + '</span></div>') + '</td>' +
+            '<span>' + (m ? 'Not marked yet' : p._mapFailed ? 'Couldn\'t load' : 'No roadmap yet') + '</span></div>') + '</td>' +
           '<td class="hm c-step" data-label="Current step">' + (has ? esc(m.current.title) + (m.current.who ? '<span class="sub">' + esc(m.current.who) + '</span>' : '') : '<span class="sub">' + esc(p.land || '') + '</span>') + '</td>' +
           '<td class="hm num c-days" data-label="Days in step">' + (days != null ? days : '&ndash;') + '</td>' +
-          (team ? '' : '<td class="hm c-you" data-label="From you">' + (n ? '<span class="st you">' + plural(n, 'item', 'items') + '</span>' : '<span class="st idle">Nothing now</span>') + '</td>') +
+          (team ? '' : '<td class="hm c-you" data-label="From you">' + (n ? '<span class="st you">' + plural(n, 'item', 'items') + '</span>' : '<span class="st idle">' + (p._mapFailed ? 'Not known' : 'Nothing now') + '</span>') + '</td>') +
           '<td class="hm c-upd" data-label="Updated">' + esc(P.fmtDate(p.last_updated)) + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
   }
@@ -164,7 +169,7 @@
     projects.forEach(function (p) { byId[p.id] = p; });
     var list = (ctx._recent || []).filter(function (u) { return !only || u.project_id === only; });
     var h = '<section class="surface"><div class="s-head"><h2>Latest updates</h2><a class="wlink" href="/workspace/updates/">All updates</a></div>';
-    if (ctx._recent === null) return h + '<p class="s-empty">Updates aren\'t switched on yet.</p></section>';
+    if (ctx._recent === null) return h + '<p class="s-empty">We couldn\'t load the latest updates. Refresh the page to try again.</p></section>';
     if (!list.length) return h + '<p class="s-empty">No updates yet.</p></section>';
     return h + '<ul class="feed">' + list.map(function (u) {
       var p = byId[u.project_id];
@@ -173,17 +178,29 @@
     }).join('') + '</ul></section>';
   }
 
+  // Said once at the top when a state's roadmap didn't load.
+  function mapNotice(projects) {
+    var st = [];
+    projects.forEach(function (p) { if (p._mapFailed && st.indexOf(p.state) === -1) st.push(p.state); });
+    return st.length ? '<section class="surface" id="map-failed"><p class="s-empty">' +
+      P.retryHtml('We couldn\'t load the roadmap for ' + st.join(', ') + ', so progress and what\'s needed from you may be missing below.') + '</p></section>' : '';
+  }
+  function wireNotice() {
+    P.onRetry(document.getElementById('map-failed'), function () { location.reload(); });
+  }
+
   function render(ctx, projects, states, docsBy) {
-    var tracked = projects.filter(function (p) { return p._map && p._map.has; }).length;
+    var off = projects.filter(function (p) { return !(p._map && p._map.has) && !p._mapFailed; }).length;
     P.setHead({
       sub: plural(projects.length, 'project', 'projects') + ' in ' + states.map(esc).join(', ') +
-        (tracked < projects.length ? '. ' + (projects.length - tracked) + ' not yet marked on a roadmap.' : '.'),
+        (off ? '. ' + off + ' not yet marked on a roadmap.' : '.'),
       actions: ctx.team ? '' : '<a class="wbtn primary" href="/workspace/documents/">Upload a document &rarr;</a>'
     });
-    var h = (ctx.team ? '' : waiting(projects)) + summary(projects, states, ctx.team) + projectTable(projects, ctx.team) +
+    var h = mapNotice(projects) + (ctx.team ? '' : waiting(projects)) + summary(projects, states, ctx.team) + projectTable(projects, ctx.team) +
       recent(ctx, projects);
 
     root.innerHTML = h;
+    wireNotice();
 
     document.querySelectorAll('tr.row[data-href]').forEach(function (tr) {
       tr.addEventListener('click', function (e) {
@@ -229,13 +246,14 @@
     } else {
       left += '<section class="surface"><div class="s-head"><h2>Current step</h2></div><p class="s-empty">' +
         (m ? m.total + ' steps from land to first power in ' + esc(p.state) + '. land2grid will mark where this project stands soon.'
+           : p._mapFailed ? 'Progress will show once the ' + esc(p.state) + ' roadmap loads.'
            : 'The ' + esc(p.state) + ' roadmap isn\'t published yet, so progress can\'t be shown.') + '</p>' + ws + '</section>';
     }
 
     var right = '';
     var nd = needs(m);
-    if (!ctx.team) right += '<section class="surface"><div class="s-head"><h2>To have ready</h2><small>' + plural(nd.length, 'item', 'items') + '</small></div>' +
-      (nd.length ? '<ul class="att">' + nd.map(function (x) {
+    if (!ctx.team) right += '<section class="surface"><div class="s-head"><h2>To have ready</h2><small>' + (p._mapFailed ? '' : plural(nd.length, 'item', 'items')) + '</small></div>' +
+      (p._mapFailed ? '<p class="s-empty">This will show once the roadmap loads.</p>' : nd.length ? '<ul class="att">' + nd.map(function (x) {
         return '<li><span><b>' + esc(x.item) + '</b><small>For step ' + x.step.num + ', ' + esc(x.step.title) + '</small></span>' +
           '<a class="wbtn sm" href="' + esc(docsHref(p)) + '">Upload</a></li>';
       }).join('') + '</ul>' : '<p class="s-empty">Nothing is asked of you on the current step.</p>') + '</section>';
@@ -251,10 +269,11 @@
       (docs.length ? '<ul class="att">' + docs.map(function (d) {
         var safe = /^https?:\/\//i.test(d.url || '') ? d.url : '#';
         return '<li><span><b>' + esc(d.name) + '</b></span><a class="wbtn sm" href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">Open</a></li>';
-      }).join('') + '</ul>' : '<p class="s-empty">No links shared yet.</p>') + '</section>';
+      }).join('') + '</ul>' : '<p class="s-empty">' + (ctx._linksFailed ? 'We couldn\'t load the shared links. Refresh the page to try again.' : 'No links shared yet.') + '</p>') + '</section>';
     right += recent(ctx, ctx.projects, p.id);
 
-    root.innerHTML = '<div class="grid2"><div>' + left + '</div><div>' + right + '</div></div>';
+    root.innerHTML = mapNotice([p]) + '<div class="grid2"><div>' + left + '</div><div>' + right + '</div></div>';
+    wireNotice();
     var rb = document.getElementById('pw-roadmap');
     if (rb) rb.addEventListener('click', function () { window.L2G_WORKFLOW.open({ projectId: p.id }); });
   }

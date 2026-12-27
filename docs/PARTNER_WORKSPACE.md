@@ -12,6 +12,10 @@ Every workspace page uses the app shell in `assets/workspace.css`: a sidebar dra
 | Estimator | `/workspace/estimator/` | Nothing new. |
 | Updates | `/workspace/updates/` | Run `supabase/migrations/20261213b_workspace_updates.sql` once. For the Monday email, also deploy the `weekly-digest` function and schedule it (below). |
 
+## When something fails to load
+
+A failed request is never shown as an empty list. The page says what couldn't be loaded and offers **Try again** (`P.loadError`, `P.retryHtml` and `P.stateFailed` in `assets/portal-core.js`). "The roadmap isn't published yet" shows only when the file really isn't there. The hint to run a migration shows only to staff, and only when the table doesn't exist.
+
 ## Overview
 
 A summary strip, one table of every project (stage, roadmap step, days in step, what's asked of the partner), a "To have ready" list with upload links, the latest updates and the state roadmaps. Selecting a project opens `/workspace/?project=<id>`, which shows, for that project:

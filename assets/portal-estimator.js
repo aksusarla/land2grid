@@ -19,6 +19,10 @@
     P.publishedStates(ctx.client).then(function (s) {
       states = s;
       render();
+    }, function () {
+      root.innerHTML = '<div class="pw-panel"><p class="pw-empty">' +
+        P.retryHtml('We couldn\'t load the state roadmaps. Check your connection and try again.') + '</p></div>';
+      P.onRetry(root, function () { location.reload(); });
     });
   });
 
@@ -75,7 +79,10 @@
   }
 
   function data(state) {
-    if (!cache[state]) cache[state] = P.stateData(state);
+    if (!cache[state]) cache[state] = P.stateData(state).then(function (D) {
+      if (!D) delete cache[state]; // ask again next time
+      return D;
+    });
     return cache[state];
   }
 
@@ -159,9 +166,9 @@
   }
 
   function compare(out, inp, Ds) {
-    var rows = [];
+    var rows = [], missing = [];
     Ds.forEach(function (D, i) {
-      if (!D) return;
+      if (!D) { missing.push(states[i].name); return; }
       var r = linesFor(D, inp), t = X.totals(r.lines);
       rows.push({ name: states[i].name, t: t, steps: r.m.total });
     });
@@ -172,8 +179,10 @@
         return '<tr><td><a href="#" class="pw-open" data-state="' + esc(r.name) + '">' + esc(r.name) + '</a></td>' +
           '<td class="num">' + X.inr(r.t.oneTime) + '</td><td class="num">' + X.inr(r.t.deposits) + '</td><td class="num">' + X.inr(r.t.yearly) + '</td>' +
           '<td class="num">' + r.t.unpriced + '</td><td class="num">' + r.steps + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+      }).join('') + '</tbody></table>' +
+      (missing.length ? '<p class="pw-empty" id="est-missing">' + P.retryHtml('We couldn\'t load ' + missing.join(', ') + ', so ' + (missing.length === 1 ? 'it isn\'t' : 'they aren\'t') + ' in this table.') + '</p>' : '') + '</div>';
     out.innerHTML = h;
+    P.onRetry(document.getElementById('est-missing'), run);
     out.querySelectorAll('.pw-open').forEach(function (a) {
       a.addEventListener('click', function (e) {
         e.preventDefault();

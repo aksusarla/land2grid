@@ -10,7 +10,7 @@
   var P = window.L2G_PORTAL;
   var esc = P.esc;
   var root = document.getElementById('portal');
-  var ctx, states = [], requests = [];
+  var ctx, states = [], requests = [], requestsError = null;
 
   var LAND = { not_identified: 'Not identified yet', identified: 'Identified', in_talks: 'In talks with owners', under_agreement: 'Under agreement', owned: 'Owned or leased already' };
   var TENURE = { either: 'Buy or lease', buy: 'Buy', lease: 'Lease' };
@@ -20,7 +20,12 @@
   P.boot('screening', root).then(function (c) {
     if (!c) return;
     ctx = c;
-    Promise.all([P.publishedStates(ctx.client), loadRequests()]).then(function (r) {
+    // If the list of published states can't be loaded, offer the states
+    // we cover, so the request still names the right one.
+    var known = P.publishedStates(ctx.client).catch(function () {
+      return window.L2G_WORKFLOW.MAPPED.map(function (n) { return { name: n }; });
+    });
+    Promise.all([known, loadRequests()]).then(function (r) {
       states = r[0];
       render();
     });
@@ -29,9 +34,14 @@
   function loadRequests() {
     return ctx.client.from('site_screenings').select('*').order('created_at', { ascending: false }).limit(100)
       .then(function (r) {
-        if (r.error) { requests = null; return; }
+        if (r.error) throw r.error;
         requests = r.data || [];
-      }, function () { requests = null; });
+        requestsError = null;
+      }).catch(function (e) { requests = null; requestsError = e; });
+  }
+  function drawRequests() {
+    document.getElementById('reqs').innerHTML = requestsHtml();
+    wireRequests();
   }
 
   function opts(map, sel) {
@@ -151,7 +161,7 @@
 
   // ---------- Requests ----------
   function requestsHtml() {
-    if (requests === null) return '<p class="pw-empty">Site screening isn\'t switched on yet. An admin needs to run <code>supabase/migrations/20261213c_workspace_screening.sql</code> in Supabase.</p>';
+    if (requests === null) return '<p class="pw-empty">' + P.loadError(ctx, requestsError, ctx.staff ? 'the requests' : 'your requests', '20261213c_workspace_screening.sql') + '</p>';
     if (!requests.length) return '<p class="pw-empty">' + (ctx.staff ? 'No requests yet.' : 'You haven\'t sent a site yet.') + '</p>';
     return '<ul class="pw-reqs">' + requests.map(function (r) {
       var s = STATUS[r.status] || [r.status, ''];
@@ -190,6 +200,15 @@
       if (!mw || mw <= 0 || mw > 5000) { msg.textContent = 'Enter the capacity in MW.'; msg.className = 'pw-msg bad'; return; }
       var lat = num(d.latitude), lng = num(d.longitude);
       if ((lat == null) !== (lng == null)) { msg.textContent = 'Enter both latitude and longitude, or neither.'; msg.className = 'pw-msg bad'; return; }
+      // The same limits as the database, so the message can name the field.
+      var bad = [
+        [lat, -90, 90, 'Latitude must be between -90 and 90.'],
+        [lng, -180, 180, 'Longitude must be between -180 and 180.'],
+        [num(d.land_acres), 0, 100000, 'Land available must be more than 0 and up to 1,00,000 acres, or left empty.', true],
+        [num(d.substation_km), 0, 1000, 'Distance to the substation must be between 0 and 1,000 km.'],
+        [num(d.substation_kv), 0, 1200, 'Substation voltage must be more than 0 and up to 1,200 kV, or left empty.', true]
+      ].filter(function (x) { return x[0] != null && (x[0] < x[1] || x[0] > x[2] || (x[4] && x[0] === x[1])); })[0];
+      if (bad) { msg.textContent = bad[3]; msg.className = 'pw-msg bad'; return; }
       var row = {
         state: d.state === 'Other' ? 'Other' : d.state, capacity_mw: mw,
         district: d.district || null, village: d.village || null, latitude: lat, longitude: lng,
@@ -205,13 +224,14 @@
         f.reset();
         msg.textContent = 'Sent. Our team will reply here.';
         refreshRead();
-        return loadRequests().then(function () { document.getElementById('reqs').innerHTML = requestsHtml(); wireStaff(); });
+        return loadRequests().then(drawRequests);
       }).catch(function () { msg.textContent = 'Couldn\'t send that. Try again, or write to contact@land2grid.com.'; msg.className = 'pw-msg bad'; });
     });
-    wireStaff();
+    wireRequests();
   }
 
-  function wireStaff() {
+  function wireRequests() {
+    P.onRetry(document.getElementById('reqs'), function () { loadRequests().then(drawRequests); });
     root.querySelectorAll('.pw-req-staff').forEach(function (form) {
       form.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -221,7 +241,7 @@
         }).eq('id', form.getAttribute('data-id')).then(function (r) {
           if (r.error) throw r.error;
           m.textContent = 'Saved.';
-          return loadRequests().then(function () { document.getElementById('reqs').innerHTML = requestsHtml(); wireStaff(); });
+          return loadRequests().then(drawRequests);
         }).catch(function () { m.textContent = 'Couldn\'t save.'; m.className = 'pw-msg bad'; });
       });
     });
