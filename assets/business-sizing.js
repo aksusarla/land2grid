@@ -24,7 +24,7 @@
       var on = d.solar[i] || 0, bs = d.bess[i] || 0, off = d.off[i] || 0, grid = Math.max(0, v - on - bs - off);
       return { title: S.clock(i) + ' to ' + S.clock(i + 1) + ': your site ' + S.num(on) + ' kW, off-site ' + S.num(off) + ' kW' + (p.bessKwh ? ', battery ' + S.num(bs) + ' kW' : '') + ', grid ' + S.num(grid) + ' kW', parts: [[on, 'a'], [off, 'g'], [bs, 's'], [grid, 'q']] };
     });
-    var keys = [['Solar on your site', 'a']]; if (p.offKw) keys.push(['Off-site solar', 'g']); if (p.bessKwh) keys.push(['Battery', 's']); keys.push(['Grid', 'q']);
+    var keys = p.kwp ? [['Solar on your site', 'a']] : []; if (p.offKw) keys.push(['Off-site solar', 'g']); if (p.bessKwh) keys.push(['Battery', 's']); keys.push(['Grid', 'q']);
     var day = S.surface('How it meets your load', 'A working day in April, kW', S.key(keys) + S.columns('Load by hour, split into solar and grid power', cols, max, S.DAY) +
       '<p class="foot">Solar would cover ' + S.pct(e.green) + ' of your units over the year.</p>');
 

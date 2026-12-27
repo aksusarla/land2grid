@@ -35,7 +35,7 @@ someone who picks "Buys power" at sign-up is saved as a developer.
 
 For bill analysis, landed cost and sizing, also run
 `supabase/migrations/20261228_buyer_sites.sql` before that pull request is
-merged. The check is `supabase/tests/buyer_sites_test.sql`, with 20 lines
+merged. The check is `supabase/tests/buyer_sites_test.sql`, with 22 lines
 that should say PASS.
 
 ## Bills and results

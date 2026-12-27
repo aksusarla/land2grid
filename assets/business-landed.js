@@ -45,7 +45,7 @@
       return [q.name, rate(q.landed), (q.by > 0 ? '+' : '') + rate(q.by)];
     })), true);
     if (none.length) right = S.surface('Not costed yet', '', S.list(none.map(function (r) {
-      return [NAME[r.id], r.id === 'exchange' || r.id === 'green' ? 'We add this when we have a current price.' : r.none + '.'];
+      return [NAME[r.id], r.id === 'exchange' || r.id === 'green' ? 'We add this when we have a current price.' : r.id === 'own' || r.id === 'resco' ? (rec.inp.roofArea === 0 ? 'No roof or land at this site.' : 'On-site solar doesn\'t pay back on these figures.') : r.none + '.'];
     })), true);
     h += left && right ? '<div class="grid2"><div>' + left + '</div><div>' + right + '</div></div>' : left + right;
     return h + S.caveats(state, true);

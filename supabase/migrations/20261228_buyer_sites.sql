@@ -12,14 +12,39 @@
 -- Our own test companies. Their sites never count in anyone's comparison.
 alter table public.companies add column if not exists is_test boolean not null default false;
 
+-- True when a client record has what the calculations need, in sane numbers.
+-- The form checks more. This stops a bad record that skips the form.
+create or replace function public.buyer_record_ok(r jsonb)
+returns boolean language plpgsql immutable set search_path = '' as $$
+declare
+  i jsonb := r -> 'inp';
+  k text;
+  v jsonb;
+begin
+  if r ->> 'v' is distinct from '1' or jsonb_typeof(i) is distinct from 'object' or length(r::text) > 200000 then return false; end if;
+  if coalesce(i ->> 'state', '') !~ '^[A-Z]{2}$' or jsonb_typeof(i -> 'monthly') is distinct from 'array' then return false; end if;
+  if jsonb_array_length(i -> 'monthly') <> 12 then return false; end if;
+  for v in select * from jsonb_array_elements(i -> 'monthly') loop
+    if jsonb_typeof(v) = 'null' then continue; end if;
+    if jsonb_typeof(v) <> 'number' or v::numeric < 0 or v::numeric > 1e10 then return false; end if;
+  end loop;
+  if not exists (select 1 from jsonb_array_elements(i -> 'monthly') e where case when jsonb_typeof(e) = 'number' then e::numeric > 0 else false end) then return false; end if;
+  foreach k in array array['contractDemand', 'maxDemand', 'powerFactor', 'billMonth', 'billTotal', 'energyRate', 'demandRate', 'otherRate', 'taxPct',
+    'roofArea', 'dieselKwh', 'outagesMonth', 'workDays', 'exchange', 'green'] loop
+    v := i -> k;
+    if v is null or jsonb_typeof(v) = 'null' then continue; end if;
+    if jsonb_typeof(v) <> 'number' or v::numeric < 0 or v::numeric > 1e12 then return false; end if;
+  end loop;
+  return (i ->> 'powerFactor') is null or (i ->> 'powerFactor')::numeric between 0.5 and 1;
+end $$;
+revoke execute on function public.buyer_record_ok(jsonb) from public, anon;
+grant execute on function public.buyer_record_ok(jsonb) to authenticated;
+
 create table if not exists public.buyer_sites (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies(id) on delete cascade,
   name text not null check (length(btrim(name)) between 1 and 120),
-  record jsonb not null check (
-    coalesce(jsonb_typeof(record -> 'inp') = 'object', false)
-    and coalesce(record ->> 'v' = '1', false)
-    and length(record::text) <= 200000),
+  record jsonb not null check (public.buyer_record_ok(record)),
   measures jsonb not null default '{}'::jsonb check (jsonb_typeof(measures) = 'object' and length(measures::text) <= 4000),
   checked_at timestamptz,
   checked_by uuid references auth.users(id) on delete set null,

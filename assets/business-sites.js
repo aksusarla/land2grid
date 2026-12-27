@@ -80,7 +80,12 @@
 
   // ---------- one site, worked out ----------
   function work(rec) {
-    var x = E.prepare(rec.inp, rec.over || {});
+    var inp = rec.inp;
+    if (inp.roofArea === 0) {
+      // The engine reads 0 as "not given". Here it means there is no room.
+      inp = JSON.parse(JSON.stringify(inp)); inp.roofArea = 0.01;
+    }
+    var x = E.prepare(inp, rec.over || {});
     if (x.error) return { error: x.error };
     var best = E.recommend(x), plan = {}, k;
     for (k in best.plan) plan[k] = best.plan[k];
@@ -94,7 +99,7 @@
     var g = x.st.green, green = rec.inp.green != null ? rec.inp.green : g && g[1] === 'order' ? g[0] : null;
     return {
       ctx: x, bess: best.bess, plan: plan, bill: E.bill(x), m: E.measures(x),
-      e: E.evaluate(x, plan, fund), low: E.cautious(rec.inp, rec.over || {}, plan, fund),
+      e: E.evaluate(x, plan, fund), low: E.cautious(inp, rec.over || {}, plan, fund),
       land: E.landed(x, { kwp: plan.kwp, exchange: rec.inp.exchange, green: green }),
       alert: x.st.alert || null
     };
@@ -116,6 +121,8 @@
     if (!x.m.profiled) out.push('The hours come from a typical working pattern. Meter data would show the real ones.');
     if (x.ctx.assumed.length) out.push('Filled in from your state\'s usual figures: ' + x.ctx.assumed.join(', ') + '.');
     if (money) out.push('Solar, battery and developer prices are planning estimates, not quotes.');
+    if (money && i.roofArea == null && x.plan.kwp) out.push('You gave no roof or land area, so we assumed there is room for ' + kwp(x.plan.kwp) + ' on your site. That needs about ' + num(x.e.area) + ' sq m.');
+    if (x.m.loadFactor > 1) out.push('The units are more than the demand you entered could deliver, so one of them is wrong.');
     if (money && !x.ctx.oa) out.push('Off-site routes are left out, because we don\'t have all the open access charges for ' + x.ctx.st.name + ' at this voltage.');
     if (x.bill.gap != null && Math.abs(x.bill.gap) > 0.07) out.push('Our figure for ' + MON[i.billMonth || 0] + ' is ' + pct(Math.abs(x.bill.gap)) + (x.bill.gap > 0 ? ' above' : ' below') + ' the bill total you gave, so a rate needs checking.');
     return '<section class="surface"><div class="s-head"><h2>How sure these numbers are</h2></div><ul class="plain">' + out.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>';

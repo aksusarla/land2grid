@@ -114,7 +114,7 @@
       '<label>State <select name="state">' + opts(states, i.state) + '</select></label>' +
       '<label>Tariff type <select name="category">' + opts({ industry: 'Industry', commercial: 'Commercial' }, i.category) + '</select></label>' +
       '<label>Supply voltage <select name="voltage">' + opts(VOLT, i.voltage) + '</select></label>' +
-      field('roofArea', 'Clear roof or land', 'sq m', i.roofArea) +
+      field('roofArea', 'Clear roof or land', 'sq m, 0 if none', i.roofArea) +
       '<h2 class="full">From the bill</h2>' +
       field('contractDemand', 'Contract demand', 'kVA', i.contractDemand) + field('maxDemand', 'Maximum demand', 'kVA', i.maxDemand) +
       field('powerFactor', 'Power factor', '0.5 to 1', i.powerFactor, ' max="1"') +
@@ -176,6 +176,9 @@
     ['roofArea', 'contractDemand', 'maxDemand', 'powerFactor', 'billTotal', 'workDays', 'energyRate', 'demandRate', 'otherRate', 'taxPct', 'dieselKwh', 'outagesMonth'].forEach(function (k) { i[k] = n(k); });
     if (i.powerFactor != null && (i.powerFactor < 0.5 || i.powerFactor > 1)) return stop('Power factor should be between 0.5 and 1.', 'powerFactor');
     if (i.workDays != null && (i.workDays < 1 || i.workDays > 7)) return stop('Working days should be between 1 and 7.', 'workDays');
+    // No site can use more than its demand running all month. Allow 10% for rounding.
+    var kva = Math.max(i.contractDemand || 0, i.maxDemand || 0);
+    for (var k = 0; kva && k < 12; k++) if (i.monthly[k] > kva * 24 * E.DAYS[k] * 1.1) return stop(MON[k] + '\'s units are more than ' + S.num(kva) + ' kVA could deliver. Check the units and the demand.', 'm' + k);
     var peak = n('todPeak'), low = n('todLow'), units = i.monthly[i.billMonth] || 0;
     if (peak != null || low != null) {
       if ((peak || 0) + (low || 0) > units) return stop('Peak and cheapest units add up to more than ' + MON[i.billMonth] + '\'s total.', 'todPeak');
@@ -193,10 +196,14 @@
     if (!site) row.company_id = company;
     btn.disabled = true; msg.className = 'pw-msg'; msg.textContent = 'Saving.';
     var t = ctx.client.from('buyer_sites');
-    (site ? t.update(row).eq('id', site.id) : t.insert(row)).select('id').single().then(function (r) {
+    // Saves only if nobody has changed the site since this form opened.
+    (site ? t.update(row).eq('id', site.id).eq('updated_at', site.updated_at) : t.insert(row)).select('id').then(function (r) {
+      if (r.error && r.error.code === '23514') { btn.disabled = false; stop('One of these figures can\'t be right. Check the units and rates.'); return null; }
       if (r.error) throw r.error;
+      var saved = r.data && r.data[0];
+      if (!saved) { btn.disabled = false; stop('Someone else changed this site while you had it open, so we didn\'t save over it. Open the page again to see their figures.'); return null; }
       history.replaceState(null, '', '/business/bills/');
-      return state.reload(r.data.id);
+      return state.reload(saved.id);
     }).catch(function () { btn.disabled = false; stop('We couldn\'t save this. Check your connection and try again.'); });
   }
 })();
