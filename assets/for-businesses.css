@@ -77,3 +77,12 @@
 .biz-segments strong{padding:1rem 1.25rem 0}
 .biz-segments span{padding:0 1.25rem 1.25rem;margin-top:0}
 .biz-why-img{display:block;width:100%;aspect-ratio:12/7;height:auto;object-fit:cover;margin-bottom:var(--space-md);background:var(--b-forest-2,#0e241d)}
+
+/* phones: industry tiles become compact rows, so the form is a short scroll away */
+@media (max-width:40rem){
+  .biz-segments{grid-template-columns:1fr;gap:.6rem}
+  .biz-segments li{display:grid;grid-template-columns:6rem 1fr;grid-template-rows:auto auto;align-content:center;column-gap:1rem;row-gap:.15rem}
+  .biz-segments img{grid-row:1 / span 2;height:100%;min-height:5rem;aspect-ratio:auto}
+  .biz-segments strong{padding:.75rem 1rem 0 0;align-self:end}
+  .biz-segments span{padding:0 1rem .75rem 0;align-self:start}
+}
