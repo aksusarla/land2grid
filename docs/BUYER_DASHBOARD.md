@@ -9,7 +9,7 @@ data centres. Developers and EPCs keep using `/workspace/`.
 |---|---|---|---|
 | `/business/` | No, sent to `/workspace/` | Yes | Yes, as a check |
 | `/workspace/`, Live Projects, state roadmaps | Yes, once approved | No, sent to `/business/` | Yes |
-| Project names, sites and status in the database | Every project | None | Every project |
+| Project names, sites and status in the database | Their company's | None | Every project |
 | Project documents, files and progress | Their company's | None | Every project |
 | Bills and results (`buyer_sites`) | None | Their company's | Everyone's |
 | Own profile and own company record | Yes | Yes | Everyone's |
@@ -62,8 +62,9 @@ enter it for them on `/business/bills/`.
   with "Buys power" selected, or invite them from **Admin** > **Users** as
   a power buyer.
 - Before you approve, check the **Role** column says "Power buyer".
-  Someone who picked the wrong option can be changed there. Approving a
-  company as a developer shows it the whole pipeline.
+  Someone who picked the wrong option can be changed there. A
+  company approved as a developer sees the state roadmaps and any
+  project linked to it, not the bill tools.
 - Assign their company, then approve.
 
 ## Seeing it as a customer

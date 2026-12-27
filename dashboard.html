@@ -70,7 +70,7 @@
 <div class="wrap dash-content">
 <div class="page-head">
 <h1>Live projects</h1>
-<p>Click a state to see what we're tracking there: land status, connectivity status and PPA status, at a glance.</p>
+<p id="dash-intro">Click a state to see what we're tracking there: land status, connectivity status and PPA status, at a glance.</p>
 </div>
 
 <div class="kpi-grid" id="kpi-grid">
@@ -257,6 +257,11 @@
 
   function init(data) {
     PROJECTS = data;
+    if (OWN) {
+      document.getElementById('dash-intro').textContent = 'Your company\'s projects on the map: land, connectivity and PPA status. Click a state to see what\'s there.';
+      // The page marks every state we work in; show only this company's.
+      states.forEach(function (el) { el.classList.toggle('has-projects', !!PROJECTS[el.getAttribute('data-state')]); });
+    }
 
     // One marker per project, placed at its own pos[] rather than one
     // shared pin per state; clicking a dot opens that specific project.
@@ -415,7 +420,7 @@
               chip('grid', 'Connectivity', 'Applied, LFS underway') +
               chip('customer', 'PPA', 'Under discussion') +
             '</div>' +
-            '<div class="pv-unlock"><span>Name, site, status and documents are visible to approved members.</span>' +
+            '<div class="pv-unlock"><span>Name, site, status and documents are visible only to the project&rsquo;s own company.</span>' +
             '<button type="button" class="a-link pv-open"><b>' + ic('lock') + 'Log in to view</b></button></div>' +
           '</div>'
         );
@@ -460,7 +465,8 @@
         panel.innerHTML =
           '<span class="panel-state">' + stateName + '</span>' +
           '<button type="button" class="wf-typical signed-only' + (PREVIEW ? ' is-preview' : '') + '" data-state="' + stateName + '">' + (PREVIEW ? ic('lock') : '') + 'Typical project workflow in ' + stateName + (PREVIEW ? '' : ' &rarr;') + '</button>' +
-          '<p class="panel-empty">No active sites here yet. <a href="contact.html">Tell us what you\'re looking for</a> and we\'ll check the live list.</p>';
+          '<p class="panel-empty">' + (OWN ? 'Your company has no projects here. ' : 'No active sites here yet. ') +
+          '<a href="contact.html">Tell us what you\'re looking for</a> and we\'ll check the live list.</p>';
         return;
       }
 
@@ -553,6 +559,12 @@
     // empty box and a visitor on a phone can scan the pipeline without
     // having to tap small states on the map.
     function renderDefaultPanel() {
+      if (OWN && !totals.siteCount) {
+        panel.innerHTML = '<span class="panel-state">All India</span>' +
+          '<p class="panel-empty">No projects are linked to your company yet. Ask your land2grid contact to link them, or write to ' +
+          '<a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.</p>';
+        return;
+      }
       var all = [];
       Object.keys(PROJECTS).sort().forEach(function (stateName) {
         PROJECTS[stateName].forEach(function (p, i) { all.push({ stateName: stateName, index: i, p: p }); });
@@ -617,7 +629,7 @@
         if (!matches.length) {
           panel.innerHTML =
             '<span class="panel-state">No matches</span>' +
-            '<p class="panel-empty">Nothing in the live pipeline matches that yet. ' +
+            '<p class="panel-empty">' + (OWN ? 'None of your projects match that. ' : 'Nothing in the live pipeline matches that yet. ') +
             '<a href="contact.html">Tell us what you\'re looking for</a> and we\'ll check.</p>';
           return;
         }
@@ -714,8 +726,11 @@
   }
 
   var PREVIEW = false;
+  // A developer or EPC: the database returns only their company's projects.
+  var OWN = false;
 
-  // Approved accounts get the real rows. Everyone else gets per-state
+  // Approved accounts get the real rows: a developer their own company's,
+  // staff and the land, legal and finance teams all of them. Everyone else gets per-state
   // totals from public_pipeline_summary() (the only project data the
   // database gives a visitor) rendered as clearly-labelled sample cards.
   function loadFull(c) {
@@ -801,9 +816,9 @@
     bar.className = 'preview-bar';
     bar.id = 'preview-bar';
     bar.innerHTML = mode === 'pending'
-      ? '<div><strong>Your account is awaiting approval</strong><span>You&rsquo;re seeing a preview. Project names, sites, status and flowcharts unlock once our team approves your account.</span></div>' +
+      ? '<div><strong>Your account is awaiting approval</strong><span>You&rsquo;re seeing a preview. Your company&rsquo;s projects and the state flowcharts open once our team approves your account.</span></div>' +
         '<div class="pb-actions"><a class="btn alt" href="account.html">View account status</a></div>'
-      : '<div><strong>You&rsquo;re viewing a preview of the live pipeline</strong><span>' + sites + ' projects and ' + mw + ' MW across ' + Object.keys(data).length + ' states. Log in for project names, sites, land, grid and PPA status, flowcharts and documents.</span></div>' +
+      : '<div><strong>You&rsquo;re viewing a preview of the live pipeline</strong><span>' + sites + ' projects and ' + mw + ' MW across ' + Object.keys(data).length + ' states. Log in to see your own company&rsquo;s projects in full, and the state flowcharts.</span></div>' +
         '<div class="pb-actions"><a class="btn alt" href="login.html?next=dashboard.html">Log in</a><a class="btn outline" href="signup.html?next=dashboard.html">Create account</a></div>';
     layout.parentNode.insertBefore(bar, layout);
     var stage = document.getElementById('filter-stage');
@@ -815,7 +830,10 @@
   (client0 ? window.L2G_AUTH.getAccess() : Promise.reject(new Error('Supabase not configured')))
     .then(function (access) {
       if (access.buyer) { location.replace('/business/'); return new Promise(function () {}); }
-      if (access.approved) return loadFull(client0);
+      if (access.approved) {
+        OWN = access.profile.role === 'partner';
+        return loadFull(client0);
+      }
       PREVIEW = access.signedIn ? 'pending' : 'visitor';
       return loadPreview(client0);
     })

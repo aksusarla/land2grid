@@ -511,8 +511,10 @@ create policy "partner-files: admins can delete"
 -- ---------------------------------------------------------------
 -- One row per project with the step ID it is currently on (for
 -- example 'G-03'), using the step IDs of the land and connectivity
--- roadmap. Kept out of public.projects on purpose: projects are
--- readable by anyone (the public map), progress is not.
+-- roadmap. Kept out of public.projects because projects were once
+-- readable by anyone (the public map). They no longer are: see
+-- migrations/20261212_accounts_and_access.sql and
+-- 20261229b_own_projects_only.sql.
 --   - staff (admin or bd): read and edit every project's progress.
 --   - a partner: read progress only for their own company's projects.
 -- Safe to re-run.
