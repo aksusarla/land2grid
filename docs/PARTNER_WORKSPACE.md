@@ -10,6 +10,7 @@ Every workspace page uses the app shell in `assets/workspace.css`: a sidebar dra
 | Documents | `/workspace/documents/` | Run `supabase/migrations/20261213_workspace_documents.sql` once. |
 | Site screening | `/workspace/screening/` | Run `supabase/migrations/20261213c_workspace_screening.sql` once. |
 | Estimator | `/workspace/estimator/` | Nothing new. |
+| Landed cost | `/workspace/landed-cost/` | Staff only for now. Run `supabase/migrations/20261227_landed_cost.sql` once, then deploy the `landed-cost` function (below). |
 | Updates | `/workspace/updates/` | Run `supabase/migrations/20261213b_workspace_updates.sql` once. For the Monday email, also deploy the `weekly-digest` function and schedule it (below). |
 
 ## Overview
@@ -99,6 +100,15 @@ Prices every fee on a state's roadmap for the partner's project, line by line. T
 **Compare all states** runs the same inputs across every published roadmap. Time limits are listed step by step from the roadmap and are not added up, because many steps run in parallel.
 
 The old dashboard's built-in estimator (`D.lib.est`) was admin-only. The 7-state dashboard no longer has it, and this estimator is built only from the per-step fees that partners can already see in the roadmap.
+
+## Landed cost
+
+What open access solar costs at the buyer's meter. A seller sees the highest busbar tariff they can quote for a target saving; a buyer sees the highest one to accept. Both read the same result, matched against a typical, saved or uploaded load profile.
+
+- The page (`assets/portal-landed-cost.js`) is only the form and the display. **The charges and the calculation are not in this repository, because it is public.** They run in the `landed-cost` Edge Function, which reads `landed_cost_sets`. Don't commit either here.
+- A seller's lowest tariff is never sent to the server and never printed. **Print customer copy** leaves out every negotiating figure.
+- Saved load profiles are visible to the person's own company and to staff.
+- To open the tab to partners: set `audience` to `approved` on the states that are ready in `landed_cost_sets`, and remove `staffOnly` from the page in `assets/portal-core.js`.
 
 ### Roles and roadmap views
 
