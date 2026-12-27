@@ -26,3 +26,84 @@
   .ws .hero>div+div{border-left:0;border-top:1px solid var(--w-rule-dark)}
 }
 @media (max-width:560px){.ws .bsteps li{grid-template-columns:1.25rem minmax(0,1fr)}.ws .bsteps em{grid-column:2}}
+
+/* Results pages: headline, charts and lists */
+.ws .hero .big{font:600 clamp(1.9rem,4.2vw,2.75rem)/1.1 var(--w-head);letter-spacing:-.02em;margin:.3rem 0 .5rem}
+.ws .hero>div+div h2{font-size:1.1rem;line-height:1.3}
+.ws .early{line-height:1.5}
+.ws .bsteps li.done::before{background:var(--w-ok);border-color:var(--w-ok)}
+.ws .grid2>div{min-width:0}
+.ws .hb{display:grid;grid-template-columns:minmax(0,16rem) minmax(0,1fr) 6rem;gap:.4rem .9rem;align-items:center;font-size:.875rem;padding:.55rem 0}
+.ws .hb small{display:block;color:var(--w-ink-2);font-size:.8125rem;line-height:1.35}
+.ws .hb b{text-align:right;font-weight:600}
+.ws .hb .t{position:relative;height:16px;background:var(--w-stone)}
+.ws .hb .t i{position:absolute;top:0;bottom:0}
+.ws .hb .t i:last-of-type{border-radius:0 4px 4px 0}
+.ws .hb .t u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--w-ink)}
+.ws .grid2>div+div .hb{grid-template-columns:minmax(0,1fr) auto}
+.ws .grid2>div+div .hb .t{grid-column:1/-1;grid-row:2}
+.ws .cols{display:flex;align-items:flex-end;gap:3px;height:190px}
+.ws .cols>div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.ws .cols i{display:block}
+.ws .cols i:first-child{border-radius:4px 4px 0 0}
+.ws .cols i+i{margin-top:2px}
+.ws .cols>div:hover i{opacity:.82}
+.ws :is(.hb,.cols,.key) i.a{background:var(--w-forest)}
+.ws :is(.hb,.cols,.key) i.g{background:var(--w-gold)}
+.ws :is(.hb,.cols,.key) i.n{background:var(--w-ink-3)}
+.ws :is(.hb,.cols,.key) i.s{background:var(--w-gold-ink)}
+.ws :is(.hb,.cols,.key) i.q{background:#B9C3BC}
+.ws .cx{display:flex;justify-content:space-between;font-size:.8125rem;color:var(--w-ink-2);margin-top:.35rem}
+.ws .key{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;font-size:.8125rem;color:var(--w-ink-2);margin-bottom:.9rem}
+.ws .key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.4rem}
+.ws .key i.v{width:3px;height:14px;border-radius:0;background:var(--w-ink);vertical-align:-2px}
+.ws .foot{font-size:.8125rem;color:var(--w-ink-2);margin:.9rem 0 0;max-width:52rem}
+.ws .foot.in{padding:0 1.1rem 1rem}
+.ws .why,.ws .plain{list-style:none;margin:0;padding:0}
+.ws .why li{padding:.8rem 1.1rem;border-top:1px solid var(--w-rule);font-size:.9rem}
+.ws .why li:first-child{border-top:0}
+.ws .why b{display:block;font-weight:600}
+.ws .why span{color:var(--w-ink-2)}
+.ws .plain{padding:.7rem 1.1rem;font-size:.875rem;color:var(--w-ink-2)}
+.ws .plain li{padding:.2rem 0}
+.ws .s-body>.tbl-wrap{margin:0 -1.1rem}
+.ws .s-body details{margin-top:.6rem}
+.ws details summary{cursor:pointer;font-weight:600;font-size:.875rem;padding:.5rem 0}
+.ws .nexts{display:flex;flex-wrap:wrap}
+.ws .nexts a{flex:1 1 14rem;padding:1rem 1.1rem;text-decoration:none;color:var(--w-ink);border-left:1px solid var(--w-rule)}
+.ws .nexts a:first-child{border-left:0}
+.ws .nexts a:hover{background:var(--w-row)}
+.ws .nexts span{display:block;color:var(--w-ink-2);font-size:.875rem}
+.ws .res{font:600 2rem/1.1 var(--w-head);letter-spacing:-.02em}
+.ws #st-t{color:var(--w-ink-2);margin:.3rem 0 .6rem}
+.ws .tick label{display:flex;gap:.7rem;padding:.7rem 0;border-top:1px solid var(--w-rule);cursor:pointer;font-size:.9rem;font-weight:400;color:var(--w-ink);align-items:flex-start}
+.ws .tick small,.ws .tickline small{display:block;color:var(--w-ink-2);font-size:.8125rem;font-weight:400}
+.ws :is(.tick,.tickline) input{width:20px;height:20px;flex:none;margin:.1rem 0 0;padding:0;accent-color:var(--w-forest)}
+.ws .acts{display:inline-flex;gap:.5rem}
+.ws .pick select{height:2.25rem;max-width:18rem;padding:.3rem .6rem;border:1px solid var(--w-rule);background:#fff}
+
+/* The bill form */
+.ws .bform{padding:1.25rem 1.4rem 1.4rem;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ws #portal .bform h2{font:600 1.05rem/1.3 var(--w-head);margin:.6rem 0 0}
+.ws #portal .bform h2:first-child{margin-top:0}
+.ws .bform details .pw-form{grid-template-columns:repeat(3,minmax(0,1fr));padding:.4rem 0}
+.ws .bform .lab{margin:0 0 .5rem;font-size:.875rem;font-weight:600}
+.ws .bform .lab small{font-weight:400;color:var(--w-ink-2)}
+.ws .bform .months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.7rem}
+.ws .bform .filerow{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:0;font-size:.875rem;color:var(--w-ink-2)}
+.ws .bform [hidden]{display:none}
+.ws #portal .bform .tickline{display:flex;gap:.7rem;align-items:flex-start;font-weight:600}
+@media (max-width:900px){.ws .bform,.ws .bform details .pw-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){
+  .ws .bform,.ws .bform details .pw-form{grid-template-columns:minmax(0,1fr)}
+  .ws .bform{padding:1rem}
+  .ws .bform .months{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ws .hb{grid-template-columns:minmax(0,1fr) auto}
+  .ws .hb .t{grid-column:1/-1;grid-row:2}
+  .ws .cols{gap:2px}
+  .ws .nexts a{border-left:0;border-top:1px solid var(--w-rule);flex-basis:100%}
+  .ws .nexts a:first-child{border-top:0}
+}
+/* Unit sits beside the label, so inputs in a row line up */
+.ws .bform label:not(.tickline){display:flex;flex-wrap:wrap;align-content:flex-end;align-items:baseline;gap:.3rem .4rem}
+.ws .bform label:not(.tickline)>:is(input,select){flex:1 0 100%}

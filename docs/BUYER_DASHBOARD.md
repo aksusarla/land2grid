@@ -11,6 +11,7 @@ data centres. Developers and EPCs keep using `/workspace/`.
 | `/workspace/`, Live Projects, state roadmaps | Yes, once approved | No, sent to `/business/` | Yes |
 | Project names, sites and status in the database | Every project | None | Every project |
 | Project documents, files and progress | Their company's | None | Every project |
+| Bills and results (`buyer_sites`) | None | Their company's | Everyone's |
 | Own profile and own company record | Yes | Yes | Everyone's |
 
 The redirects are for convenience. The database decides access: the rules
@@ -32,6 +33,29 @@ someone who picks "Buys power" at sign-up is saved as a developer.
    "Power buyer" to invites.
 4. Merge the pull request.
 
+For bill analysis, landed cost and sizing, also run
+`supabase/migrations/20261228_buyer_sites.sql` before that pull request is
+merged. The check is `supabase/tests/buyer_sites_test.sql`, with 22 lines
+that should say PASS.
+
+## Bills and results
+
+Bill analysis, Landed cost and Solar and battery read one saved record for
+each site, so a bill is entered once. A buyer can enter it, or your team can
+enter it for them on `/business/bills/`.
+
+- **Checked figures.** Only staff can tick "We have checked these figures
+  against the bill". If the buyer changes anything, the tick is cleared.
+- **Comparison with similar sites.** It uses checked sites only, one for each
+  other company in the same sector, and shows a middle value once five
+  companies have one. Cost a unit also needs the same state. The database
+  sends the middle values only, never another company's name or row.
+- **Prices.** Solar, battery and developer prices are planning estimates.
+  Staff can set real ones for a site under "land2grid team: prices and
+  routes".
+- **Calculations.** `assets/bill/` is copied from the bill analyser. See its
+  README before changing anything there.
+
 ## Onboarding a buyer
 
 - Send them `https://land2grid.com/signup.html?type=buyer`, which opens
@@ -41,6 +65,22 @@ someone who picks "Buys power" at sign-up is saved as a developer.
   Someone who picked the wrong option can be changed there. Approving a
   company as a developer shows it the whole pipeline.
 - Assign their company, then approve.
+
+## Seeing it as a customer
+
+Two test logins, each with its own test company. Use a private window or a
+second browser profile, because one browser holds one login at a time.
+
+- **Developer:** the existing "Test Partner" account, company "land2grid test
+  partner". Set a new password with "Forgot password?" on the login page.
+- **Power buyer:** once both migrations have run, run
+  `supabase/seeds/test_buyer.sql`. It adds "land2grid test buyer" with three
+  made-up sites. Then go to **Admin** > **Users** and invite an address you
+  can open as a power buyer of that company. The email lets you choose the
+  password.
+
+The test sites start as "not checked". Tick the check as staff to see the
+other state. Test companies never count in comparisons.
 
 ## Adding a page
 
