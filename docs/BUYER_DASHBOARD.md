@@ -11,6 +11,7 @@ data centres. Developers and EPCs keep using `/workspace/`.
 | `/workspace/`, Live Projects, state roadmaps | Yes, once approved | No, sent to `/business/` | Yes |
 | Project names, sites and status in the database | Every project | None | Every project |
 | Project documents, files and progress | Their company's | None | Every project |
+| Bills and results (`buyer_sites`) | None | Their company's | Everyone's |
 | Own profile and own company record | Yes | Yes | Everyone's |
 
 The redirects are for convenience. The database decides access: the rules
@@ -31,6 +32,29 @@ someone who picks "Buys power" at sign-up is saved as a developer.
    `supabase/functions/admin-users/index.ts` > **Deploy**. This adds
    "Power buyer" to invites.
 4. Merge the pull request.
+
+For bill analysis, landed cost and sizing, also run
+`supabase/migrations/20261228_buyer_sites.sql` before that pull request is
+merged. The check is `supabase/tests/buyer_sites_test.sql`, with 19 lines
+that should say PASS.
+
+## Bills and results
+
+Bill analysis, Landed cost and Solar and battery read one saved record for
+each site, so a bill is entered once. A buyer can enter it, or your team can
+enter it for them on `/business/bills/`.
+
+- **Checked figures.** Only staff can tick "We have checked these figures
+  against the bill". If the buyer changes anything, the tick is cleared.
+- **Comparison with similar sites.** It uses checked sites only, one for each
+  other company in the same sector, and shows a middle value once five
+  companies have one. Cost a unit also needs the same state. The database
+  sends the middle values only, never another company's name or row.
+- **Prices.** Solar, battery and developer prices are planning estimates.
+  Staff can set real ones for a site under "land2grid team: prices and
+  routes".
+- **Calculations.** `assets/bill/` is copied from the bill analyser. See its
+  README before changing anything there.
 
 ## Onboarding a buyer
 
