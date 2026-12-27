@@ -103,7 +103,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/analytics.js?v=6"></script>
 <script src="assets/icons.js?v=1"></script>
-<script src="assets/auth.js?v=9"></script>
+<script src="assets/auth.js?v=10"></script>
 <script src="assets/auth-ui.js?v=3"></script>
 <script>
 (function () {
@@ -143,7 +143,8 @@
   if (params.get('email')) document.getElementById('login-email').value = params.get('email');
 
   function routeIn() {
-    return A.getAccess().then(function (access) { location.replace(A.destinationFor(access, next)); });
+    // The account page explains a failed load and offers to try again.
+    return A.getAccess().then(function (access) { location.replace(A.destinationFor(access, next)); }, function () { location.replace('/account.html'); });
   }
 
   if (setPasswordFlow) {

@@ -3,7 +3,8 @@
 // team can mark the figures as checked.
 (function () {
   var B = window.L2G_BUSINESS, S = window.L2G_SITES, E = window.L2G_ENGINE, ST = window.L2G_STATES, esc = B.esc, MON = S.MON;
-  var root = document.getElementById('portal'), state, meter;
+  var root = document.getElementById('portal'), state, meter, dirty = false;
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   var SECTOR = { textile: 'Textile', food: 'Food and beverage', cold: 'Cold storage', pharma: 'Pharma', chemical: 'Chemical', metal: 'Metal and foundry', cement: 'Cement', auto: 'Auto and components', plastic: 'Plastic and rubber', paper: 'Paper and packaging', engineering: 'Engineering', datacentre: 'Data centre', hospital: 'Hospital', hotel: 'Hotel', mall: 'Mall or retail', office: 'Office or IT park', education: 'Education', other: 'Other' };
   var VOLT = { '11': '11 or 22 kV', '33': '33 or 66 kV', '132': '110 kV and above' };
@@ -115,12 +116,14 @@
       '<label>Tariff type <select name="category">' + opts({ industry: 'Industry', commercial: 'Commercial' }, i.category) + '</select></label>' +
       '<label>Supply voltage <select name="voltage">' + opts(VOLT, i.voltage) + '</select></label>' +
       field('roofArea', 'Clear roof or land', 'sq m, 0 if none', i.roofArea) +
+      '<label class="full tickline" id="intensive"><input type="checkbox" name="intensive"' + (i.intensive ? ' checked' : '') + '><span>This is a power-intensive plant. <small>Ferro alloy, aluminium, polysilicon, or PV ingot and cell making. These have their own tariff here.</small></span></label>' +
       '<h2 class="full">From the bill</h2>' +
       field('contractDemand', 'Contract demand', 'kVA', i.contractDemand) + field('maxDemand', 'Maximum demand', 'kVA', i.maxDemand) +
       field('powerFactor', 'Power factor', '0.5 to 1', i.powerFactor, ' max="1"') +
       '<label>Bill month <select name="billMonth">' + opts(MON.reduce(function (a, m, k) { a[k] = m; return a; }, {}), i.billMonth || 0) + '</select></label>' +
       field('billTotal', 'Bill total for that month', '₹, without arrears', i.billTotal) +
-      '<div class="full"><p class="lab">Units used each month <small>kWh. One month is enough to start, 12 is best.</small></p><div class="months">' + MON.map(function (m, k) { return field('m' + k, m, '', i.monthly[k]); }).join('') + '</div></div>' +
+      '<div class="full"><p class="lab">Units each month <small>One month is enough to start, 12 is best.</small></p>' +
+        '<label class="unitsin">Which units are these? <select name="unitsIn">' + opts({ kwh: 'kWh', kvah: 'kVAh' }, i.unitsIn || (site || !ST[i.state].kvah ? 'kwh' : 'kvah')) + '</select><small id="units-hint"></small></label><div class="months">' + MON.map(function (m, k) { return field('m' + k, m, '', i.monthly[k]); }).join('') + '</div></div>' +
       '<h2 class="full">When the site uses power</h2>' +
       '<label>Working pattern <select name="shape">' + opts(shapes, i.shape) + '</select></label>' +
       field('workDays', 'Working days a week', '', i.workDays, ' max="7"') +
@@ -128,7 +131,7 @@
       '<details class="full"><summary>Rates, peak units and diesel</summary><div class="pw-form">' +
         field('energyRate', 'Energy rate', '₹ a unit', i.energyRate) + field('demandRate', 'Demand rate', '₹ a kVA a month', i.demandRate) +
         field('otherRate', 'Fuel, duty and other', '₹ a unit', i.otherRate) + field('taxPct', 'Duty or tax on energy', '%', i.taxPct) +
-        field('todPeak', 'Units at peak rates', 'kWh, bill month', tod.peak) + field('todLow', 'Units at the cheapest rate', 'kWh, bill month', tod.low) +
+        field('todPeak', 'Units at peak rates', 'bill month, same units', tod.peak) + field('todLow', 'Units at the cheapest rate', 'bill month, same units', tod.low) +
         field('dieselKwh', 'Diesel units', 'kWh a month', i.dieselKwh) + field('outagesMonth', 'Power cuts', 'a month', i.outagesMonth) + '</div></details>' +
       (ctx.staff ? '<details class="full"><summary>land2grid team: prices and routes</summary><div class="pw-form">' +
         field('exchange', 'Power exchange price', '₹ a unit, at the state border', i.exchange) + field('green', 'Green tariff premium', '₹ a unit', i.green) +
@@ -142,20 +145,38 @@
       sel.innerHTML = '<option value="">' + (r.error ? 'Couldn\'t load companies' : 'Choose a company') + '</option>' + (r.data || []).map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join('');
     });
     wireMeter();
+    wireUnits(!!site);
+    dirty = false;
+    document.getElementById('site-form').addEventListener('input', function () { dirty = true; });
     document.getElementById('form-cancel').addEventListener('click', function () { location.href = state.sites.length ? '/business/bills/' : '/business/'; });
     document.getElementById('site-form').addEventListener('submit', function (e) { e.preventDefault(); save(site, rec); });
     window.scrollTo(0, 0);
+  }
+
+  // Some states bill in kVAh. Reading those as kWh would count the power
+  // factor twice, so the form asks, and starts on what the state uses.
+  function wireUnits(chosen) {
+    var f = document.getElementById('site-form'), st = f.elements.state, u = f.elements.unitsIn, hint = document.getElementById('units-hint');
+    function show() {
+      var s = ST[st.value];
+      document.getElementById('intensive').hidden = !s.intensive;
+      if (!chosen) u.value = s.kvah ? 'kvah' : 'kwh';
+      hint.textContent = s.kvah ? s.name + ' bills in kVAh. Choose the one you copied, and use it for every month.' : 'Bills in this state are usually in kWh.';
+    }
+    u.addEventListener('change', function () { chosen = true; });
+    st.addEventListener('change', show);
+    show();
   }
 
   function wireMeter() {
     var file = document.getElementById('meter-file'), msg = document.getElementById('meter-msg'), no = document.getElementById('meter-no');
     function show(t) { no.hidden = !meter; msg.textContent = t || (meter ? 'Using ' + S.num(meter.days) + ' days of readings.' : 'None added, so we use the working pattern.'); }
     document.getElementById('meter-btn').addEventListener('click', function () { file.click(); });
-    no.addEventListener('click', function () { meter = null; show(); });
+    no.addEventListener('click', function () { meter = null; dirty = true; show(); });
     file.addEventListener('change', function () {
       var f = file.files[0]; if (!f) return;
       show('Reading the file.');
-      window.L2G_METER.readFile(f).then(function (m) { meter = m; show(); }, function (err) { show(METER_ERR[err && err.code] || 'We couldn\'t read this file. Save it as CSV and try again.'); })
+      window.L2G_METER.readFile(f).then(function (m) { meter = m; dirty = true; show(); }, function (err) { show(METER_ERR[err && err.code] || 'We couldn\'t read this file. Save it as CSV and try again.'); })
         .then(function () { file.value = ''; });
     });
     show();
@@ -169,7 +190,16 @@
     if (!company) return stop('Choose the company.', 'company');
     if (!name) return stop('Give the site a name.', 'name');
 
+    // A figure we can't use must not be swapped for the state's usual one in silence.
+    var odd = [].filter.call(f.querySelectorAll('input[type=number]'), function (el) { return el.validity.badInput || +el.value < 0; })[0];
+    if (odd) {
+      var fold = odd.closest('details'); if (fold) fold.open = true;
+      return stop(odd.validity.badInput ? 'One figure isn\'t a number. Correct it or leave it empty.' : 'Figures can\'t be below zero. Correct this one or leave it empty.', odd.name);
+    }
+
     ['sector', 'state', 'category', 'voltage', 'shape'].forEach(function (k) { i[k] = f.elements[k].value || null; });
+    i.unitsIn = f.elements.unitsIn.value;
+    if (ST[i.state].intensive && f.elements.intensive.checked) i.intensive = true; else delete i.intensive;
     i.billMonth = +f.elements.billMonth.value;
     i.monthly = MON.map(function (_, k) { return n('m' + k); });
     if (!i.monthly.some(function (v) { return v > 0; })) return stop('Enter the units for at least one month.', 'm' + i.billMonth);
@@ -202,6 +232,7 @@
       if (r.error) throw r.error;
       var saved = r.data && r.data[0];
       if (!saved) { btn.disabled = false; stop('Someone else changed this site while you had it open, so we didn\'t save over it. Open the page again to see their figures.'); return null; }
+      dirty = false;
       history.replaceState(null, '', '/business/bills/');
       return state.reload(saved.id);
     }).catch(function () { btn.disabled = false; stop('We couldn\'t save this. Check your connection and try again.'); });

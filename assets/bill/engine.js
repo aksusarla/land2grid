@@ -49,6 +49,7 @@
         if (c.useTod !== false) rules.forEach(function (r) {
           if ((r.months && r.months.indexOf(m + 1) < 0) || !inHours(h, r.hours)) return;
           var v = r.mul != null ? r.mul * tb : r.add;
+          if (r.add > 0 && c.bandPeak != null) v = c.bandPeak;
           var up = r.mul != null ? r.mul > 0 : (r.add > 0 || (r.add === 0 && r === rules[0]));
           if (up && c.peakAdd != null) v = c.peakAdd;
           if (!up && c.lowCut != null) v = -c.lowCut;
@@ -144,7 +145,7 @@
     var eff = a.rte, E = (plan.bessKwh || 0) * a.dod, P = plan.bessKw || 0, L = ctx.L;
     var oa = ctx.oa;
     for (var m = 0; m < 12; m++) {
-      var s1 = ctx.sun[m], rate = ctx.T.rate[m], bl = E > 0 ? ctx.blocks[m] : [], mo = { load: 0, solar: 0, bess: 0, off: 0, grid: 0 };
+      var s1 = ctx.sun[m], rate = ctx.T.rate[m], bl = E > 0 ? ctx.blocks[m] : [], fromGrid = 0, mo = { load: 0, solar: 0, bess: 0, off: 0, grid: 0 };
       var offSurplus = 0, room = 0, roomVal = 0, offSun = ctx.sunOff[m];
       for (var t = 0; t < 2; t++) {
         var n = L.days[m][t]; if (!n) continue;
@@ -174,7 +175,7 @@
             got += q; cost += q * src[i].p; take.push([src[i], q]);
           }
           out = got * eff; if (out <= 0) return;
-          take.forEach(function (x) { chg[x[0].h] += x[1]; if (x[0].s) { spill[x[0].h] -= x[1]; } else res[x[0].h] += x[1]; });
+          take.forEach(function (x) { chg[x[0].h] += x[1]; if (x[0].s) { spill[x[0].h] -= x[1]; } else { res[x[0].h] += x[1]; fromGrid += x[1] * n; } });
           var f = out / need;
           b.peak.forEach(function (h) { var q = Math.min(P, res[h]) * f; res[h] -= q; dis[h] += q; val += q * (rate[h] + c.other) * tax; });
           dayB += val - cost; r.bessKwh += out * n; r.bessCycles += out / E * n; mo.bess += out * n;
@@ -195,7 +196,8 @@
         var bk = Math.min(offSurplus * (1 - oa.bank), room, oa.bankCap * mo.load);
         r.offUsed += bk; mo.off += bk; r.offAvoid += bk * roomVal / room - bk * (oa.bankFee || 0);
       }
-      mo.grid = Math.max(0, mo.load - mo.solar - mo.bess - mo.off);
+      // Units bought to charge the battery are grid units too.
+      mo.grid = Math.max(0, mo.load + fromGrid - mo.solar - mo.bess - mo.off);
       r.load += mo.load; r.gridKwh += mo.grid; r.months.push(mo);
     }
     return r;
@@ -234,7 +236,11 @@
     var st = root.L2G_STATES[input.state] || root.L2G_STATES.XX, a = {}, k, assumed = [];
     for (k in DEFAULTS) a[k] = over && over[k] != null ? over[k] : DEFAULTS[k];
     a.yieldOn = a.yieldOn || st.yield; a.yieldOff = a.yieldOff || Math.round(st.yield * 1.08);
-    var v = input.voltage || '11', cat = input.category || 'industry', c = {
+    var v = input.voltage || '11', cat = input.category || 'industry';
+    // Ferro alloy, aluminium and similar plants have their own category in some
+    // states, with other energy rates, surcharges and no time-of-day rates.
+    if (input.intensive && st.intensive && cat === 'industry') st = Object.assign({}, st, { industry: st.intensive.energy, tod: { all: st.intensive.tod }, todText: { all: 'No time-of-day rates for this category.' }, oa: Object.assign({}, st.oa, { css: { industry: st.intensive.css } }) });
+    var c = {
       category: cat, voltage: v, shape: input.shape || '247', shift: input.shift, curve: input.curve || null, meter: input.meter || null, workDays: input.workDays, offLoad: input.offLoad,
       cd: input.contractDemand, pf: input.powerFactor || 0.97, tod: input.tod, billMonth: input.billMonth, peakAdd: input.peakAdd, lowCut: input.lowCut, useTod: input.useTod
     };
@@ -242,11 +248,14 @@
     if (st.todBase && st.todBase[cat] && input.energyRate == null) c.todBaseRate = st.todBase[cat];
     c.demandRate = input.demandRate != null ? input.demandRate : (assumed.push('demand rate'), st.demandSlabs ? null : st.demand[cat]);
     c.other = input.otherRate != null ? input.otherRate : (assumed.push('fuel adjustment and duty'), st.other);
-    c.tax = input.taxPct != null ? input.taxPct / 100 : st.tax;
+    c.tax = input.taxPct != null ? input.taxPct / 100 : (st.tax && assumed.push('electricity tax'), st.tax);
+    if (!input.powerFactor) assumed.push('power factor');
     c.fuel = Math.min(c.other, input.otherRate != null ? c.other : st.other);
     c.pfDiv = st.kvah ? c.pf : 1;
     var ms = (input.monthly || []).slice(0, 12), have = ms.filter(function (x) { return x > 0; });
     if (!have.length) return { error: 'Enter the monthly units to start.' };
+    // Some bills print only kVAh. The model works in kWh, so convert once here.
+    if (input.unitsIn === 'kvah') { ms = ms.map(function (x) { return x > 0 ? x * c.pf : x; }); have = ms.filter(function (x) { return x > 0; }); }
     var avg;
     if (c.meter) { var got = have.length; while (ms.length < 12) ms.push(null); ms = meterMonths(ms, c.meter); have = ms.filter(function (x) { return x > 0; }); if (have.length > got) assumed.push((have.length - got) + (have.length - got === 1 ? ' month' : ' months') + ' of units (from the meter data)'); }
     avg = sum(have) / have.length; c.monthly = []; for (var m = 0; m < 12; m++) c.monthly.push(ms[m] > 0 ? ms[m] : avg);
@@ -255,6 +264,13 @@
     L.load.forEach(function (x) { x[0].forEach(function (y) { peakKw = Math.max(peakKw, y); }); });
     c.md = input.maxDemand || (assumed.push('maximum demand'), Math.round(peakKw / c.pf * 1.1));
     if (!c.cd) { assumed.push('contract demand'); c.cd = Math.round(c.md / 0.9); }
+    // Some states set the energy rate by billing demand, known only now. The
+    // hours of each slot do not change, so the load above still stands.
+    if (st.bands) {
+      var kva = Math.max(c.md, st.minDemand * c.cd), band = st.bands.filter(function (b) { return kva <= b.upTo; })[0];
+      if (input.energyRate == null) c.energyRate = band.rate * st.voltageFactor[v];
+      c.bandPeak = band.peakAdd; T = tariff(st, c);
+    }
     var pick = function (o) { return o == null ? null : typeof o === 'object' ? o[v] : o; }, o = st.oa, oi = input.oa || {}, local = a.plantOn === 'local' && v !== '132', oa = {
       wheeling: oi.wheeling != null ? oi.wheeling : pick(o.wheeling), loss: oi.loss != null ? oi.loss / 100 : pick(local ? o.lossLocal : o.lossGrid),
       css: oi.css != null ? oi.css : (o.css ? pick(o.css[cat]) : null), as: oi.as != null ? oi.as : o.as, bank: o.bank, bankCap: o.bankCap, bankFee: o.bankFee || 0
@@ -276,19 +292,22 @@
     var c = ctx.c, st = ctx.st, base = simulate(ctx, {}), units = base.load, floor = st.minDemand * c.cd, billed = Math.max(c.md, floor);
     var within = Math.min(billed, c.cd), over = Math.max(0, c.md - c.cd);
     var dem = 12 * (demandRate(st, c, within) + over * st.excess * (c.demandRate != null ? c.demandRate : st.demand[c.category]));
+    // Far above contract, part or all of the energy is billed at a penal rate.
+    var ratio = c.md / Math.max(1, c.cd), step = (st.overEnergy || { steps: [] }).steps.filter(function (s) { return ratio > s[0]; }).pop();
+    var penal = step ? units * (st.overEnergy.all ? 1 : over / c.md) * c.energyRate / c.pfDiv * (step[1] - 1) * (1 + c.tax) : 0; dem += penal;
     var total = base.base + dem, m0 = ctx.input.billMonth || 0, mE = 0;
     for (var t = 0; t < 2; t++) for (var h = 0; h < 24; h++) mE += ctx.L.load[m0][t][h] * ctx.L.days[m0][t] * (ctx.T.rate[m0][h] / c.pfDiv + c.other) * (1 + c.tax);
     var modelMonth = mE + dem / 12;
     var idle = Math.max(0, floor - c.md), dRate = c.demandRate != null ? c.demandRate : st.demand[c.category];
     var low = 0, day = 0, dayV = 0; ctx.T.rate.forEach(function (r, m) { ctx.sun[m].forEach(function (g, h) { day += g; dayV += g * r[h]; }); });
     var out = { units: units, energy: base.base, demand: dem, total: total, perUnit: total / units, loadFactor: units / (8760 * Math.max(c.md, 1) * c.pf), modelMonth: modelMonth,
-      billTotal: ctx.input.billTotal || null, gap: ctx.input.billTotal ? modelMonth / ctx.input.billTotal - 1 : null, solarHourRate: dayV / day, billedKva: billed, floorKva: floor, wins: [] };
+      billTotal: ctx.input.billTotal || null, gap: ctx.input.billTotal ? modelMonth / ctx.input.billTotal - 1 : null, solarHourRate: dayV / day, billedKva: billed, floorKva: floor, penal: penal, wins: [] };
     var target = Math.max(100, Math.ceil(c.md * 1.05 / 10) * 10);
     if (idle > 0 && target < c.cd) {
       var sv = 12 * (demandRate(st, c, within) - demandRate(st, c, Math.max(c.md, st.minDemand * target)));
       if (sv > 0) out.wins.push({ k: 'cd', title: 'Contract demand is higher than you use', save: sv, text: 'You are billed for ' + Math.round(billed) + ' kVA but peak at ' + Math.round(c.md) + ' kVA. Bringing the contract down to about ' + target + ' kVA saves this without any equipment.' });
     }
-    if (over > 0) out.wins.push({ k: 'over', title: 'Demand goes over the contract', save: 12 * over * (st.excess - 1) * dRate, text: 'You peak ' + Math.round(over) + ' kVA above contract and pay a penalty rate on it. Raising the contract or shaving the peak removes it.' });
+    if (over > 0) out.wins.push({ k: 'over', title: 'Demand goes over the contract', save: 12 * over * (st.excess - 1) * dRate + penal, text: 'You peak ' + Math.round(over) + ' kVA above contract and pay a penalty rate on it' + (penal ? ', and on ' + (st.overEnergy.all ? 'all your' : 'part of your') + ' energy because the peak is over 120% of the contract' : '') + '. Raising the contract or shaving the peak removes it.' });
     if (st.kvah && c.pf < 0.98) out.wins.push({ k: 'pf', title: 'Power factor can improve', save: units * c.energyRate * (1 / c.pf - 1 / 0.99), text: 'Your state bills in kVAh, so a power factor of ' + c.pf.toFixed(2) + ' adds units you never used. Correcting to 0.99 needs a capacitor or SVG panel.' });
     if (!st.kvah && c.pf < 0.9) out.wins.push({ k: 'pf', title: 'Power factor is below 0.90', save: 0, text: 'Most states add a penalty below 0.90. Check the penalty line on the bill.' });
     return out;
@@ -349,7 +368,7 @@
     var c = capex, e = 0; for (var y = 1; y <= a.years; y++) { var d = Math.pow(1 + a.discount, y); c += om * Math.pow(1 + a.omEsc, y - 1) / d; e += units * Math.pow(1 - a.degr, y - 1) / d; } return e ? c / e : 0;
   }
 
-  function areaCap(ctx) { var r = ctx.input.roofArea; return r > 0 ? r / ctx.a.sqmPerKwp : Infinity; }
+  function areaCap(ctx) { var r = ctx.input.roofArea; return r != null && r >= 0 ? r / ctx.a.sqmPerKwp : Infinity; }
 
   function bestOnsite(ctx) {
     var cap = Math.min(areaCap(ctx), ctx.c.cd), best = { kwp: 0, npv: 0 }, i, n = 40;

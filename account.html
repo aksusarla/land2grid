@@ -185,7 +185,7 @@
 <script src="assets/main.js?v=26"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/icons.js?v=1"></script>
-<script src="assets/auth.js?v=9"></script>
+<script src="assets/auth.js?v=10"></script>
 <script src="assets/auth-ui.js?v=3"></script>
 <script>
 (function () {
@@ -281,16 +281,30 @@
     $('acct').setAttribute('aria-busy', 'false');
   }
 
+  // A failed load is not a pending account, so say what happened.
+  function load() {
+    return A.getProfile().then(render, function () {
+      var st = $('a-status');
+      st.className = 'acct-card status';
+      st.innerHTML = '<div class="a-hero-ic wait" aria-hidden="true">' + ICON.wait + '</div><h2>We couldn’t load your account</h2>' +
+        '<p class="sub" style="margin:.3rem 0 1.25rem;color:var(--b-ink-2)">Check your connection and try again. Nothing about your account has changed.</p>' +
+        '<div class="acct-actions"><button class="a-btn sm" type="button" id="a-retry">Try again</button></div>';
+      $('acct').setAttribute('aria-busy', 'false');
+      $('p-edit').disabled = true;
+      $('a-retry').addEventListener('click', function () { $('p-edit').disabled = false; load(); });
+    });
+  }
+
   client.auth.getSession().then(function (r) {
     if (!(r.data && r.data.session)) { location.replace('login.html?next=account.html'); return; }
-    return A.getProfile().then(render);
+    return load();
   });
   client.auth.onAuthStateChange(function (event) {
     if (event === 'SIGNED_OUT') location.replace('login.html?signedout=1');
   });
   // Pick up an approval without a manual refresh when the tab regains focus.
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && profile && profile.status === 'pending') A.getProfile().then(function (p) { if (p) render(p); });
+    if (document.visibilityState === 'visible' && profile && profile.status === 'pending') A.getProfile().then(function (p) { if (p) render(p); }, function () {});
   });
 
   // ---------- profile edit ----------
@@ -327,7 +341,7 @@
       if (res.error) { U.showAlert($('p-alert'), 'err', U.esc(A.friendlyError(res.error, 'We couldn’t save your changes.'))); return; }
       openEdit(false);
       U.toast('Profile updated');
-      A.getProfile().then(render);
+      load();
     });
   });
 

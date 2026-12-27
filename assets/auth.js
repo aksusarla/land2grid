@@ -50,7 +50,14 @@
       if (!session) return null;
       return c.from('profiles').select(PROFILE_COLUMNS).eq('id', session.user.id).maybeSingle()
         .then(function (r) {
-          if (r.error || !r.data) {
+          // A failed request says nothing about the account, so don't guess
+          // "pending". Callers show a "try again" message instead.
+          if (r.error) {
+            var err = new Error('Couldn\'t load the account');
+            err.code = 'profile_unavailable';
+            throw err;
+          }
+          if (!r.data) {
             return { id: session.user.id, email: session.user.email, role: 'partner', status: 'pending' };
           }
           saveHint(r.data);
@@ -331,7 +338,7 @@
   // and pending users instead of doing its normal action.
   var accessPromise = null;
   function cachedAccess() {
-    if (!accessPromise) accessPromise = getAccess().catch(function () { return { signedIn: false }; });
+    if (!accessPromise) accessPromise = getAccess().catch(function () { accessPromise = null; return { signedIn: false }; });
     return accessPromise;
   }
   document.addEventListener('click', function (e) {
