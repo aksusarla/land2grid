@@ -27,9 +27,13 @@ laptop. That includes our own team, so pausing needs a laptop too. The check is
 2. Run `supabase/tests/reverse_auction_test.sql`. It ends with an error on
    purpose, so nothing is kept. Every line should say PASS.
 3. Merge the pull request.
-4. Once the page is live, run
-   `supabase/migrations/20270101_auction_confirm_bid.sql`, then the test in
-   step 2 again. From then on the database refuses any unconfirmed price.
+4. As soon as the page is live, run
+   `supabase/migrations/20270101_auction_safeguards.sql`, then the test in
+   step 2 again. Until it has run, applications can't be sent, because the
+   database doesn't know the authority letter yet.
+5. For the emails: deploy `supabase/functions/auction-receipts` and set
+   `RESEND_API_KEY` in its secrets. `auctions@land2grid.com` must be on a
+   domain Resend has verified, or set `AUCTION_FROM`.
 
 ## Practice auctions
 
@@ -54,6 +58,7 @@ up with an authenticator app the first time.
 
 **Still to do before the first real one**
 
+- A lawyer's approval of the terms, including what happens if a winner backs out.
 - A check by an outside security tester, and three rehearsals.
 - An engineer's view on the technical points and the acres-a-MWp check.
 - Invitations by email. The site doesn't send any yet, so tell people yourself.
@@ -62,7 +67,6 @@ up with an authenticator app the first time.
 - Identity, ownership and independence checks on bidders, done by hand.
 - A copy of each finished record stored outside Supabase. Download it after
   each auction until then.
-- One active session per bidder.
 
 ## How it is protected
 
@@ -81,6 +85,37 @@ up with an authenticator app the first time.
 - Someone with full database access could still read prices during an auction.
   Keep that to two people who aren't running the deal.
 - The page has no analytics or session recording.
+
+## Terms
+
+Everyone accepts the auction terms before they can do anything: buyer,
+developer and our own team. They must scroll to the end first. The words live
+in `auction.terms`, and an auction keeps the version it began with. The record
+says who accepted, when, and holds a fingerprint of the exact words.
+
+**Version 1 is a draft.** The database refuses to create a real auction until a
+lawyer has checked the terms and an admin runs
+`update auction.terms set approved_at = now() where version = 1;`. To change
+the words, insert version 2. The old one can't be edited.
+
+## The named bidder
+
+The person who sends the application is the only one who can send prices. Page 1
+asks for their name, job title and a signed authority letter. The reviewer must
+check that the letter names the person whose login sent it. Colleagues can
+watch. To change the bidder, open the application again and send it back.
+
+Their prices count from one login at a time. A second login is told so, and can
+take over. The move is recorded and the first stops working at once.
+
+## Emails
+
+In real auctions the named bidder is emailed when a price goes in, at most once
+a minute, so quick bids share an email. It gives the time and fingerprint but
+**not the price**: opening prices are hidden even from us, and Resend keeps
+copies. After the close they get every price they sent. The page asks for
+waiting emails to be sent after each bid and at the close. A failed one is
+tried again at the next bid. Practice auctions send none.
 
 ## Confirming a price
 

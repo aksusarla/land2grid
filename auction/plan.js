@@ -12,15 +12,40 @@ const Plan = (() => {
     ['land', 'Land boundary', 'KML or KMZ', '.kml,.kmz'],
     ['lay', 'Plant layout', 'PDF, DWG or image', '.pdf,.dwg,.dxf,.png,.jpg,.jpeg'],
     ['title', 'Land papers', 'PDF', '.pdf'],
-    ['gridp', 'Grid application or approval', 'PDF', '.pdf']
+    ['gridp', 'Grid application or approval', 'PDF', '.pdf'],
+    ['auth', 'Authority letter', 'PDF, on your letterhead, signed by a director. It names you as the person who can bid for the company', '.pdf']
   ];
   const FIELDS = [
+    ['who', 'Full name'], ['job', 'Job title'],
     ['type', 'Module type', Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [k, v[1]]))],
     ['module', 'Module model'], ['count', 'Number of modules', 'n'],
     ['inverter', 'Inverter model'], ['inverters', 'Number of inverters', 'n'],
     ['almm', 'On the ALMM list?', YESNO], ['land', 'Land status', LAND],
     ['pct', 'Share of land in hand, %', 'n'], ['grid', 'Grid status', GRID]
   ];
+
+  // The pages of the application: files, questions, and which of the checks
+  // below belong there. The last page, for reviewing, has them all.
+  const STEPS = [
+    { id: 'who', t: 'Who is bidding', q: 'Only this person can send prices for your company in this auction.', docs: ['auth'], fields: ['who', 'job'], checks: [] },
+    { id: 'plant', t: 'Your plant', q: 'Start with the PVSyst report. We fill in what we can read from it.', docs: ['rep', 'lay'], fields: ['type', 'module', 'count', 'inverter', 'inverters', 'almm'], checks: [2, 3, 4, 5, 6] },
+    { id: 'land', t: 'Your land', q: 'Show us where the plant goes and how much of the land you hold.', docs: ['land', 'title'], fields: ['land', 'pct'], checks: [0, 1] },
+    { id: 'grid', t: 'Grid connection', q: 'Tell us how far your grid connection has got.', docs: ['gridp'], fields: ['grid'], checks: [] },
+    { id: 'send', t: 'Review and send', q: 'Check everything once. You can\'t change it after you send it, unless we send it back.', docs: [], fields: [], checks: [] }
+  ];
+  const DOC = Object.fromEntries(DOCS.map(d => [d[0], d])), FIELD = Object.fromEntries(FIELDS.map(f => [f[0], f]));
+  // What is still missing or wrong on one page: [the field's id, what to say].
+  function missing(x, step) {
+    const out = [];
+    for (const d of step.docs) if (!x.files[d]) out.push(['u-' + d, 'Add this file.']);
+    for (const k of step.fields) {
+      const v = String(x.f[k] ?? '').trim(), n = Number(v.replace(/[,\s]/g, ''));
+      if (!v) out.push(['a-' + k, typeof FIELD[k][2] === 'object' ? 'Choose one.' : 'Fill this in.']);
+      else if (FIELD[k][2] === 'n' && (!Number.isInteger(n) || n < (k === 'pct' ? 0 : 1) || (k === 'pct' && n > 100))) out.push(['a-' + k, k === 'pct' ? 'Enter a whole number from 0 to 100.' : 'Enter a whole number.']);
+      else if (v.length < 2 && (k === 'who' || k === 'job')) out.push(['a-' + k, 'Write this in full.']);
+    }
+    return out;
+  }
 
   const fmt = n => Number(n).toLocaleString('en-IN', { maximumFractionDigits: 1 });
   const size = kwp => kwp >= 1000 ? fmt(kwp / 1000) + ' MWp' : fmt(kwp) + ' kWp';
@@ -60,7 +85,6 @@ const Plan = (() => {
     return out;
   }
 
-  const done = x => Math.round((DOCS.filter(d => x.files[d[0]]).length + FIELDS.filter(f => String(x.f[f[0]]).trim()).length) / (DOCS.length + FIELDS.length) * 100);
 
   // Suggested technical score: files agree 40, module type 20, ALMM 20,
   // enough power for the buyer 20. The reviewer can change it.
@@ -99,5 +123,5 @@ const Plan = (() => {
     }
   }
 
-  return { TYPES, LAND, GRID, DOCS, FIELDS, fmt, size, energy, blank, checks, done, suggest, read };
+  return { TYPES, LAND, GRID, DOCS, FIELDS, DOC, FIELD, STEPS, missing, fmt, size, energy, blank, checks, suggest, read };
 })();

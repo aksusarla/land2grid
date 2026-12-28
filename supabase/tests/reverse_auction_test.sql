@@ -1,6 +1,6 @@
 -- Reverse auction test: run in Supabase > SQL Editor AFTER
 -- supabase/migrations/20261230_reverse_auction.sql and
--- 20261231_auction_tape.sql and 20270101_auction_confirm_bid.sql.
+-- 20261231_auction_tape.sql and 20270101_auction_safeguards.sql.
 --
 -- It raises an error on purpose at the end so that everything it created,
 -- and the switch it turned on, is rolled back. Every line in the message
@@ -11,8 +11,8 @@ grant all on t_results to public; grant usage on sequence t_results_n_seq to pub
 create function pg_temp.ok(t text, good boolean, got text default '') returns void language sql as
   $f$ insert into t_results(test, outcome) values (t, case when good then 'PASS' else 'FAIL ' || coalesce(got, 'null') end) $f$;
 create function pg_temp.id(k text) returns uuid language sql as $f$ select md5('auction-test-' || k)::uuid $f$;
-create function pg_temp.be(who text, aal text default 'aal2') returns void language sql as
-  $f$ select set_config('request.jwt.claims', json_build_object('sub', case when who = 'bd' then current_setting('t.bd') else pg_temp.id(who)::text end, 'role', 'authenticated', 'aal', aal)::text, true) $f$;
+create function pg_temp.be(who text, aal text default 'aal2', login text default null) returns void language sql as
+  $f$ select set_config('request.jwt.claims', json_build_object('sub', case when who = 'bd' then current_setting('t.bd') else pg_temp.id(who)::text end, 'role', 'authenticated', 'aal', aal, 'session_id', coalesce(login, who || '-1'))::text, true) $f$;
 create function pg_temp.try(q text) returns text language plpgsql as
   $f$ begin execute q; return 'ok'; exception when others then return sqlerrm; end $f$;
 create function pg_temp.a() returns uuid language sql as $f$ select current_setting('t.a')::uuid $f$;
@@ -24,18 +24,19 @@ create function pg_temp.shift(starts interval, ends interval) returns void langu
       update auction.bidders set bid_at = bid_at - interval '10 seconds' where auction_id = pg_temp.a() $f$;
 create function pg_temp.plan(who text[]) returns jsonb language sql as $f$ select jsonb_build_object('starts', now() + interval '10 days', 'apply_by', now() + interval '7 days', 'minutes', 30, 'extra', 5, 'cut', 1,
   'team', jsonb_build_array(current_setting('t.bd')), 'bidders', (select jsonb_agg(jsonb_build_object('company', pg_temp.id('c' || k), 'on_time', case k when 'd1' then 2 else 9 end, 'projects', 10, 'rating', 'A')) from unnest(who) k)) $f$;
-create function pg_temp.app(k text) returns jsonb language sql as $f$ select jsonb_build_object('f', '{"type":"topcon","module":"M","count":"100","inverter":"I","inverters":"2","almm":"yes","land":"reg","pct":"100","grid":"app"}'::jsonb,
-  'files', (select jsonb_object_agg(x, jsonb_build_object('name', x, 'path', pg_temp.a() || '/' || current_setting('t.' || k) || '/' || x || '-abcdefgh1.pdf')) from unnest(array['rep', 'land', 'lay', 'title', 'gridp']) x)) $f$;
+create function pg_temp.app(k text) returns jsonb language sql as $f$ select jsonb_build_object('f', '{"type":"topcon","module":"M","count":"100","inverter":"I","inverters":"2","almm":"yes","land":"reg","pct":"100","grid":"app","who":"Person","job":"Director"}'::jsonb,
+  'files', (select jsonb_object_agg(x, jsonb_build_object('name', x, 'path', pg_temp.a() || '/' || current_setting('t.' || k) || '/' || x || '-abcdefgh1.pdf')) from unnest(array['rep', 'land', 'lay', 'title', 'gridp', 'auth']) x)) $f$;
 
 select set_config('t.bd', (select id::text from public.profiles where role = 'bd' and status = 'approved' limit 1), true);
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
 select pg_temp.id(k), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', k || '@auction-test.in',
   json_build_object('full_name', 'Person ' || k, 'company_name', 'Test Co', 'account_type', t)::jsonb, '{}', now(), now()
-from (values ('b1', 'buyer'), ('b2', 'buyer'), ('d1', 'partner'), ('d2', 'partner'), ('d3', 'partner'), ('d4', 'partner'), ('wait', 'partner'), ('bd2', 'partner')) v(k, t);
+from (values ('b1', 'buyer'), ('b2', 'buyer'), ('d1', 'partner'), ('d2', 'partner'), ('d3', 'partner'), ('d4', 'partner'), ('d1b', 'partner'), ('wait', 'partner'), ('bd2', 'partner')) v(k, t);
 insert into public.companies (id, name) select pg_temp.id('c' || k), 'Auction co ' || k from unnest(array['b1', 'b2', 'd1', 'd2', 'd3', 'd4']) k;
 select set_config('l2g.status_change', 'on', true);
 update public.profiles p set status = 'approved', company_id = pg_temp.id('c' || k) from unnest(array['b1', 'b2', 'd1', 'd2', 'd3', 'd4']) k where p.id = pg_temp.id(k);
 update public.profiles set status = 'approved', role = 'bd' where id = pg_temp.id('bd2');
+update public.profiles set status = 'approved', company_id = pg_temp.id('cd1') where id = pg_temp.id('d1b');
 select set_config('l2g.status_change', '', true);
 grant execute on all functions in schema pg_temp to public;
 
@@ -51,6 +52,12 @@ select pg_temp.ok('A4 a waiting account is refused', x = 'not_approved', x) from
 reset role; set local role anon;
 select pg_temp.ok('A5 a signed-out visitor is refused', x like 'permission denied%', x) from pg_temp.try('select public.auction_home()') x;
 reset role; update auction.settings set real_on = true; set local role authenticated;
+select pg_temp.be('bd');
+select pg_temp.ok('A6 no real auction while the terms are a draft', x = 'terms_draft', x) from pg_temp.try(format('select public.auction_create(%L)', pg_temp.id('cb1'))) x;
+reset role;
+select pg_temp.ok('A7 the words of the terms can''t be edited', x like '%new version%', x) from pg_temp.try('update auction.terms set body = ''[]''') x;
+update auction.terms set approved_at = now(); set local role authenticated;
+create function pg_temp.agree() returns text language sql as $f$ select pg_temp.try(format('select public.auction_agree(%L, 1)', pg_temp.a())) $f$;
 
 -- Setting up
 select pg_temp.be('bd', 'aal1');
@@ -60,9 +67,16 @@ select pg_temp.ok('B2 a developer can''t create one', x = 'not_yours', x) from p
 select pg_temp.be('bd');
 select pg_temp.ok('B3 the buyer must be a company with a buyer login', x = 'no_buyer', x) from pg_temp.try(format('select public.auction_create(%L)', pg_temp.id('cd1'))) x;
 select set_config('t.a', public.auction_create(pg_temp.id('cb1'))::text, true);
+select pg_temp.ok('B3a staff accept the terms too', pg_temp.agree() = 'ok', pg_temp.agree());
 select pg_temp.be('b2');
+select pg_temp.ok('B3b a stranger can''t accept or look', pg_temp.agree() = 'not_yours' and pg_temp.try(format('select public.auction_gate(%L)', pg_temp.a())) = 'not_yours');
 select pg_temp.ok('B4 another buyer can''t open it', x = 'not_yours', x) from pg_temp.try('select pg_temp.view()') x;
 select pg_temp.be('b1');
+select pg_temp.ok('B4a the buyer can''t send a request before accepting', x = 'terms', x) from pg_temp.try(format('select public.auction_request(%L, ''{}'')', pg_temp.a())) x;
+select pg_temp.ok('B4b the buyer is shown the terms', public.auction_gate(pg_temp.a()) ->> 'ok' = 'false' and jsonb_array_length(public.auction_gate(pg_temp.a()) #> '{terms,body}') > 5);
+select pg_temp.ok('B4c an old version can''t be accepted', x = 'moved_on', x) from pg_temp.try(format('select public.auction_agree(%L, 0)', pg_temp.a())) x;
+select pg_temp.be('b1', 'aal1'); select pg_temp.ok('B4d nor with a password alone', pg_temp.agree() = 'two_step', pg_temp.agree()); select pg_temp.be('b1');
+select pg_temp.ok('B4e the buyer accepts', pg_temp.agree() = 'ok' and public.auction_gate(pg_temp.a()) ->> 'ok' = 'true');
 select pg_temp.ok('B5 a request with a silly limit is refused', x = 'bad_cap', x) from pg_temp.try(format('select public.auction_request(%L, ''{"units":"5","state":"AP","start":"Oct 2027","years":15,"cap":600000,"weights":{"price":50,"tech":20,"track":15,"ready":10,"fin":5}}'')', pg_temp.a())) x;
 select pg_temp.ok('B6 so are weights that add up to nothing', x = 'bad_weights', x) from pg_temp.try(format('select public.auction_request(%L, ''{"units":"5","state":"AP","start":"Oct 2027","years":15,"cap":600,"weights":{"price":0,"tech":0,"track":0,"ready":0,"fin":0}}'')', pg_temp.a())) x;
 select public.auction_request(pg_temp.a(), '{"units":"5","state":"AP","start":"Oct 2027","years":15,"cap":600,"weights":{"price":50,"tech":20,"track":15,"ready":10,"fin":5}}');
@@ -82,6 +96,8 @@ select set_config('t.' || k, b ->> 'id', true) from unnest(array['d1', 'd2', 'd3
 select pg_temp.be('d1');
 select pg_temp.ok('C1 an invited developer sees it', jsonb_array_length(public.auction_home() -> 'auctions') = 1);
 select pg_temp.ok('C2 without the buyer''s name', (pg_temp.view()::text || public.auction_home()::text) not like '%Auction co%', pg_temp.view()::text);
+select pg_temp.ok('C2a and can''t apply before accepting the terms', x = 'terms', x) from pg_temp.try(format('select public.auction_apply(%L, %L)', pg_temp.a(), pg_temp.app('d1'))) x;
+do $t$ declare k text; begin foreach k in array array['d2', 'd3', 'd1'] loop perform pg_temp.be(k); perform public.auction_agree(pg_temp.a(), 1); end loop; end $t$;
 select pg_temp.ok('C3 and can''t bid before being verified', pg_temp.bid(500) = 'not_verified', pg_temp.bid(500));
 select pg_temp.ok('C4 an application without files is refused', x = 'no_file_rep', x) from pg_temp.try(format('select public.auction_apply(%L, %L)', pg_temp.a(), pg_temp.app('d1'))) x;
 select pg_temp.ok('C5 it can''t upload into another developer''s folder', x like '%row-level security%', x) from pg_temp.try(format('insert into storage.objects (bucket_id, name) values (''auction-files'', %L)', pg_temp.a() || '/' || current_setting('t.d2') || '/rep-abcdefgh1.pdf')) x;
@@ -89,7 +105,7 @@ select pg_temp.ok('C6 or a file type we don''t take', x like '%row-level securit
 do $t$ declare k text; x text; begin
   foreach k in array array['d1', 'd2', 'd3'] loop
     perform pg_temp.be(k);
-    foreach x in array array['rep', 'land', 'lay', 'title', 'gridp'] loop
+    foreach x in array array['rep', 'land', 'lay', 'title', 'gridp', 'auth'] loop
       insert into storage.objects (bucket_id, name) values ('auction-files', pg_temp.a() || '/' || current_setting('t.' || k) || '/' || x || '-abcdefgh1.pdf');
     end loop;
     if k = 'd2' then perform pg_temp.ok('C7 it can''t point at another developer''s files', pg_temp.try(format('select public.auction_apply(%L, %L)', pg_temp.a(), pg_temp.app('d1'))) = 'no_file_rep'); end if;
@@ -97,7 +113,7 @@ do $t$ declare k text; x text; begin
   end loop;
 end $t$;
 select pg_temp.be('d1');
-select pg_temp.ok('C8 it sees its own 5 files only', count(*) = 5, count(*)::text) from storage.objects where bucket_id = 'auction-files';
+select pg_temp.ok('C8 it sees its own 6 files only', count(*) = 6, count(*)::text) from storage.objects where bucket_id = 'auction-files';
 do $t$ declare n int := 0; m int := 0; begin
   begin delete from storage.objects where bucket_id = 'auction-files'; get diagnostics n = row_count; exception when others then null; end;
   begin update storage.objects set name = name || 'x' where bucket_id = 'auction-files'; get diagnostics m = row_count; exception when others then null; end;
@@ -107,7 +123,7 @@ select pg_temp.ok('C10 it can''t verify itself', x = 'not_yours', x) from pg_tem
 select pg_temp.be('b1');
 select pg_temp.ok('C11 the buyer sees none of the files', count(*) = 0, count(*)::text) from storage.objects where bucket_id = 'auction-files';
 select pg_temp.ok('C12 or who was invited', pg_temp.view()::text !~ 'co d\d', pg_temp.view()::text);
-select pg_temp.be('bd2');
+select pg_temp.be('bd2'); select pg_temp.agree();
 select pg_temp.ok('C13 staff not named for it can''t verify', x = 'not_named', x) from pg_temp.try(format('select public.auction_review(%L, %L, ''{"ok":true,"tech":100,"land":"reg","grid":"yes"}'')', pg_temp.a(), current_setting('t.d1'))) x;
 select pg_temp.be('bd');
 select public.auction_review(pg_temp.a(), current_setting('t.d1')::uuid, '{"ok":false,"note":"Sign the letter"}');
@@ -140,6 +156,15 @@ select pg_temp.ok('E5 a price nobody confirmed is refused, big cut or small', pg
 select pg_temp.ok('E6 1 paisa lower goes in', pg_temp.bid(539) = 'ok' and pg_temp.view() #>> '{me,paise}' = '539');
 select pg_temp.ok('E7 sending it again changes nothing', pg_temp.bid(539) = 'ok');
 select pg_temp.ok('E8 a second bid within a second is refused', pg_temp.bid(538) = 'slow_down', pg_temp.bid(538));
+select pg_temp.be('d1b');
+select pg_temp.ok('E8a a colleague can look', pg_temp.agree() = 'ok' and pg_temp.view() ->> 'seat' = 'dev' and public.auction_gate(pg_temp.a()) ->> 'mine' = 'false');
+select pg_temp.ok('E8b but only the named person can bid', pg_temp.bid(530) = 'not_bidder', pg_temp.bid(530));
+select pg_temp.ok('E8c or move the bidding to their screen', x = 'not_bidder', x) from pg_temp.try(format('select public.auction_here(%L)', pg_temp.a())) x;
+select pg_temp.be('d1', 'aal2', 'd1-2');
+select pg_temp.ok('E8d a second login is told about the first', public.auction_gate(pg_temp.a()) ->> 'elsewhere' = 'true' and pg_temp.bid(530) = 'other_screen', pg_temp.bid(530));
+select public.auction_here(pg_temp.a());
+select pg_temp.be('d1'); select pg_temp.ok('E8e taking over shuts out the first', pg_temp.bid(530) = 'other_screen', pg_temp.bid(530));
+select public.auction_here(pg_temp.a()); select pg_temp.ok('E8f and it can be taken back', public.auction_gate(pg_temp.a()) ->> 'elsewhere' = 'false');
 select pg_temp.ok('E9 a developer can''t bid for someone else', x = 'ok' and pg_temp.view() #>> '{me,paise}' = '539', x) from pg_temp.try(format('select public.auction_bid(%L, 539, false, %L)', pg_temp.a(), current_setting('t.d2'))) x;
 select pg_temp.be('d4'); select pg_temp.ok('E10 one not invited can''t look or bid', pg_temp.bid(300) = 'not_yours' and pg_temp.try('select pg_temp.view()') = 'not_yours');
 select pg_temp.be('d2', 'aal1'); select pg_temp.ok('E11 a password alone isn''t enough to bid', pg_temp.bid(549) = 'two_step', pg_temp.bid(549));
@@ -186,6 +211,14 @@ select pg_temp.be('d1'); select pg_temp.ok('F8 the others learn only that it was
 select pg_temp.be('bd');
 select pg_temp.ok('G1 the record is complete and intact', public.auction_record(pg_temp.a()) ->> 'intact' = 'true', public.auction_record(pg_temp.a())::text);
 select pg_temp.ok('G1b every price in it was confirmed', count(*) >= 4 and bool_and(r #>> '{detail,confirmed}' = 'true'), count(*)::text) from jsonb_array_elements(public.auction_record(pg_temp.a()) -> 'rows') r where r ->> 'what' in ('opening', 'bid');
+select pg_temp.ok('G1c and says who accepted which words', count(*) = 7 and count(distinct r #>> '{detail,words}') = 1, count(*)::text) from jsonb_array_elements(public.auction_record(pg_temp.a()) -> 'rows') r where r ->> 'what' = 'accepted_terms';
+select pg_temp.ok('G1d nobody logged in can read the emails', x like 'permission denied%', x) from pg_temp.try('select public.mail_auction_take()') x;
+reset role;
+select set_config('t.mail', public.mail_auction_take()::text, true);
+select pg_temp.ok('G1e emails during the auction never carry a price', count(*) = 3 and bool_and(m::text !~ 'paise'), current_setting('t.mail')) from jsonb_array_elements(current_setting('t.mail')::jsonb) m where m ->> 'kind' = 'bid';
+select pg_temp.ok('G1f the statement lists every price of that bidder only', count(*) = 3 and bool_or(m ->> 'email' = 'd1@auction-test.in' and m::text ~ '540' and m::text ~ '539' and m::text !~ '550|560'), current_setting('t.mail')) from jsonb_array_elements(current_setting('t.mail')::jsonb) m where m ->> 'kind' = 'statement';
+select pg_temp.ok('G1g nothing is sent twice', public.mail_auction_take() = '[]');
+set local role authenticated; select pg_temp.be('bd');
 select pg_temp.ok('G2 the refused look by unnamed staff is in it', public.auction_record(pg_temp.a())::text ~ '"refused"');
 reset role;
 select pg_temp.ok('G3 score by hand: 545 is 36.67 on price for half the marks, plus 16, 13.5, 10 and 4', round(score, 4) = round(18.333333 + 43.5, 4), score::text) from auction.ranking(pg_temp.a()) where bidder_id = current_setting('t.d3')::uuid;
@@ -197,7 +230,7 @@ alter table auction.log enable trigger log_no_edits;
 set local role authenticated; select pg_temp.be('bd');
 select pg_temp.ok('G6 and if they switch that off, the record says which entry changed', x ->> 'intact' = 'false' and (select r ->> 'paise' from jsonb_array_elements(x -> 'rows') r where r ->> 'no' = x ->> 'bad_no') = '541') from public.auction_record(pg_temp.a()) x;
 do $t$ declare t text; begin
-  foreach t in array array['auctions', 'bidders', 'log', 'settings'] loop perform pg_temp.ok('G7 no direct access to ' || t, pg_temp.try('select * from auction.' || t) like 'permission denied%'); end loop;
+  foreach t in array array['auctions', 'bidders', 'log', 'settings', 'terms', 'agreements', 'mail'] loop perform pg_temp.ok('G7 no direct access to ' || t, pg_temp.try('select * from auction.' || t) like 'permission denied%'); end loop;
 end $t$;
 
 -- Practice
