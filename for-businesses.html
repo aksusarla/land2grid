@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
 <link rel="stylesheet" href="assets/offerings.css?v=5">
 <link rel="stylesheet" href="assets/brand.css?v=15">
-<link rel="stylesheet" href="assets/for-businesses.css?v=6">
+<link rel="stylesheet" href="assets/for-businesses.css?v=7">
 </head>
 <body>
 
@@ -80,6 +80,20 @@
 </div>
 </div>
 </div>
+
+<section id="reverse-auction">
+<div class="wrap">
+<div class="biz-auction-head">
+<div>
+<span class="eyebrow">Reverse auction</span>
+<h2>Developers compete to power your business</h2>
+</div>
+<a class="btn" href="#enquiry" id="ask-auction">Ask for an auction</a>
+</div>
+<video class="biz-auction-film" id="auction-film" muted loop playsinline preload="none" aria-label="Animation of a reverse auction. You say what power you need, we check the developers, they bid the price down live, you see the best offer and choose who powers your business."><source src="assets/video/reverse-auction-wide.mp4" type="video/mp4" media="(min-width:40.01rem)"><source src="assets/video/reverse-auction-phone.mp4" type="video/mp4"></video>
+<button type="button" class="biz-auction-toggle" id="auction-toggle" hidden>Pause animation</button>
+</div>
+</section>
 
 <section class="band-stone" id="problem">
 <div class="wrap">
@@ -269,6 +283,7 @@
 <option>Solar + BESS</option>
 <option>Wind-solar hybrid</option>
 <option>Power trading on the exchange</option>
+<option>Reverse auction</option>
 </select>
 
 <label for="message">Anything else we should know?</label>
@@ -468,5 +483,6 @@
   });
 })();
 </script>
+<script src="assets/auction-film.js?v=1" defer></script>
 </body>
 </html>

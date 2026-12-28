@@ -95,3 +95,12 @@
   .biz-segments li{display:block}
   .biz-segments a{display:grid;grid-template-columns:6rem 1fr;grid-template-rows:auto auto;align-content:center;column-gap:1rem;row-gap:.15rem}
 }
+
+/* reverse auction animation. The still behind it shows until the film loads,
+   and stays when a visitor prefers less motion. */
+.biz-auction-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.25rem 2rem}
+.biz-auction-head .btn{flex:none;background:var(--b-gold,#fbbf24);color:var(--b-ink,#0f2219)}
+.biz-auction-head .btn:hover{background:var(--b-forest,#16332a);color:var(--b-on-dark,#f4f5f1)}
+.biz-auction-film{display:block;width:100%;height:auto;aspect-ratio:16/9;margin-top:var(--space-md);border-radius:10px;background:var(--b-stone,#f3f4f1) url(video/reverse-auction-wide.jpg) center/cover no-repeat}
+.biz-auction-toggle{margin-top:.75rem;padding:.25rem 0;border:0;background:none;color:var(--b-ink-2,#4a5a52);font:inherit;font-size:.92rem;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+@media (max-width:40rem){.biz-auction-film{aspect-ratio:4/5;background-image:url(video/reverse-auction-phone.jpg)}}
