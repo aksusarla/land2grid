@@ -129,7 +129,8 @@ do $t$ declare n int; begin
 end $t$;
 reset role;
 
--- T7: approved user sees all projects and state files, but not other companies' documents
+-- T7: approved user sees state files, but no projects or documents outside their own company.
+-- After 20261229_offers_and_available_sites.sql, 'projects visible' should be 0 here.
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('t.user'), 'role', 'authenticated')::text, true);
 insert into t_results(test, outcome) select 'T7 approved: projects visible', count(*)::text from public.projects;

@@ -32,6 +32,7 @@ Sourced electricity data, options and rules for power buyers in India.
 
 ## Insights
 
+- [Solar at your own site: which ALMM rules apply from 2027](https://land2grid.com/insights/almm-behind-the-meter-solar-rules-2027.html)
 - [ALMM List-II for Net-Metering and Open Access: What MNRE's 16 December 2026 Order Means](https://land2grid.com/insights/almm-list-ii-net-metering-open-access-mnre-order-december-2026.html)
 - [The group captive model, explained after the 2026 rule changes](https://land2grid.com/insights/group-captive-model-explained.html)
 - [What a land aggregator actually does on a solar project](https://land2grid.com/insights/what-is-a-land-aggregator.html)

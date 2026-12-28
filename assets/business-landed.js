@@ -15,14 +15,17 @@
     var rec = state.site.record, h = S.alertBox(x);
     if (!ok.length) return h + '<div class="surface"><p class="s-empty">We can\'t cost any route yet. Add the roof or land area and the contract demand on the <a href="/business/bills/?edit=1">Bill analysis</a> page.</p></div>';
     var best = ok.slice().sort(function (a, b) { return b.gain - a.gain; })[0];
-    var most = ok.filter(function (r) { return r.year1 != null; }).sort(function (a, b) { return b.year1 - a.year1; })[0];
+    // A year's saving once the plant's own cost is counted. Year 1 cash alone
+    // would flatter the routes where the buyer pays for the plant up front.
+    ok.forEach(function (r) { r.net = r.units ? r.gain * r.units : null; });
+    var most = ok.filter(function (r) { return r.net != null; }).sort(function (a, b) { return b.net - a.net; })[0];
     var off = ok.filter(function (r) { return r.place === 'off'; })[0];
     var max = Math.max.apply(null, ok.map(function (r) { return Math.max(r.landed, r.worth); })) * 1.05;
 
     h += S.hero(
-      best.gain > 0 ? { k: NAME[best.id], big: rate(best.landed) + ' a unit', p: 'At your meter, with every cost counted. It replaces grid power worth ' + rate(best.worth) + '.' }
+      best.gain > 0 ? { k: 'Lowest cost: ' + NAME[best.id].charAt(0).toLowerCase() + NAME[best.id].slice(1), big: rate(best.landed) + ' a unit', p: 'At your meter, with every cost counted. It replaces grid power worth ' + rate(best.worth) + '.' }
         : { k: 'At today\'s charges', h: 'No route beats the grid', p: 'The closest is ' + NAME[best.id].toLowerCase() + ', at ' + rate(best.landed) + ' against ' + rate(best.worth) + '.' },
-      most && most.year1 > 0 ? { k: 'Saves the most in a year', h: NAME[most.id] + ', ' + S.inr(most.year1), p: most.capital > 0 ? 'You would put in ' + S.inr(most.capital) + '.' : 'You would put in no capital.', link: ['/business/sizing/', 'See the right size'] } : null);
+      most && most.net > 0 ? { k: 'Biggest saving from one route', h: NAME[most.id] + ', ' + S.inr(most.net) + ' a year', p: 'On ' + S.kwp(most.size) + ', after the cost of the plant. ' + (most.capital > 0 ? 'You would put in ' + S.inr(most.capital) + '.' : 'You would put in no capital.') + ' Your plan can combine routes.', link: ['/business/sizing/', 'See your plan'] } : null);
 
     h += S.surface('Cost at your meter, by route', '₹ a unit', S.key(GROUP.map(function (g) { return [g[0], g[1]]; }).concat([['Grid power it replaces', 'v']])) +
       ok.map(function (r) {
@@ -31,14 +34,14 @@
         }), max, rate(r.landed), r.worth);
       }).join('') +
       '<p class="foot">A route saves money when its bar stops short of the line. Solar replaces daytime power, so it is set against the daytime rate and not your average.' +
-      (off ? ' Off-site routes are costed on a ' + S.kwp(off.size) + ' plant.' : '') + '</p>' +
+      (off ? ' Off-site routes are costed on a ' + S.kwp(off.size) + ' plant' + (x.ctx.a.plantOn === 'local' && x.ctx.c.voltage !== '132' ? ' on your own discom\'s network. A plant on the state grid costs more to bring in; see what could move the cost.' : '.') : '') + '</p>' +
       '<details><summary>Show the numbers</summary>' + S.table([['Route']].concat(GROUP.map(function (g) { return [g[0], 1]; }), [['At your meter', 1], ['Replaces', 1]]), ok.map(function (r) {
         return [NAME[r.id]].concat(GROUP.map(function (g) { return rate(g[2].reduce(function (a, k) { return a + r.parts[k][1]; }, 0)); }), [rate(r.landed), rate(r.worth)]);
       })) + '</details>');
 
-    h += S.surface('What each route asks of you', 'Year 1', S.table([['Route'], ['Size', 1], ['Your capital', 1], ['Saved a unit', 1], ['Saved in year 1', 1]], ok.map(function (r) {
-      return [NAME[r.id], r.size ? S.kwp(r.size) : 'As needed', r.capital > 0 ? S.inr(r.capital) : 'None', rate(r.gain), r.year1 != null ? S.inr(r.year1) : 'Depends on units'];
-    })), true);
+    h += S.surface('What each route asks of you', 'After the cost of the plant', S.table([['Route'], ['Size', 1], ['Your capital', 1], ['Saved a unit', 1], ['Saved in a year', 1]], ok.map(function (r) {
+      return [NAME[r.id], r.size ? S.kwp(r.size) : 'As needed', r.capital > 0 ? S.inr(r.capital) : 'None', rate(r.gain), r.net != null ? S.inr(r.net) : 'Depends on units'];
+    })) + '<p class="foot in">Where you own the plant, its price is spread over ' + x.ctx.a.years + ' years at ' + S.pct(x.ctx.a.discount) + ' a year and taken off the saving.</p>', true);
 
     var mv = off ? E.movers(rec.inp, rec.over || {}, 'group', off.size) : null, left = '', right = '';
     if (mv && mv.list.length) left = S.surface('What could move the cost', 'Group captive, one change at a time', S.table([['Change'], ['New cost', 1], ['Moves by', 1]], mv.list.map(function (q) {

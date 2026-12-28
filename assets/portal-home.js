@@ -1,6 +1,5 @@
-// Partner workspace overview (/workspace/): every project the
-// account can see as one table, what land2grid needs from the partner,
-// the latest updates and the state roadmaps. /workspace/?project=<id>
+// Partner workspace overview (/workspace/): what land2grid needs from the
+// partner, sites open to them, then a card for each of their projects. /workspace/?project=<id>
 // opens one project: where it sits on its state's roadmap, what happens
 // next, what to have ready and its shared links.
 (function () {
@@ -12,8 +11,11 @@
     if (!ctx) return;
     var projects = ctx.projects;
     if (!projects.length) {
-      root.innerHTML = '<div class="surface"><p class="s-empty">Your login isn\'t linked to any projects yet. ' +
-        'Ask your land2grid contact to add you, or write to <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.</p></div>';
+      P.setHead({ title: 'Overview', sub: 'Projects you take up with us will show here.' });
+      root.innerHTML = '<div id="sites-band"></div><section class="surface nexts"><a href="/workspace/screening/"><b>Have your own site?</b><span>Send it to us for a grid and land check &rarr;</span></a>' +
+        '<a href="/workspace/estimator/"><b>What would the fees be?</b><span>Published charges for your MW, state by state &rarr;</span></a></section>' +
+        '<p class="early">Expecting to see a project here? Ask your land2grid contact to add you to it.</p>';
+      sitesBand(ctx);
       return;
     }
     var states = [];
@@ -63,19 +65,6 @@
   }
 
 
-  // One segmented track per workstream: a segment for every step,
-  // filled when it's done. Shows where a project is held up at a glance.
-  function tracks(m) {
-    return '<div class="tracks" role="img" aria-label="' + esc(m.pct + '% done, step ' + m.current.num + ' of ' + m.total + '. ' +
-      m.lanes.map(function (l) { return l.name + ' ' + l.done + ' of ' + l.total; }).join(', ')) + '">' +
-      m.lanes.map(function (l) {
-        var seg = '';
-        for (var i = 0; i < l.total; i++) seg += '<i' + (i < l.done ? ' class="on"' : '') + '></i>';
-        return '<div class="trk"><span class="trk-k">' + esc(l.name) + '</span><span class="trk-s">' + seg + '</span>' +
-          '<span class="trk-n">' + l.done + '/' + l.total + '</span></div>';
-      }).join('') + '<div class="trk-foot">' + m.pct + '% &middot; step ' + m.current.num + ' of ' + m.total + '</div></div>';
-  }
-
   // What the partner has to do now, ahead of everything else on the page.
   function waiting(projects) {
     var items = [];
@@ -96,55 +85,40 @@
       '</section>';
   }
 
-  function summary(projects, states, team) {
-    var mw = 0, tracked = 0, pctSum = 0, done = 0, total = 0, need = 0, needP = 0;
-    projects.forEach(function (p) {
-      mw += Number(p.capacity) || 0;
-      if (p._map && p._map.has) {
-        tracked++;
-        pctSum += p._map.pct;
-        done += p._map.done;
-        total += p._map.total;
-        var n = needs(p._map).length;
-        need += n;
-        if (n) needP++;
-      }
-    });
-    var off = projects.length - tracked;
-    var cells = [
-      ['Projects', String(projects.length), '', off ? plural(off, 'project', 'projects') + ' not yet marked on a roadmap' : 'All marked on their state roadmap', ''],
-      ['Capacity', P.fmtNum(mw, 1), 'MW', 'Across ' + plural(states.length, 'state', 'states'), ''],
-      ['Roadmap progress', tracked ? String(Math.round(pctSum / tracked)) : '–', tracked ? '% average' : '', tracked ? done + ' of ' + total + ' steps done' : 'Not marked yet', ''],
-      ['To have ready', String(need), need === 1 ? 'item' : 'items', need ? 'For the current step on ' + plural(needP, 'project', 'projects') : 'Nothing asked of you right now', need ? ' you' : '']
-    ];
-    // The land, legal and finance teams don't collect partner documents.
-    if (team) cells.pop();
-    return '<div class="surface summary">' + cells.map(function (c) {
-      return '<div><div class="k">' + esc(c[0]) + '</div><div class="v">' + esc(c[1]) + (c[2] ? '<small>' + esc(c[2]) + '</small>' : '') + '</div>' +
-        '<div class="d' + c[4] + '">' + esc(c[3]) + '</div></div>';
+  // How far a workstream has got, from the words our team typed.
+  // 0 not started, 1 under way, 2 done. Unfamiliar words read as 1.
+  function level(t) {
+    t = String(t || '').trim();
+    if (!t || /^(-|–|to be acquired|yet to|not )/i.test(t)) return 0;
+    if (/^(acquired|secured|owned|registered|leased|granted|approved|signed)\b/i.test(t)) return 2;
+    return 1;
+  }
+  function stat(k, t, lv) {
+    return '<span class="ws-st"><i class="pips p' + lv + '" aria-hidden="true"><u></u><u></u></i><span><small>' + k + '</small>' + esc(t || 'Not started') + '</span></span>';
+  }
+
+  // One card a project: the three things that decide whether it gets built,
+  // then the roadmap step once our team has set it.
+  function projectCards(projects, team) {
+    return '<div class="sec-h"><h2>' + (team ? 'Projects' : 'Your projects') + '</h2></div><div class="cards">' + projects.map(function (p) {
+      var m = p._map, has = m && m.has, n = has ? needs(m).length : 0, days = has ? P.daysSince(p._stepSince) : null;
+      return '<a class="pcard" href="' + esc(projectHref(p)) + '"><header><span><b>' + esc(p.name) + '</b><small>' + esc(p.state) + '</small></span><span class="mw">' + esc(P.fmtNum(p.capacity, 1)) + '<small>MW</small></span></header>' +
+        '<div class="ws-sts">' + stat('Land', p.land, level(p.land)) + stat('Grid', p.connectivity, level(p.connectivity)) + stat('Power buyer', p.ppa, level(p.ppa)) + '</div>' +
+        (has ? '<div class="now-l"><small>Step ' + m.current.num + ' of ' + m.total + (days != null ? ', ' + (days ? plural(days, 'day', 'days') : 'since today') : '') + '</small><b>' + esc(m.current.title) + '</b>' + bar(m.pct, m.pct + '% of the roadmap done') + '</div>' : '') +
+        '<footer><span>Updated ' + esc(P.fmtDate(p.last_updated)) + '</span>' + (team ? '' : n ? '<span class="st you">' + plural(n, 'item', 'items') + ' needed</span>' : '<span>Nothing needed from you</span>') + '</footer></a>';
     }).join('') + '</div>';
   }
 
-  function projectTable(projects, team) {
-    return '<section class="surface"><div class="s-head"><h2>Path to first power</h2><small>Steps done in each workstream. Select a project to open it</small></div>' +
-      '<div class="tbl-wrap"><table class="tbl tbl-projects"><thead><tr><th scope="col">Project</th><th scope="col" class="num">MW</th><th scope="col">Stage</th>' +
-      '<th scope="col">Path to first power</th><th scope="col" class="hm">Current step</th><th scope="col" class="hm num">Days in step</th>' +
-      (team ? '' : '<th scope="col" class="hm">From you</th>') + '<th scope="col" class="hm">Updated</th></tr></thead><tbody>' +
-      projects.map(function (p) {
-        var m = p._map, has = m && m.has;
-        var days = has ? P.daysSince(p._stepSince) : null;
-        var n = has ? needs(m).length : 0;
-        return '<tr class="row" data-href="' + esc(projectHref(p)) + '">' +
-          '<td class="c-name"><a class="name" href="' + esc(projectHref(p)) + '">' + esc(p.name) + '</a><span class="sub">' + esc(p.state) + '</span></td>' +
-          '<td class="num c-mw" data-label="MW">' + esc(P.fmtNum(p.capacity, 1)) + '</td>' +
-          '<td class="c-stage">' + badge(p) + '</td>' +
-          '<td class="c-prog">' + (has ? tracks(m) : '<div class="prog">' + bar(0, 'Not marked yet') +
-            '<span>' + (m ? 'Not marked yet' : 'No roadmap yet') + '</span></div>') + '</td>' +
-          '<td class="hm c-step" data-label="Current step">' + (has ? esc(m.current.title) + (m.current.who ? '<span class="sub">' + esc(m.current.who) + '</span>' : '') : '<span class="sub">' + esc(p.land || '') + '</span>') + '</td>' +
-          '<td class="hm num c-days" data-label="Days in step">' + (days != null ? days : '&ndash;') + '</td>' +
-          (team ? '' : '<td class="hm c-you" data-label="From you">' + (n ? '<span class="st you">' + plural(n, 'item', 'items') + '</span>' : '<span class="st idle">Nothing now</span>') + '</td>') +
-          '<td class="hm c-upd" data-label="Updated">' + esc(P.fmtDate(p.last_updated)) + '</td></tr>';
-      }).join('') + '</tbody></table></div></section>';
+  // The offer, ahead of the paperwork: sites a partner can take up now.
+  function sitesBand(ctx) {
+    return ctx.client.rpc('available_sites').then(function (r) { return r.error ? null : r.data || []; }, function () { return null; }).then(function (list) {
+      var el = document.getElementById('sites-band');
+      if (!el || !list) return;
+      var mw = list.reduce(function (a, s) { return a + Number(s.capacity_mw || 0); }, 0), states = list.map(function (s) { return s.state; }).filter(function (s, i, a) { return a.indexOf(s) === i; });
+      el.innerHTML = '<section class="hero one"><div><span class="k">Available sites</span><h2>' + (list.length ? plural(list.length, 'site', 'sites') + ', ' + esc(P.fmtNum(mw)) + ' MW, open to partners now' : 'Looking for your next site?') + '</h2><p>' +
+        (list.length ? 'In ' + states.map(esc).join(', ') + '. See how far land, grid and buyer have got, and ask us for the details.' : 'See where our pipeline is, state by state, and tell us what you want to build.') + '</p></div>' +
+        '<div class="hero-act"><a class="wbtn gold" href="/workspace/sites/">' + (list.length ? 'See the sites' : 'See the pipeline') + ' &rarr;</a></div></section>';
+    });
   }
 
   function updateTitle(u, p) {
@@ -174,23 +148,14 @@
   }
 
   function render(ctx, projects, states, docsBy) {
-    var tracked = projects.filter(function (p) { return p._map && p._map.has; }).length;
+    var mw = projects.reduce(function (a, p) { return a + (Number(p.capacity) || 0); }, 0), ask = !ctx.team && projects.some(function (p) { return needs(p._map).length; });
     P.setHead({
-      sub: plural(projects.length, 'project', 'projects') + ' in ' + states.map(esc).join(', ') +
-        (tracked < projects.length ? '. ' + (projects.length - tracked) + ' not yet marked on a roadmap.' : '.'),
-      actions: ctx.team ? '' : '<a class="wbtn primary" href="/workspace/documents/">Upload a document &rarr;</a>'
+      sub: plural(projects.length, 'project', 'projects') + ', ' + esc(P.fmtNum(mw, 1)) + ' MW, in ' + states.map(esc).join(', ') + '.',
+      actions: ctx.team ? '' : '<a class="wbtn" href="/workspace/documents/">Upload a document</a>'
     });
-    var h = (ctx.team ? '' : waiting(projects)) + summary(projects, states, ctx.team) + projectTable(projects, ctx.team) +
-      recent(ctx, projects);
-
-    root.innerHTML = h;
-
-    document.querySelectorAll('tr.row[data-href]').forEach(function (tr) {
-      tr.addEventListener('click', function (e) {
-        if (e.target.closest('a')) return;
-        location.href = tr.getAttribute('data-href');
-      });
-    });
+    root.innerHTML = (ask ? waiting(projects) : '') + (ctx.team ? '' : '<div id="sites-band"></div>') + projectCards(projects, ctx.team) +
+      ((ctx._recent || []).length ? recent(ctx, projects) : '');
+    if (!ctx.team) sitesBand(ctx);
   }
 
   // ---------------- One project ----------------
@@ -227,9 +192,9 @@
             '<span class="n">' + l.done + ' / ' + l.total + '</span></li>';
         }).join('') + '</ul></div></section>';
     } else {
-      left += '<section class="surface"><div class="s-head"><h2>Current step</h2></div><p class="s-empty">' +
-        (m ? m.total + ' steps from land to first power in ' + esc(p.state) + '. land2grid will mark where this project stands soon.'
-           : 'The ' + esc(p.state) + ' roadmap isn\'t published yet, so progress can\'t be shown.') + '</p>' + ws + '</section>';
+      left += '<section class="surface"><div class="s-head"><h2>Where it stands</h2></div>' + ws.replace('class="wstreams"', 'class="wstreams first"') + '<p class="s-empty">' +
+        (m ? 'The ' + esc(p.state) + ' roadmap has ' + m.total + ' steps from land to first power. Your land2grid contact hasn\'t set this project\'s step yet.'
+           : 'The ' + esc(p.state) + ' roadmap isn\'t published yet, so progress can\'t be shown.') + '</p></section>';
     }
 
     var right = '';
