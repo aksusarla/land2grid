@@ -13,6 +13,11 @@ dashboards. Product rules: PRD 5 in Google Drive.
 | Admin and BD | Practice auctions, and real ones once they are switched on | Set up, check applications, watch, pause, add time, download the record |
 | Signed out, or waiting for approval | A log in link, or "We're still checking your account" | Nothing |
 
+**Laptops and desktops only.** On a phone or tablet the front page still shows,
+but there is no login, and anyone already logged in is asked to open it on a
+laptop. That includes our own team, so pausing needs a laptop too. The check is
+`handheld` in `auction/app.js`.
+
 ## Turning it on
 
 1. Supabase > **SQL Editor** > run the whole of
@@ -22,6 +27,13 @@ dashboards. Product rules: PRD 5 in Google Drive.
 2. Run `supabase/tests/reverse_auction_test.sql`. It ends with an error on
    purpose, so nothing is kept. Every line should say PASS.
 3. Merge the pull request.
+4. As soon as the page is live, run
+   `supabase/migrations/20270101_auction_safeguards.sql`, then the test in
+   step 2 again. Until it has run, applications can't be sent, because the
+   database doesn't know the authority letter yet.
+5. For the emails: deploy `supabase/functions/auction-receipts` and set
+   `RESEND_API_KEY` in its secrets. `auctions@land2grid.com` must be on a
+   domain Resend has verified, or set `AUCTION_FROM`.
 
 ## Practice auctions
 
@@ -46,6 +58,7 @@ up with an authenticator app the first time.
 
 **Still to do before the first real one**
 
+- A lawyer's approval of the terms, including what happens if a winner backs out.
 - A check by an outside security tester, and three rehearsals.
 - An engineer's view on the technical points and the acres-a-MWp check.
 - Invitations by email. The site doesn't send any yet, so tell people yourself.
@@ -54,7 +67,6 @@ up with an authenticator app the first time.
 - Identity, ownership and independence checks on bidders, done by hand.
 - A copy of each finished record stored outside Supabase. Download it after
   each auction until then.
-- One active session per bidder.
 
 ## How it is protected
 
@@ -74,6 +86,71 @@ up with an authenticator app the first time.
   Keep that to two people who aren't running the deal.
 - The page has no analytics or session recording.
 
+## Terms
+
+Everyone accepts the auction terms before they can do anything: buyer,
+developer and our own team. They must scroll to the end first. The words live
+in `auction.terms`, and an auction keeps the version it began with. The record
+says who accepted, when, and holds a fingerprint of the exact words.
+
+**Version 1 is a draft.** The database refuses to create a real auction until a
+lawyer has checked the terms and an admin runs
+`update auction.terms set approved_at = now() where version = 1;`. To change
+the words, insert version 2. The old one can't be edited.
+
+## The named bidder
+
+The person who sends the application is the only one who can send prices. Page 1
+asks for their name, job title and a signed authority letter. The reviewer must
+check that the letter names the person whose login sent it. Colleagues can
+watch. To change the bidder, open the application again and send it back.
+
+Their prices count from one login at a time. A second login is told so, and can
+take over. The move is recorded and the first stops working at once.
+
+## The bidding room
+
+It opens 30 minutes before the start. Buyers and developers press **Ask to
+join**. A card appears on every named land2grid person's screen, with **Let in**
+and **Refuse**. Letting someone in emails them a six-digit code. They accept the
+terms again and enter it. Five wrong tries or ten minutes ends a code, and they
+can ask for a new one after a minute. People can still join once the auction is
+live, but **someone from land2grid must have the page open to let them in**.
+
+The database refuses a live bid from any login that isn't in the room. A second
+login has to ask for itself. In a practice auction the code also shows on
+screen. In a real one, if the email service is down nobody new can get in, so
+check it on the morning of every auction.
+
+In practice, **Open the bidding room** sets the start ten minutes away, and
+**Start the auction** begins it.
+
+## Guides
+
+Short tips open once on each main screen, and **Guide** in the header brings
+them back. The words are in `TIPS` in `auction/app.js`.
+
+## Emails
+
+In real auctions the named bidder is emailed when a price goes in, at most once
+a minute, so quick bids share an email. It gives the time and fingerprint but
+**not the price**: opening prices are hidden even from us, and Resend keeps
+copies. After the close they get every price they sent. The page asks for
+waiting emails to be sent after each bid and at the close. A failed one is
+tried again at the next bid. Practice auctions send none.
+
+## Confirming a price
+
+Every opening price and every bid opens a box first. A drop of more than 10%
+(or an opening price under half the limit) has to be typed a second time. The
+keyboard starts on **Go back**, and a double click can't run on into Confirm.
+If the auction closes, pauses, or the price changes on another screen, the box
+shuts and nothing is sent.
+
+There is no code for each bid, on purpose: a late text message could cost
+someone the auction. In a real auction a verified developer enters a code from
+their authenticator app when they open it, before the clock matters.
+
 ## If something goes wrong
 
 - **Trouble during the live round:** press **Pause**. **Resume** gives back the
@@ -82,8 +159,8 @@ up with an authenticator app the first time.
   or show the buyer the prices you have.
 - **The site was down when the clock ran out:** the auction has closed. Cancel
   it, tell everyone, and run it again.
-- **A wrong price:** it stands. A cut of more than 10% asks the bidder to
-  confirm first.
+- **A wrong price:** it stands. The bidder confirmed it in a box that showed it
+  in figures, in words and as a monthly amount, and the record says so.
 
 ## Changing it
 

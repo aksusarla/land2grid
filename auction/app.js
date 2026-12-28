@@ -6,7 +6,7 @@
 // (supabase/migrations/20261230_reverse_auction.sql). This file draws what
 // auction_view() returns for the person signed in, and sends their actions.
 (() => {
-  const { TYPES, LAND, GRID, DOCS, FIELDS, fmt, size, energy } = Plan;
+  const { TYPES, LAND, GRID, DOCS, FIELDS, DOC, FIELD, STEPS, fmt, size, energy } = Plan;
   const $ = id => document.getElementById(id), app = $('app');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const html = (el, h) => { if (el && el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } };
@@ -23,7 +23,8 @@
     not_yours: 'You can\'t open or change this auction.', not_approved: 'Your account isn\'t approved yet.', moved_on: 'This auction has moved on. We\'ve refreshed the page.',
     real_off: 'Real auctions are switched off for now.', not_named: 'Only the people named for this auction can do that.', closed: 'The auction isn\'t taking bids now.',
     not_verified: 'We haven\'t verified your application yet.', no_opening: 'You didn\'t send an opening price, so you can\'t bid in this round.', paused: 'The auction is paused. You can bid again when it resumes.',
-    slow_down: 'That was very quick. Wait a second and press again.', too_late: 'Applications have closed. Contact the land2grid team.', few_bidders: 'Choose at least three developers, so there is real competition.',
+    room_shut: 'The bidding room isn\'t open now.', not_in_room: 'Join the bidding room first.', terms: 'Accept the auction terms first.', terms_draft: 'A lawyer has to approve the auction terms before a real auction can be set up.', not_bidder: 'Only the person named in your company\'s authority letter can send prices.', other_screen: 'Your bidding is open on another screen.',
+    sure: 'Confirm the price before it can go in. Press the button again.', slow_down: 'That was very quick. Wait a second and press again.', too_late: 'Applications have closed. Contact the land2grid team.', few_bidders: 'Choose at least three developers, so there is real competition.',
     no_buyer: 'That company has no approved buyer login yet.', no_test_logins: 'There is no approved test login to share it with.', need_reason: 'Tell us why, in a few words.',
     bad_note: 'Write a short note first.', bad_date: 'Pick a date and time in the future.', bad_apply_by: 'Applications must close before the auction starts, and not in the past.', bad_minutes: 'Set a length between 5 and 240 minutes.',
     bad_extra: 'Set extra time between 0 and 30 minutes, and no longer than the auction.', bad_cut: 'Set the smallest cut as a whole number from 1 to 50 paise.', bad_record: 'A developer has more projects on time than projects in all. Check the records.',
@@ -40,8 +41,11 @@
   let mates = [];                             // the open developer seats in a practice auction
   let clock = null;                           // { at: performance.now() when it ends, left }
   let page = '';                              // 'review:<id>', 'choose:<id>', 'plan' or 'cancel'
-  let drawn = '', timer = 0, turn = 0, misses = 0, sure = 0, busy = false;
+  let drawn = '', timer = 0, turn = 0, misses = 0, busy = false, door = '';
+  let asked = null;                           // the price waiting in the confirm box
   let app0 = null;                            // the application being filled in
+  let room = null, tour = null;               // auction_room(), and the guide that is open
+  let gate = null, me0 = '', beats = 0;       // what auction_gate() says, and the name on this account
   let seen = null;                            // what the reviewer's own read found
   let weights = null;
 
@@ -124,8 +128,9 @@
       <div class="act"><button class="go">Send request</button>${msg('bad')}</div></form>`;
     },
     submitted: v => `<h1>We have your request</h1><p class="q">Our team is checking it. The next step opens here once they approve it.</p><div class="panel"><dl><dt>Power</dt><dd>${ask(v)}</dd><dt>Most you'd pay</dt><dd>${rs(v.cap)} a unit</dd><dt>Scoring</dt><dd>${scoring(v)}</dd></dl></div>`,
-    scheduled: v => `<h1>${day(v.starts)}, ${hour(v.starts)}</h1><p class="q">That's your auction. ${v.invited} developers are invited, and only those we verify can bid.</p>
-      <div class="panel"><ul><li><span class="n">Applications close</span><b>${day(v.apply_by)}</b></li><li><span class="n">Auction, ${v.minutes} minutes</span><b>${day(v.starts)}</b></li><li><span class="n">You choose, or choose no one</span><b>After it closes</b></li></ul></div><p class="q">Scoring: ${scoring(v)}.</p>`,
+    scheduled: v => `<p class="q">Your auction is on</p><h1 class="date">${day(v.starts)}<br>${hour(v.starts)}</h1><p class="q">${v.invited} developers are invited. Only those we verify can bid.</p>
+      <div class="panel"><ol class="line3">${[[day(v.apply_by), 'Applications close'], [hour(Date.parse(v.starts) - 18e5), 'Bidding room opens. Ask to join from this page'], [hour(v.starts), `Auction runs for ${v.minutes} minutes`], ['After it closes', 'You choose a developer, or no one']].map(x => `<li><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')}</ol></div>
+      <div class="panel"><h2>How offers are scored</h2><ul class="mix">${MATTERS.map(m => { const n = Math.round(share(v.weights, m[0]) * 100); return `<li><span>${m[1]}</span><span class="track"><i style="width:${n}%"></i></span><b>${n}%</b></li>`; }).join('')}</ul></div>`,
     short: () => `<h1>Too few developers sent a price</h1><p class="q">A live auction needs at least three. Our team will contact you about a new date, or show you the prices we have.</p>`,
     live: v => `${quote('Your auction', ask(v), [['Leading', '₹<span id="best"></span><span id="since"></span>'], ['Cheapest', '<span id="low"></span>'], ['Your limit', rs(v.cap)]])}
       <div class="floor"><section class="tall">${plot('Tariff, ₹ a unit')}</section>
@@ -160,31 +165,93 @@
       if (me.status === 'sent') return `<h1>We're checking your application</h1><p class="q">You can send your opening price here once we verify it.</p><div class="panel">${found(me.app)}</div>`;
       if (me.status === 'verified') return `<h1>You're verified</h1><p class="q">${ask(v)}. Auction on ${day(v.starts)} at ${hour(v.starts)}. Highest price allowed ${rs(v.cap)} a unit.</p>
         <form id="bid" class="panel bid" novalidate><div class="act"><label for="price">Opening price, ₹ a unit<input id="price" inputmode="decimal" autocomplete="off" style="min-height:60px;font-size:22px"></label><button class="go">${me.paise ? 'Change it' : 'Send'}</button></div>${msg()}</form>
-        <p class="q">Quote one price delivered to the buyer's meter, with all charges in, fixed for the whole contract. Without an opening price you can't join the live round.</p>`;
+        <p class="q">Quote one price delivered to the buyer's meter, with all charges in, fixed for the whole contract. Without an opening price you can't join the live round.</p>
+        <p class="q">The bidding room opens at ${hour(Date.parse(v.starts) - 18e5)} on the day. Ask to join from this page.</p>`;
       return DEV.apply(v);
     },
+    // One page at a time, like a job application. Everything is saved in this
+    // browser as they go, and the last page shows it all before it is sent.
     apply(v) {
-      const a = app0, bad = Plan.checks(a, v.need.units).some(c => c[0] === false);
-      return `<h1>Earn your place</h1><p class="q">${ask(v)}. Apply by ${day(v.apply_by)}, ${hour(v.apply_by)}. A stronger plan scores higher in the auction.</p>
-      ${v.me.note ? `<div class="panel"><h2>Our team asked for changes</h2><p>${esc(v.me.note)}</p></div>` : ''}
-      <div class="two"><div><div class="panel"><div class="top"><h2>Your files</h2>${v.practice ? '<button class="txt" data-do="sample">Use sample files</button>' : ''}</div><p id="said" class="${a.failed ? 'bad' : 'good'}" role="status" style="min-height:1.5em">${esc(a.said || '')}</p>
-      <ul class="files">${DOCS.map(d => { const f = a.files[d[0]]; return `<li><span class="dot ${f ? 'y' : ''}" aria-hidden="true">${f ? '✓' : ''}</span><span class="n">${d[1]}<small style="overflow-wrap:anywhere">${esc(f ? f.name : d[2])}</small></span><label class="file">${f ? 'Replace' : 'Add'}<span class="vh"> ${d[1]}</span><input type="file" id="u-${d[0]}" accept="${d[3]}"></label></li>`; }).join('')}</ul></div>
-      <form id="apply" novalidate><div class="panel"><h2>Your plan</h2><div class="grid">${FIELDS.map(f => `<label for="a-${f[0]}">${f[1]}${typeof f[2] === 'object' ? select('a-' + f[0], f[2], a.f[f[0]], 1) : `<input id="a-${f[0]}" maxlength="200"${f[2] ? ' inputmode="numeric"' : ''} value="${esc(a.f[f[0]])}">`}</label>`).join('')}</div>
-      <div id="why"${bad ? '' : ' hidden'} style="margin-top:16px"><label for="a-note">Explain what doesn't match<textarea id="a-note" rows="2" maxlength="500">${esc(a.note)}</textarea></label></div></div>
-      <div class="act"><button class="go">Send application</button>${msg('bad')}</div></form><p class="q">Only you and the land2grid team can open these files.</p></div>
-      <aside class="panel side"><div class="top"><div class="pct" id="pct"></div><span class="q">complete</span></div><div class="meter" style="margin:12px 0 18px"><i id="mt"></i></div>${outline(a.land)}${found(a)}<div id="chk" style="margin-top:14px"></div>
-      ${a.files.lay && a.files.lay.name === 'sample-layout.pdf' ? '<button class="line" data-do="fix">Use the corrected sample layout</button>' : ''}</aside></div>`;
+      const a = app0, n = Math.min(a.step || 0, STEPS.length - 1), p = STEPS[n], last = n === STEPS.length - 1, open = STEPS.map(x => !Plan.missing(a, x).length);
+      const reach = k => k <= n || open.slice(0, k).every(Boolean), wrong = a.tried ? Object.fromEntries(Plan.missing(a, p)) : {}, all = Plan.checks(a, v.need.units);
+      const err = k => wrong[k] ? `<small class="bad" id="e-${k}">${wrong[k]}</small>` : '', aria = k => wrong[k] ? ` aria-invalid="true" aria-describedby="e-${k}"` : '';
+      const file = k => { const d = DOC[k], f = a.files[k]; return `<div class="up${f ? ' has' : ''}"><span class="n"><strong>${d[1]}</strong><small style="overflow-wrap:anywhere">${esc(f ? f.name : d[2] + '.')}</small>${err('u-' + k)}</span>${f ? '<span class="dot y" aria-hidden="true">✓</span>' : ''}<label class="file">${f ? 'Replace' : 'Choose file'}<span class="vh"> ${d[1]}</span><input type="file" id="u-${k}" accept="${d[3]}"${aria('u-' + k)}></label></div>`; };
+      const field = k => { const f = FIELD[k], c = typeof f[2] === 'object'; return `<label for="a-${k}">${f[1]}${c ? select('a-' + k, f[2], a.f[k], 1).replace('<select', '<select' + aria('a-' + k)) : `<input id="a-${k}" maxlength="200"${f[2] ? ' inputmode="numeric"' : ''}${aria('a-' + k)} value="${esc(a.f[k])}">`}${err('a-' + k)}</label>`; };
+      const shown = k => { const f = FIELD[k], x = a.f[k]; return esc(typeof f[2] === 'object' ? f[2][x] : x) || '<span class="bad">Missing</span>'; };
+      const sum = (x, k) => `<section class="panel"><div class="top"><h2>${x.t}</h2><button type="button" class="txt" data-step="${k}">Edit<span class="vh"> ${x.t}</span></button></div><dl>${x.fields.map(f => `<dt>${FIELD[f][1]}</dt><dd>${shown(f)}</dd>`).join('')}${x.docs.map(d => `<dt>${DOC[d][1]}</dt><dd style="overflow-wrap:anywhere">${a.files[d] ? esc(a.files[d].name) : '<span class="bad">Missing</span>'}</dd>`).join('')}</dl></section>`;
+      const facts = p.id === 'plant' ? found({ rep: a.rep }) : p.id === 'land' ? found({ land: a.land }) : '';
+      const sample = a.files.lay && a.files.lay.name === 'sample-layout.pdf' && (last || p.id === 'plant') ? '<div class="act"><button type="button" class="line" data-do="fix">Use the corrected sample layout</button></div>' : '';
+      return `<div class="wiz"><nav aria-label="Application pages"><h1>Your application</h1><p class="q">${ask(v)}</p><ol>${STEPS.map((x, k) => `<li><button type="button" data-step="${k}"${k === n ? ' aria-current="step"' : ''}${reach(k) ? '' : ' disabled'}><span class="dot ${k !== n && open[k] && k < STEPS.length - 1 ? 'y' : ''}" aria-hidden="true">${k !== n && open[k] && k < STEPS.length - 1 ? '✓' : k + 1}</span>${x.t}</button></li>`).join('')}</ol><p class="q">Apply by ${day(v.apply_by)}, ${hour(v.apply_by)}. Your answers are saved in this browser.</p>${v.practice ? '<button type="button" class="line" data-do="sample">Fill in with samples</button>' : ''}</nav>
+      <form id="apply" novalidate>${v.me.note ? `<div class="panel ask"><h2>Our team asked for changes</h2><p>${esc(v.me.note)}</p></div>` : ''}
+      <p class="q at">Page ${n + 1} of ${STEPS.length}</p><h2 class="big" id="page-h" tabindex="-1">${p.t}</h2><p class="q">${p.q}</p>
+      <p id="said" class="${a.failed ? 'bad' : 'good'}" role="status">${esc(a.said || '')}</p>
+      ${last ? STEPS.slice(0, -1).map(sum).join('') + `<section class="panel"><h2>Do your files and answers agree?</h2>${checkList(all)}${sample}</section>
+        <div id="why"${all.some(c => c[0] === false) ? '' : ' hidden'}><section class="panel"><label for="a-note">Something doesn't match. Tell us why, or go back and fix it<textarea id="a-note" rows="3" maxlength="500">${esc(a.note)}</textarea></label></section></div>`
+        : `<section class="panel">${p.docs.map(file).join('')}</section>${facts || (p.id === 'land' && a.land) ? `<section class="panel">${p.id === 'land' ? outline(a.land) : ''}${facts}</section>` : ''}<section class="panel"><div class="grid">${p.fields.map(field).join('')}</div></section><div id="chk"></div>${sample}`}
+      <div class="act foot3">${n ? `<button type="button" class="line" data-step="${n - 1}">Back</button>` : ''}<button class="go">${last ? 'Send application' : 'Save and continue'}</button>${msg('bad')}</div>
+      <p class="q">Only you and the land2grid team can open your files.</p></form></div>`;
     },
+
     short: v => `<h1>The auction hasn't started</h1><p class="q">Fewer than three developers sent an opening price. Our team will write to you about what happens next.${v.me.paise ? ' Nobody has seen your price.' : ''}</p>`,
     live: v => v.me.paise == null ? '<h1>This auction has started</h1><p class="q">You didn\'t send an opening price in time, so you can\'t take part in this round.</p>' : `${quote('Your bid', ask(v), [['Your tariff', '<span id="mine"></span>'], ['On price alone', '<span id="ps"></span>'], ['Limit', rs(v.cap)]])}
-      <div class="floor devf"><section class="tall">${plot('Your tariff, ₹ a unit')}</section>
-      <section class="ticket"><div class="bartop"><b>Lower your tariff</b><span>${paise(v.cut)} or more at a time</span></div><div class="rankline"><span class="rank" id="rk" aria-live="polite"></span><span class="q" id="of"></span></div>
+      <div class="devf"><section class="ticket"><div class="bartop"><b>Lower your tariff</b><span>${paise(v.cut)} or more at a time</span></div><div class="rankline"><span class="rank" id="rk" aria-live="polite"></span><span class="q" id="of"></span></div>
       <form id="bid" class="bid" novalidate><div class="act"><label for="price">New tariff, ₹ a kWh<span class="step"><button type="button" class="line" data-by="-1" aria-label="Lower by ${paise(v.cut)}">−</button><input id="price" inputmode="decimal" autocomplete="off" value="${((v.me.paise - v.cut) / 100).toFixed(2)}"><button type="button" class="line" data-by="1" aria-label="Raise by ${paise(v.cut)}">+</button></span></label><button class="go">Submit bid</button></div>${msg()}</form></section>
       <section><div class="bartop"><h2>Ranking</h2><small>Other bidders are hidden</small></div><table><tbody id="board"></tbody></table><p class="note" id="receipt"></p></section></div>`,
     closed: v => v.place ? `<h1>You finished ${nth(v.place)} at ${rs(v.me.paise)}</h1><p class="q">The buyer is choosing now. Your offer stands until they do.</p>${DEV.receipt(v)}` : '<h1>The auction has closed</h1><p class="q">You didn\'t have a price in this one.</p>',
     decided: v => `<h1>${{ you: 'The buyer chose you', none: 'The buyer chose no one', other: 'The buyer chose another developer' }[v.result]}</h1><p class="q">${v.result === 'you' ? `Next, you both agree the contract at ${rs(v.me.paise)} a unit. Our team will contact you.` : 'Thank you for bidding.'}</p>${v.place ? DEV.receipt(v) : ''}`,
     receipt: v => `<div class="panel"><h2>Your receipt</h2><p>${rs(v.me.paise)} a unit, received ${day(v.me.at)} at ${exact(v.me.at)}.</p><p class="q" style="overflow-wrap:anywhere">Fingerprint ${esc(v.me.receipt)}. Keep it: it proves what you bid and when.</p></div>`
   };
+
+  // ---------------- The logo while something loads ----------------
+  // The half-sun opens from its horizon. The markup is in index.html, so it is
+  // there before this file is.
+  const BOOT = $('boot').outerHTML;
+  const loader = t => BOOT.replace(/(<p class[^>]*>)[^<]*/, (_, a) => a + t);
+  // Already on screen? Then only the words change, so it doesn't blink.
+  const loading = t => { look('door'); if (app.children.length === 1 && $('boot')) text($('boot').lastElementChild, t); else app.innerHTML = loader(t); };
+
+  // ---------------- Before anyone starts ----------------
+  const termsText = () => gate.terms.body.map((x, k) => `<h2>${k + 1}. ${esc(x.h)}</h2><ul>${x.p.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`).join('') + `<p class="q">Version ${gate.terms.version}</p>`;
+  // Joining the bidding room: ask, be let in, enter the code from the email.
+  const JOIN = ['Ask to join', 'We let you in', 'Enter your code'];
+  const path = n => `<ol class="path">${JOIN.map((t, i) => `<li${i === n ? ' aria-current="step"' : i < n ? ' class="past"' : ''}><span class="dot ${i < n ? 'y' : ''}" aria-hidden="true">${i < n ? '✓' : i + 1}</span>${t}</li>`).join('')}</ol>`;
+  const about = v => `<div class="when"><b>${v.phase === 'live' ? 'The auction is on now' : 'Starts in <span id="count"></span>'}</b><small>${ask(v)}</small></div>`;
+  const ROOM = {
+    outside: v => `${path(0)}<h1>Join the bidding room</h1><p class="q">Someone from land2grid lets each person in, like in a video call.</p>${about(v)}
+      <div class="act"><button class="go big" data-do="knock">Ask to join</button></div>${msg('bad')}`,
+    waiting: v => `${path(1)}${loader('Asking to be let in')}<p class="q">Keep this page open. When we let you in, a code goes to ${esc(room.email)}.</p>${about(v)}
+      ${solo() ? '<div class="act"><button class="line" data-seat="">Practice: switch to land2grid and let yourself in</button></div>' : `<p class="q">Waiting long? Call <a href="tel:${PHONE.replace(/ /g, '')}">${PHONE}</a>.</p>`}`,
+    let_in: v => `${path(2)}<h1>We've let you in</h1><p class="q">Accept the terms, then enter the 6-digit code we sent to <b>${esc(room.email)}</b>. It works for 10 minutes.</p>
+      ${room.code ? `<p class="hint">Practice only: your code is <b>${room.code}</b>. In a real auction it comes only by email.</p>` : ''}
+      <form id="enter" class="panel" novalidate><label class="tick" for="again-yes"><input type="checkbox" id="again-yes">${v.seat === 'dev' ? 'I accept the auction terms. Every price I confirm is a firm offer.' : 'I accept the auction terms.'}</label>
+      <details><summary>Read the terms again</summary><div class="terms" tabindex="0" role="region" aria-label="Auction terms">${termsText()}</div></details>
+      <label for="door-code">Your code<input id="door-code" class="digits" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label>
+      <button class="go big">Enter the room</button>${msg('bad')}</form>
+      <p class="q">No email? Check spam, or <button type="button" class="txt" data-do="newCode">send a new code</button>.</p>`,
+    refused: () => `<h1>We couldn't let you in</h1><p class="q">Call us and we'll sort it out. You can ask again after a minute.</p><div class="act"><a class="go" href="tel:${PHONE.replace(/ /g, '')}">Call ${PHONE}</a><button class="line" data-do="knock">Ask again</button></div>${msg('bad')}`,
+    // Inside, before the start.
+    inside: v => `<p class="ok">✓ You're in the bidding room</p><h1 class="count" id="count"></h1><p class="q">until the auction starts at ${hour(v.starts)}. This page changes by itself. Keep it open.</p>
+      ${v.seat === 'dev' ? `<form id="bid" class="panel bid" novalidate><div class="act"><label for="price">Your opening price, ₹ a unit<input id="price" inputmode="decimal" autocomplete="off" placeholder="${(v.me.paise / 100).toFixed(2)}"></label><button class="go">Change it</button></div>${msg()}</form>` : `<div class="panel"><p style="margin:0">You'll see every offer live by bidder number, best score first. Names appear when it closes.</p></div>`}
+      <div class="act"><button class="line" data-do="guide">Show me how it works</button></div>`
+  };
+  const solo = () => view && view.practice && home && home.role === 'team';
+  const GATE = {
+    terms: () => `<h1>Read and accept the auction terms</h1><p class="q">Everyone in an auction accepts the same terms: buyers, developers and land2grid. Scroll to the end to accept.</p>
+      ${gate.terms.draft ? '<p class="warn">These terms are a draft for practice auctions. A lawyer is still to check them.</p>' : ''}
+      <div class="panel terms" id="terms" tabindex="0" role="region" aria-label="Auction terms">${termsText()}</div>
+      <form id="agree" novalidate><label class="tick" for="yes"><input type="checkbox" id="yes" disabled>I have read these terms and accept them${gate.company && view.seat !== 'team' && !(home && home.role === 'team') ? ' for ' + esc(gate.company) : ''}.</label>
+      <div class="act"><button class="go" id="agree-go" disabled>Accept and continue</button>${msg('bad')}</div></form><p class="q">Your name, the time and the exact wording go into the auction's record.</p>`,
+    screen: () => `<h1>Your bidding is open on another screen</h1><p class="q">Prices count from one login at a time. If you carry on here, the other screen stops working for bids at once.</p><div class="act"><button class="go" data-do="here">Use this screen instead</button>${msg('bad')}</div><p class="q">If that wasn't you, call us now on <a href="tel:${PHONE.replace(/ /g, '')}">${PHONE}</a> and change your password.</p>`
+  };
+  // Where someone is at the door: 'outside' to 'inside', or null when the room
+  // doesn't matter. A developer without an opening price sends that first.
+  const atDoor = v => !room || !room.open || v.seat === 'team' || !['scheduled', 'live'].includes(v.phase) || (v.seat === 'dev' && (v.me.status !== 'verified' || v.me.paise == null)) ? null
+    : room.status !== 'in' ? room.status : v.phase === 'scheduled' ? 'inside' : null;
+  // Which of those pages is in the way, if any. Once it's all over, neither is.
+  const blocked = v => !gate || ['decided', 'cancelled'].includes(v.phase) || (v.phase === 'closed' && v.seat !== 'buyer') ? null
+    : !gate.ok ? 'terms' : gate.elsewhere && ['scheduled', 'live'].includes(v.phase) && (!room || !room.open || room.status === 'in') ? 'screen' : null;
+  const readTerms = () => { const t = $('terms'); if (t && t.scrollTop + t.clientHeight >= t.scrollHeight - 24) $('yes').disabled = false; };
+  document.addEventListener('scroll', e => { if (e.target.id === 'terms') readTerms(); }, true);
 
   // ---------------- The land2grid team ----------------
   const recordForm = (k, b) => `<div class="grid"><label for="r-${k}-on_time">Projects on time<input id="r-${k}-on_time" type="number" min="0" value="${b.on_time ?? 0}"></label><label for="r-${k}-projects">Projects in all<input id="r-${k}-projects" type="number" min="0" value="${b.projects ?? 0}"></label>
@@ -211,16 +278,17 @@
     scheduled(v) {
       const priced = v.bidders.filter(b => b.priced).length;
       return `<h1>${day(v.starts)}, ${hour(v.starts)}</h1><p class="q">${esc(v.title)}. ${v.minutes} minutes, ${v.extra} extra for late bids, smallest cut ${paise(v.cut)}. ${priced} of ${v.bidders.length} opening prices are in. Nobody can see them until it starts.</p>
-      <div class="panel"><h2>Applications</h2><ul>${v.bidders.map(b => { const f = b.app && b.app.f; return `<li><span class="n"><strong>${esc(b.name)}</strong><small>${b.status === 'verified' ? [esc(kit(f && f.type, b.app && b.app.rep && +b.app.rep.kwp)), 'Technical score ' + b.tech].filter(Boolean).join(' · ') : STAT[b.status]}</small></span>${b.status === 'sent' && v.named ? `<button class="go" data-go="review:${b.id}">Check</button>` : `<span class="${b.status === 'verified' ? 'good' : 'q'}">${b.status === 'verified' ? (b.priced ? 'Verified, price in' : 'Verified') : 'Waiting'}</span>`}</li>`; }).join('')}</ul></div>
+      <div id="inroom"></div>
+      <div class="panel"><h2>Applications</h2><ul>${v.bidders.map(b => { const f = b.app && b.app.f; return `<li><span class="n"><strong>${esc(b.name)}</strong><small>${b.status === 'verified' ? [esc(kit(f && f.type, b.app && b.app.rep && +b.app.rep.kwp)), 'Technical score ' + b.tech].filter(Boolean).join(' · ') : STAT[b.status]}</small></span>${b.status === 'sent' && v.named ? `<button class="go" data-go="review:${b.id}">Check</button>` : b.status === 'verified' && v.named && f && b.app.files ? `<button class="line" data-go="review:${b.id}">Verified, open again</button>` : `<span class="${b.status === 'verified' ? 'good' : 'q'}">${b.status === 'verified' ? (b.priced ? 'Verified, price in' : 'Verified') : 'Waiting'}</span>`}</li>`; }).join('')}</ul></div>
       <div class="act"><button class="line" data-go="plan">Change settings or developers</button></div>`;
     },
     review(v) {
       const b = v.bidders.find(x => x.id === page.slice(7)), a = b.app, s = seen || {}, ready = s.id === b.id && s.ready;
       const x = { rep: s.rep, land: s.land, lay: s.lay, f: a.f }, off = ready && a.rep && s.rep && a.rep.kwp && Math.abs(s.rep.kwp / a.rep.kwp - 1) > .01;
-      return `<h1>${esc(b.name)}</h1><p class="q">Compare what they told us with their files, then verify or send it back.</p><div class="two"><div>
+      return `<h1>${esc(b.name)}</h1><p class="q">Compare what they told us with their files, then verify or send it back. Check that the authority letter names ${esc(a.f.who || 'the bidder')}, on the company's letterhead, signed by a director.</p><div class="two"><div>
       <div class="panel"><h2>What their files say</h2>${ready ? found(x) || '<p class="q">We couldn\'t read figures from these files. Check them by eye.</p>' : '<p class="q">Reading their files again…</p>'}${s.said ? `<p class="bad">${esc(s.said)}</p>` : ''}${off ? '<p class="bad">The figures they sent don\'t match this file. Treat this one with care.</p>' : ''}</div>
       <div class="panel"><h2>What they told us</h2><dl>${FIELDS.map(f => `<dt>${f[1]}</dt><dd>${esc(typeof f[2] === 'object' ? f[2][a.f[f[0]]] : a.f[f[0]])}</dd>`).join('')}${a.note ? `<dt>Their note</dt><dd>${esc(a.note)}</dd>` : ''}</dl></div>
-      <div class="panel"><h2>Files</h2><ul>${DOCS.map(d => `<li><span class="n">${d[1]}<small style="overflow-wrap:anywhere">${esc(a.files[d[0]].name)}</small></span><button class="line" data-file="${esc(a.files[d[0]].path)}" data-name="${esc(a.files[d[0]].name)}">Download</button></li>`).join('')}</ul></div></div>
+      <div class="panel"><h2>Files</h2><ul>${DOCS.filter(d => a.files[d[0]]).map(d => `<li><span class="n">${d[1]}<small style="overflow-wrap:anywhere">${esc(a.files[d[0]].name)}</small></span><button class="line" data-file="${esc(a.files[d[0]].path)}" data-name="${esc(a.files[d[0]].name)}">Download</button></li>`).join('')}</ul></div></div>
       <form id="verify" class="panel side" novalidate><h2>Automatic checks</h2>${ready ? checkList(Plan.checks(x, v.need.units)) + outline(s.land) : ''}
       <div class="grid" style="margin-top:14px"><label for="v-land">Land, from the papers${select('v-land', LAND, a.f.land)}</label><label for="v-grid">Grid, from the papers${select('v-grid', GRID, a.f.grid)}</label></div>
       <label for="v-tech" style="margin-top:14px">Technical score, out of 100<input id="v-tech" type="number" min="0" max="100" value="${ready ? Plan.suggest(x, v.need.units) : ''}"></label><small style="margin:6px 0 14px">Suggested from the checks, module type and ALMM listing. Change it if you disagree.</small>
@@ -257,7 +325,7 @@
   // ---------------- Drawing ----------------
   // The page is rebuilt only when something structural changes, so a refresh
   // from the server never wipes a form someone is filling in.
-  const shape = v => JSON.stringify([v.id, v.seat, v.phase, page, v.chosen, v.note, v.starts, v.named, v.cancelled, v.me && [v.me.status, v.me.note, v.me.paise != null], page ? 0 : (v.bidders || []).map(b => [b.id, b.status, b.priced]), page.startsWith('review') && seen && [seen.id, seen.ready]]);
+  const shape = v => JSON.stringify([v.id, v.seat, v.phase, page, v.chosen, v.note, v.starts, v.named, v.cancelled, v.me && [v.me.status, v.me.note, v.me.paise != null], page ? 0 : (v.bidders || []).map(b => [b.id, b.status, b.priced]), page.startsWith('review') && seen && [seen.id, seen.ready], blocked(v), gate && gate.mine, atDoor(v), room && [room.open, room.code]]);
 
   function draw(force) {
     const v = view;
@@ -267,38 +335,46 @@
     if (page && !(fits && fits.includes(v.phase))) page = '';
     const s = shape(v);
     if (force || s !== drawn) {
-      drawn = s; sure = 0;
+      drawn = s;
       const role = { buyer: BUYER, dev: DEV, team: TEAM }[v.seat];
       let make = role[v.phase];
-      if (v.phase === 'cancelled') make = () => `<h1>This auction was cancelled</h1><p class="q">Contact the land2grid team with any questions.</p>${contact('Cancelled auction')}`;
+      const stop = blocked(v);
+      const at = stop ? null : atDoor(v);
+      if (stop) make = GATE[stop];
+      else if (at) make = ROOM[at];
+      else if (v.phase === 'cancelled') make = () => `<h1>This auction was cancelled</h1><p class="q">Contact the land2grid team with any questions.</p>${contact('Cancelled auction')}`;
       else if (v.seat === 'team' && page === 'plan') make = TEAM.plan;
       else if (v.seat === 'team' && page === 'return') make = TEAM.back;
       else if (v.seat === 'team' && page === 'cancel') make = TEAM.cancel;
       else if (v.seat === 'team' && page.startsWith('review')) make = TEAM.review;
       if (v.seat === 'dev' && ['invited', 'back'].includes(v.me.status)) loadDraft(v);
-      look(v.phase === 'live' && v.named !== false && (v.seat !== 'dev' || v.me.paise != null) ? 'deskp' : ''); app.innerHTML = make(v);
+      look(at || stop === 'screen' ? 'door' : !stop && v.phase === 'live' && v.named !== false && (v.seat !== 'dev' || v.me.paise != null) ? 'deskp' : ''); app.innerHTML = make(v);
       if ($('bid') && v.phase === 'scheduled' && v.me.paise) say(`${rs(v.me.paise)} is in. Nobody can see it until the auction starts.`);
       if ($('bid') && v.phase === 'live') say(`Your tariff now is ${rs(v.me.paise)}. You can only go lower.`);
-      sliders(); gauge(); frame();
+      if ($('bid') && gate && gate.mine === false) {
+        say(`Only ${gate.bidder}, named in your authority letter, can send prices. You can watch.`);
+        for (const x of $('bid').querySelectorAll('input, button')) x.disabled = true;
+      }
+      sliders(); gauge(); frame(); readTerms(); drawnGuide();
     }
-    live();
+    live(); people();
   }
 
   function frame() {
-    const v = view, n = v ? STEP[v.phase] : null;
+    const v = view, n = v ? (v.phase === 'scheduled' && room && room.open ? 2 : STEP[v.phase]) : null;
     $('steps').hidden = n == null;
     if (n != null) $('steps').innerHTML = ['Request', 'Apply', 'Auction', 'Choose'].map((s, i) => `<li${i === n ? ' aria-current="step"' : i < n ? ' class="past"' : ''}>${s}</li>`).join('');
     const mine = v && v.practice && home.role === 'team';
     $('dock').hidden = !mine;
     if (mine) $('seats').innerHTML = [['buyer', 'Buyer'], ...(mates.length > 1 ? mates : mates.map(m => [m[0], 'Developer'])), [null, 'land2grid']].map(x => `<button data-seat="${x[0] || ''}" aria-pressed="${seat === x[0]}">${esc(x[1])}</button>`).join('');
-    const skip = v && { request: 'Fill in a sample request', submitted: 'Approve with sample settings', scheduled: 'Skip to auction day', short: 'Skip to auction day', live: v.left > 300 ? 'Skip to the last minute' : 'Skip ahead' }[v.phase];
+    const skip = v && { request: 'Fill in a sample request', submitted: 'Approve with sample settings', scheduled: room && room.open ? 'Start the auction' : 'Open the bidding room', short: 'Skip to auction day', live: v.left > 300 ? 'Skip to the last minute' : 'Skip ahead' }[v.phase];
     $('next').innerHTML = mine ? `${skip ? `<button class="go" data-do="skip">${skip}</button>` : ''}<button class="txt" data-do="leave">Leave</button>` : '';
     $('foot').innerHTML = `<span>${v && v.practice ? 'Practice auction. Made-up companies, and customers can\'t see it. ' : ''}Times are in India Standard Time.</span><span>${!mine && v && v.seat === 'team' && !['decided', 'cancelled'].includes(v.phase) ? '<button class="txt" data-go="cancel">Cancel this auction</button>' : ''}<a href="mailto:${MAIL}">Ask the land2grid team</a></span>`;
   }
 
   // ---------------- Price history, for the chart ----------------
   // Loaded once, then each refresh adds what changed. It holds only prices
-  // this person's screen already shows: a developer gets only their own.
+  // this person's screen already shows. A developer's screen has no chart.
   let tape = null, win = '0', chart = null;
   async function past(v) {
     const t = tape = { id: v.id, seat, by: {} };
@@ -306,8 +382,7 @@
     try { put(await rpc('auction_tape', { p_id: v.id, p_as: seat })); } catch (e) { t.part = true; /* the chart starts from now */ }
     if (tape === t && view && view.id === t.id) live();
   }
-  const priced = v => v.seat === 'dev' ? [{ k: 'me', name: 'You', short: 'You', p: v.me.paise, at: v.me.at }]
-    : v.seat === 'buyer' ? v.list.map(b => ({ k: String(b.n), name: 'Bidder ' + b.n, short: 'Bidder ' + b.n, p: b.paise }))
+  const priced = v => v.seat === 'buyer' ? v.list.map(b => ({ k: String(b.n), name: 'Bidder ' + b.n, short: 'Bidder ' + b.n, p: b.paise }))
       : v.bidders.filter(b => b.place).map(b => ({ k: b.id, name: b.name, short: b.name.length > 12 ? b.name.slice(0, 11) + '…' : b.name, p: b.paise, at: b.bid_at, open: b.opening }));
   function follow(v) {
     if (!tape || tape.id !== v.id || tape.seat !== seat) past(v);
@@ -324,7 +399,7 @@
     if (!chart || chart.box !== $('chart')) chart = { box: $('chart'), ...Chart.make($('chart')) };
     const list = priced(v), first = Math.min(...Object.values(tape.by).map(l => l[0][0])), from = win === '0' ? first : Math.max(first, now - win * 6e4);
     chart.set({ series: list.map(b => ({ ...b, color: tape.hue[b.k], pts: tape.by[b.k] })), lead: list[0].k, cap: v.cap, t0: from, t1: now });
-    if (v.seat !== 'dev') html($('legend'), keys.map(k => list.find(b => b.k === k)).filter(Boolean).slice(0, 6).map(b => `<span>${chip(b.k)}${esc(b.name)}</span>`).join(''));
+    html($('legend'), keys.map(k => list.find(b => b.k === k)).filter(Boolean).slice(0, 6).map(b => `<span>${chip(b.k)}${esc(b.name)}</span>`).join(''));
     document.querySelectorAll('[data-win]').forEach(b => b.setAttribute('aria-pressed', b.dataset.win === win));
   }
   const chip = k => `<i class="chip" style="background:${tape.hue[k]}"></i>`;
@@ -337,7 +412,7 @@
     tick();
     text($('ext'), v.extended ? 'A late bid added time, so everyone can respond.' : '');
     if (v.seat === 'dev' ? v.me.paise == null : !(v.list || v.bidders.some(b => b.place))) return;
-    follow(v);
+    if (v.seat !== 'dev') follow(v);
     if ($('list')) {
       const top = v.list[0], open = opened(String(top.n));
       Chart.roll($('best'), (top.paise / 100).toFixed(2));
@@ -385,16 +460,18 @@
   setInterval(tick, 200);
 
   const sliders = () => { if ($('need')) MATTERS.forEach(m => text($('o-' + m[0]), Math.round(share(weights, m[0]) * 100) + '%')); };
+  // What the files say about the answers on this page, once there is something to compare.
   const gauge = () => {
-    if (!$('pct')) return;
-    const n = Plan.done(app0), c = Plan.checks(app0, view.need.units);
-    text($('pct'), n + '%'); $('mt').style.width = n + '%'; html($('chk'), checkList(c)); $('why').hidden = !c.some(x => x[0] === false);
+    if (!$('chk')) return;
+    const c = Plan.checks(app0, view.need.units), here = STEPS[app0.step || 0].checks.map(k => c[k]).filter(x => x[0] !== null);
+    html($('chk'), here.length ? `<section class="panel"><h2>Checked against your files</h2>${checkList(here)}</section>` : '');
   };
 
   // ---------------- Keeping up to date ----------------
   const soon = ms => { clearTimeout(timer); timer = setTimeout(refresh, ms); };
+  let starts0 = 0;                            // when it starts, on this page's own clock
   function take(v) {
-    view = v; misses = 0;
+    view = v; misses = 0; starts0 = v.starts ? performance.now() + Date.parse(v.starts) - Date.parse(v.now) : 0;
     clock = v.left != null ? { at: performance.now() + v.left * 1000, left: +v.left } : null;
     if (v.seat === 'team' && v.practice) mates = (v.bidders || []).filter(b => b.me).sort((a, b) => a.name.localeCompare(b.name)).map(b => [b.id, b.name]);
     draw();
@@ -405,6 +482,7 @@
     if (misses) return Math.min(8000, 1000 * 2 ** (misses - 1));
     if (document.hidden) return 15000;
     if (v.phase === 'live') return 1000;
+    if (room && room.open) return 2000;
     const until = v.phase === 'scheduled' ? Date.parse(v.starts) - Date.parse(v.now) : Infinity;
     return Math.max(500, Math.min(10000, until + 200));
   }
@@ -415,7 +493,23 @@
     try {
       const v = await rpc('auction_view', { p_id: id, p_as: seat });
       if (t !== turn) return;      // a newer answer is already on screen
+      if (!gate || (v.seat === 'dev' && v.phase === 'live' && ++beats % 10 === 0)) {
+        // Before the January update is run in the database there is no gate.
+        const g = await rpc('auction_gate', { p_id: id, p_as: seat }).catch(e => { if (e.message === 'setup') return { ok: true }; if (!gate) throw e; return gate; });
+        if (t !== turn) return;
+        gate = g;
+      }
+      // The room matters from 30 minutes before the start.
+      if (v.phase === 'live' || (v.phase === 'scheduled' && Date.parse(v.starts) - Date.parse(v.now) < 18e5 + 2000)) {
+        if (!(room && room.status === 'in') || v.seat === 'team') {
+          const r = await rpc('auction_room', { p_id: id, p_as: seat }).catch(e => { if (e.message === 'setup') return { open: false }; if (!room) throw e; return room; });
+          if (t !== turn) return;
+          room = r;
+        }
+      } else room = null;
+      if (v.phase === 'closed' && (!view || view.phase !== 'closed')) post(v);
       take(v);
+      if (await atTheDoor(v)) return;
     } catch (e) {
       if (t !== turn) return;
       if (e.message !== 'offline') { if (!WHY[e.message]) console.error(e); return stop(e); }
@@ -446,13 +540,15 @@
 
   // ---------------- Moving around ----------------
   function open(next, as) {
-    id = next; seat = as || null; page = ''; view = null; drawn = ''; seen = null; app0 = null; turn++;
+    id = next; seat = as || null; page = ''; view = null; drawn = ''; seen = null; app0 = null; gate = null; room = null; closeGuide(); turn++;
+    if (id) loading('Opening the auction');
     const q = new URLSearchParams(); if (id) q.set('a', id); if (seat) q.set('as', seat);
     history.replaceState(null, '', '/auction/' + (id ? '?' + q : ''));
     return id ? refresh() : lobby();
   }
   async function lobby() {
-    clearTimeout(timer); view = null; mates = [];
+    clearTimeout(timer); view = null; mates = []; people();
+    loading('Loading your auctions');
     try { home = await rpc('auction_home'); if (home.role === 'team') options = await rpc('auction_options'); } catch (e) { return stop(e); }
     frame(); drawn = '';
     look('');
@@ -464,18 +560,19 @@
   const draftKey = v => 'l2g-auction-' + v.id + '-' + v.me.id;
   function loadDraft(v) {
     if (app0) return;
-    app0 = Plan.blank();
-    try { const d = JSON.parse(localStorage.getItem(draftKey(v))); if (d && d.f && d.files) app0 = { ...app0, ...d }; else if (v.me.app.f) app0 = { ...app0, ...v.me.app, note: v.me.app.note || '' }; } catch (e) {}
+    app0 = Plan.blank(); app0.f.who = home && home.role === 'team' ? '' : me0;
+    try { const d = JSON.parse(localStorage.getItem(draftKey(v))); if (d && d.f && d.files) app0 = { ...app0, ...d, f: { ...app0.f, ...d.f } }; else if (v.me.app.f) app0 = { ...app0, ...v.me.app, f: { ...app0.f, ...v.me.app.f }, note: v.me.app.note || '' }; } catch (e) {}
   }
   function saveDraft() {
-    const { files, rep, land, lay, note, f } = app0;
-    try { localStorage.setItem(draftKey(view), JSON.stringify({ files, rep, land, lay, note, f })); } catch (e) {}
+    const { files, rep, land, lay, note, f, step } = app0;
+    try { localStorage.setItem(draftKey(view), JSON.stringify({ files, rep, land, lay, note, f, step })); } catch (e) {}
   }
+  function turnTo(n) { app0.step = n; app0.tried = false; app0.said = ''; saveDraft(); draw(true); scrollTo(0, 0); if ($('page-h')) $('page-h').focus(); }
   const redraw = () => { const y = scrollY; draw(true); scrollTo(0, y); };
 
   async function addFile(kind, name, buf) {
     const a = app0, v = view, ext = (/\.([a-z0-9]+)$/i.exec(name) || [])[1], doc = DOCS.find(d => d[0] === kind);
-    if (!ext || !doc[3].includes('.' + ext.toLowerCase())) throw Error(`Add this as ${doc[2]}.`);
+    if (!ext || !doc[3].includes('.' + ext.toLowerCase())) throw Error(`Add this as ${doc[2].split(', on')[0]}.`);
     if (buf.byteLength > 4e7) throw Error('This file is over 40 MB. Add a smaller copy.');
     const said = await Plan.read(a, kind, name, buf.slice(0));
     const path = `${v.id}/${v.me.id}/${kind}-${crypto.randomUUID().replace(/-/g, '')}.${ext.toLowerCase()}`;
@@ -507,21 +604,120 @@
     if (seen === s && page === 'review:' + b.id) draw();
   }
 
+  // ---------------- The host lets people in ----------------
+  // A card in the corner, on whichever land2grid screen is open.
+  let title0 = document.title;
+  function people() {
+    const v = view, on = v && v.seat === 'team' && room && room.open && room.people ? room.people : [], ask = on.filter(p => p.status === 'waiting'), named = p => `${esc(p.name)}<small>${esc(p.from)}${p.buyer ? ', the buyer' : ''}</small>`;
+    $('knocks').hidden = !ask.length;
+    html($('knocks'), ask.length ? `<h2>${ask.length === 1 ? 'Someone wants to join' : ask.length + ' people want to join'}</h2><ul>${ask.map(p => `<li><span class="n">${named(p)}</span><button class="line" data-refuse="${p.id}">Refuse</button><button class="go" data-admit="${p.id}">Let in</button></li>`).join('')}</ul>${ask.length > 1 ? '<button class="txt" data-admit="all">Let everyone in</button>' : ''}` : '');
+    document.title = ask.length ? `(${ask.length}) Waiting to join` : title0;
+    if ($('inroom')) html($('inroom'), room && room.open ? `<div class="panel"><h2>Bidding room</h2>${on.length ? `<ul>${on.map(p => `<li><span class="n">${named(p)}</span><span class="${p.status === 'in' ? 'good' : 'q'}">${{ waiting: 'Asking to join', let_in: 'Let in, entering the code', in: 'In the room' }[p.status]}</span></li>`).join('')}</ul>` : '<p class="q">It\'s open. Nobody has asked to join yet. Keep this page open and let people in as they arrive.</p>'}</div>` : '');
+  }
+  async function admit(who, ok) {
+    const list = who === 'all' ? room.people.filter(p => p.status === 'waiting').map(p => p.id) : [who];
+    if (!await act(async () => { for (const p of list) room = await rpc('auction_admit', { p_id: id, p_door: p, p_ok: ok }); })) return toast($('msg') && $('msg').textContent || 'That didn\'t work. Try again.');
+    people();
+    if (ok) mailCodes(list.length === 1 ? 'Let in. We\'ve emailed the code.' : 'Everyone is let in. We\'ve emailed their codes.');
+  }
+  async function mailCodes(done) {
+    const r = client.functions ? await client.functions.invoke('auction-receipts', { body: {} }).catch(() => ({ error: 1 })) : { error: 1 };
+    toast(!r.error && r.data && r.data.sent > 0 ? done : 'The code email didn\'t go out. ' + (view && view.practice ? 'In practice the code also shows on their screen.' : 'Call them, and ask them to press "send a new code".'));
+  }
+  let toasting = 0;
+  function toast(t) { text($('toast'), t); $('toast').hidden = false; clearTimeout(toasting); toasting = setTimeout(() => { $('toast').hidden = true; }, 6000); }
+  function counting() {
+    const v = view;
+    if (v && v.phase === 'scheduled' && $('count')) text($('count'), timer2(Math.max(0, Math.ceil((starts0 - performance.now()) / 1000))));
+  }
+  setInterval(counting, 250);
+
+  // ---------------- Guides ----------------
+  // A few short tips that point at the real thing on the screen. Each opens
+  // once by itself, and the Guide button in the header brings it back.
+  const TIPS = {
+    terms: [['#terms', 'Read these first', 'Scroll to the end, tick the box, then press Accept.']],
+    need: [['#units', 'Start with your power', 'Your monthly units are on your electricity bill. 5 lakh units is 500,000 kWh.'], ['#cap', 'Set your limit', 'No developer can offer more than this.'], ['fieldset', 'Say what matters', 'Move a slider up to give it more weight. The best score wins, which may not be the cheapest.']],
+    apply: [['.wiz nav ol', 'Five short pages', 'A green tick means a page is complete. You can go back to any of them.'], ['.up', 'Add your files', 'We read what we can and fill in the answers for you.'], ['#apply .foot3', 'Save as you go', 'Your answers stay in this browser, so you can finish later.']],
+    opening: [['#price', 'Send your opening price', 'It\'s hidden from everyone until the auction starts. You can change it until then.'], ['#bid .go', 'You confirm it next', 'A box shows the price in words before anything is sent.']],
+    join: [['.path', 'Three steps to get in', 'Ask to join, wait for us to let you in, then enter the code from your email.']],
+    inside: [['#count', 'Nothing to do yet', 'The bidding screen opens by itself when this reaches zero.']],
+    bid: [['.rankline', 'Your rank', 'First is best. It counts price, your plan and your record, so the lowest price isn\'t always first.'], ['.step', 'Your new price', 'Type it, or use minus and plus. You can only go lower.'], ['#bid .go', 'Then confirm', 'A box shows the price in words. Nothing is sent until you press Confirm.'], ['#time', 'The clock', 'If the lead changes near the end, everyone gets more time.']],
+    watch: [['#list', 'Offers, best first', 'The score counts everything you said matters. Names appear when it closes.'], ['#time', 'The clock', 'You choose after it ends. You can also choose no one.']],
+    host: [['#inroom', 'The bidding room', 'It opens 30 minutes before the start. Keep this page open and let people in as they ask.']],
+    hostlive: [['#pause', 'Pause if something goes wrong', 'The clock stops for everyone and the lost time is given back.'], ['#tb', 'Everyone\'s prices', 'Only people named for this auction see this table.']]
+  };
+  function guideFor(v) {
+    if (!v) return null;
+    const stop = blocked(v), at = stop ? null : atDoor(v);
+    if (stop) return stop === 'terms' ? 'terms' : null;
+    if (at) return at === 'inside' ? 'inside' : 'join';
+    if (v.seat === 'buyer') return { request: 'need', live: 'watch' }[v.phase] || null;
+    if (v.seat === 'team') return page ? null : { scheduled: 'host', live: v.named === false ? null : 'hostlive' }[v.phase] || null;
+    if (v.phase === 'live') return v.me.paise == null ? null : 'bid';
+    return v.phase !== 'scheduled' ? null : v.me.status === 'verified' ? 'opening' : v.me.status === 'sent' ? null : 'apply';
+  }
+  const guideKey = k => 'l2g-auction-guide-' + k;
+  function drawnGuide() {
+    const k = guideFor(view);
+    $('guide').hidden = !k;
+    if (tour && tour.k !== k) closeGuide();
+    if (tour) return showTip();
+    let seen = true; try { seen = !k || localStorage.getItem(guideKey(k)); } catch (e) {}
+    if (k && !seen) openGuide(k);
+  }
+  function openGuide(k) { try { localStorage.setItem(guideKey(k), '1'); } catch (e) {} tour = { k, n: 0 }; showTip(); }
+  function closeGuide() { tour = null; $('tip').hidden = true; document.querySelectorAll('.lit').forEach(x => x.classList.remove('lit')); }
+  function showTip() {
+    const list = TIPS[tour.k].filter(x => { const e = document.querySelector(x[0]); return e && e.offsetParent !== null; });
+    if (!list.length) return closeGuide();
+    tour.n = Math.min(tour.n, list.length - 1);
+    const t = list[tour.n], last = tour.n === list.length - 1;
+    document.querySelectorAll('.lit').forEach(x => x.classList.remove('lit'));
+    const e = document.querySelector(t[0]); e.classList.add('lit');
+    html($('tip'), `<b>${t[1]}</b><p>${t[2]}</p><div><small>${list.length > 1 ? `${tour.n + 1} of ${list.length}` : ''}</small>${last ? '' : '<button type="button" class="txt" data-tip="close">Skip</button>'}<button type="button" class="go" data-tip="${last ? 'close' : 'next'}">${last ? 'Got it' : 'Next'}</button></div>`);
+    $('tip').hidden = false; placeTip(e, true);
+  }
+  function placeTip(e, scroll) {
+    if (scroll) { const r = e.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 40) e.scrollIntoView({ block: 'center' }); }
+    const r = e.getBoundingClientRect(), b = $('tip'), w = b.offsetWidth, h = b.offsetHeight, gap = 14;
+    // Beside it if there is room, or else below or above.
+    let x = r.right + gap, y = r.top;
+    if (x + w > innerWidth - 12) { x = r.left - w - gap; if (x < 12) { x = Math.min(Math.max(12, r.left), innerWidth - w - 12); y = r.bottom + gap + h < innerHeight ? r.bottom + gap : r.top - h - gap; } }
+    b.style.left = x + 'px'; b.style.top = Math.max(12, Math.min(y, innerHeight - h - 12)) + 'px';
+  }
+  const again = () => { if (!tour) return; const e = document.querySelector('.lit'); if (e && e.offsetParent !== null) placeTip(e); else showTip(); };
+  addEventListener('resize', again); addEventListener('scroll', again, true); setInterval(again, 500);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && tour && !$('sure').open) closeGuide(); });
+
+  // Asks the auction-receipts function to send any emails that are waiting.
+  // The bid is already safe, so nothing here waits for it or reports on it.
+  const post = v => { if (!v.practice && client.functions) client.functions.invoke('auction-receipts', { body: {} }).catch(() => {}); };
+
   // ---------------- Two-step login ----------------
   // Real auctions need a code from an authenticator app as well as a password.
+  // In a real auction everyone is asked when they open it, so the code never
+  // gets between a bidder and a bid while the clock runs. The database checks too.
+  async function atTheDoor(v) {
+    if (v.practice || ['decided', 'cancelled'].includes(v.phase) || door === v.id) return false;
+    door = v.id;
+    const r = await client.auth.mfa.getAuthenticatorAssuranceLevel().catch(() => ({ error: 1 }));
+    return !r.error && r.data.currentLevel !== 'aal2' && view === v ? twoStep() : false;
+  }
   async function twoStep() {
     const mfa = client.auth.mfa, all = await mfa.listFactors().catch(() => ({ error: 1 }));
-    if (all.error) return say(WHY.offline);
+    if (all.error) { say(WHY.offline); return false; }
     let factor = (all.data.totp || [])[0], qr = '';
     if (!factor) {
       for (const f of all.data.all || []) if (f.status !== 'verified') await mfa.unenroll({ factorId: f.id });
       const r = await mfa.enroll({ factorType: 'totp', friendlyName: 'land2grid auction' });
-      if (r.error) return say('We couldn\'t set up two-step login. Contact the land2grid team.');
+      if (r.error) { say('We couldn\'t set up two-step login. Contact the land2grid team.'); return false; }
       factor = r.data;
       qr = `<div class="panel"><p style="margin:0">Scan this with an authenticator app, such as Google Authenticator.</p><img class="qr" src="${esc(r.data.totp.qr_code)}" alt="QR code for your authenticator app" width="200" height="200"><p class="q" style="overflow-wrap:anywhere">Can't scan it? Type this key: ${esc(r.data.totp.secret)}</p></div>`;
     }
     clearTimeout(timer); turn++;
     plainPage(qr ? 'Set up two-step login' : 'Enter your login code', 'Auctions need a code from your phone as well as your password.', `${qr}<form id="code" class="panel" novalidate data-factor="${esc(factor.id)}"><div class="act"><label for="otp">6-digit code<input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><button class="go">Continue</button></div>${msg('bad')}</form>`);
+    return true;
   }
 
   // ---------------- The record ----------------
@@ -539,13 +735,17 @@
   // ---------------- Buttons ----------------
   const DO = {
     leave: () => open(null),
+    guide: () => { const k = guideFor(view); if (k) openGuide(k === 'inside' && view.seat === 'dev' ? 'opening' : k); },
+    knock: async () => { if (await act(async () => { room = await rpc('auction_knock', { p_id: id, p_as: seat }); })) { draw(); soon(1500); } },
+    newCode: async () => { if (await act(async () => { room = await rpc('auction_new_code', { p_id: id, p_as: seat }); })) { draw(); mailCodes('We\'ve sent a new code.'); } },
+    here: async () => { if (await act(async () => { gate = await rpc('auction_here', { p_id: id, p_as: seat }); })) { await refresh(); draw(true); } },
     skip: async () => { if (await act(() => rpc('auction_practice_skip', { p_id: id }))) { page = ''; app0 = null; await refresh(); scrollTo(0, 0); } },
     sample: () => adding('Reading the files…', async () => {
       if (!window.SAMPLES) await script('/auction/samples.js?v=1');
       const S = window.SAMPLES, said = await addFile('rep', 'sample-pvsyst.pdf', bytes(S.report));
       await addFile('land', 'sample-land.kml', bytes(S.land)); await addFile('lay', 'sample-layout.pdf', bytes(S.layout));
-      await addFile('title', 'sample-land-papers.pdf', bytes(S.title)); await addFile('gridp', 'sample-grid-letter.pdf', bytes(S.gridp));
-      Object.assign(app0.f, { almm: 'yes', land: 'reg', pct: '100', grid: 'app' });
+      await addFile('title', 'sample-land-papers.pdf', bytes(S.title)); await addFile('gridp', 'sample-grid-letter.pdf', bytes(S.gridp)); await addFile('auth', 'sample-authority-letter.pdf', bytes(S.title));
+      Object.assign(app0.f, { almm: 'yes', land: 'reg', pct: '100', grid: 'app', who: 'Asha Rao', job: 'Head of business development' });
       return said;
     }),
     fix: () => adding('Reading the files…', async () => { if (!window.SAMPLES) await script('/auction/samples.js?v=1'); await addFile('lay', 'sample-layout-corrected.pdf', bytes(window.SAMPLES.fixed)); return 'Corrected layout added. Sizes now match.'; }),
@@ -559,6 +759,11 @@
     const t = e.target.closest('button, a'); if (!t) return;
     const d = t.dataset;
     if (d.do) return DO[d.do]();
+    if (d.tip) { if (d.tip === 'next') { tour.n++; showTip(); } else closeGuide(); return; }
+    if (d.admit) return admit(d.admit, true);
+    if (d.refuse) return admit(d.refuse, false);
+    if (t.id === 'guide') return DO.guide();
+    if (d.step) return turnTo(+d.step);
     if (d.win) { win = d.win; return live(); }
     if (d.open) return open(d.open);
     if (d.seat !== undefined) return open(id, d.seat || null);
@@ -575,18 +780,18 @@
     });
     if (d.by) {
       const top = view.me.paise - view.cut, now = inPaise($('price').value);
-      $('price').value = (Math.min(top, Math.max(1, (now > 0 ? now : view.me.paise) + d.by * view.cut)) / 100).toFixed(2); sure = 0;
+      $('price').value = (Math.min(top, Math.max(1, (now > 0 ? now : view.me.paise) + d.by * view.cut)) / 100).toFixed(2);
     }
     if (t.id === 'out') { await L2G_AUTH.signOut(); location.href = '/login.html?signedout=1'; }
     if (t.id === 'home') { e.preventDefault(); if (home) open(null); else location.href = '/auction/'; }
   });
   document.addEventListener('change', e => {
+    if (e.target.id === 'yes') $('agree-go').disabled = !e.target.checked;
     const m = /^u-(\w+)$/.exec(e.target.id), f = m && e.target.files[0];
     if (f) adding('Reading ' + f.name + '…', async () => addFile(m[1], f.name, await f.arrayBuffer()));
   });
   document.addEventListener('input', e => {
     const t = e.target, k = t.id;
-    if (k === 'price') sure = 0;
     if (/^w-/.test(k)) { weights[k.slice(2)] = +t.value; sliders(); }
     if (/^a-/.test(k)) { if (k === 'a-note') app0.note = t.value; else app0.f[k.slice(2)] = t.value; saveDraft(); gauge(); }
   });
@@ -615,13 +820,33 @@
     return: () => step('auction_return', { p_id: id, p_note: $('note').value }),
     cancel: () => step('auction_control', { p_id: id, p_what: 'cancel', p_reason: $('note').value }),
     async apply() {
-      const a = app0, v = view, d = DOCS.find(x => !a.files[x[0]]), f = FIELDS.find(x => !String(a.f[x[0]]).trim());
-      if (d) return say(`Add your ${d[0] === 'rep' ? d[1] : d[1].toLowerCase()}.`);
-      if (f) return say(`Fill in "${f[1].replace('?', '')}".`);
+      const a = app0, v = view, n = a.step || 0, last = n === STEPS.length - 1;
+      if (busy) return;
+      if (!last) {
+        const bad = Plan.missing(a, STEPS[n]);
+        if (!bad.length) return turnTo(n + 1);
+        a.tried = true; redraw(); $(bad[0][0]).focus();
+        return say(bad.length === 1 ? 'One thing is missing on this page.' : `${bad.length} things are missing on this page.`);
+      }
+      const k = STEPS.findIndex(x => Plan.missing(a, x).length);
+      if (k >= 0) { turnTo(k); a.tried = true; redraw(); return say('Finish this page before you send.'); }
       const g = { ...a.f };
-      for (const k of ['count', 'inverters', 'pct']) { const n = num(g[k]); if (!Number.isInteger(n) || n < (k === 'pct' ? 0 : 1) || (k === 'pct' && n > 100)) return say(WHY['bad_' + k]); g[k] = String(n); }
-      if (Plan.checks(a, v.need.units).some(c => c[0] === false) && !a.note.trim()) return say('Fix what doesn\'t match, or explain it.');
+      for (const x of ['count', 'inverters', 'pct']) g[x] = String(num(g[x]));
+      if (Plan.checks(a, v.need.units).some(c => c[0] === false) && !a.note.trim()) { $('a-note').focus(); return say('Fix what doesn\'t match, or explain it.'); }
       if (await step('auction_apply', { p_id: id, p_as: seat, p: { f: g, files: a.files, note: a.note.trim(), rep: a.rep, land: a.land, lay: a.lay } })) { try { localStorage.removeItem(draftKey(v)); } catch (e) {} app0 = null; }
+    },
+    async enter() {
+      const code = $('door-code').value.replace(/\D/g, '');
+      if (!$('again-yes').checked) return say('Accept the terms first.');
+      if (code.length !== 6) { $('door-code').focus(); return say('Enter all 6 digits.'); }
+      let r;
+      if (!await act(async () => { r = await rpc('auction_enter', { p_id: id, p_code: code, p_agree: true, p_as: seat }); })) return;
+      if (r.wrong) { $('door-code').select(); return say(r.wrong === 'old' ? 'That code has run out. Send a new one below.' : `That code isn't right. ${r.left === 1 ? 'One try' : r.left + ' tries'} left.`); }
+      room = r; gate = null; await refresh();
+    },
+    async agree() {
+      if (!$('yes').checked) return;
+      if (await act(async () => { gate = await rpc('auction_agree', { p_id: id, p_version: gate.terms.version, p_as: seat }); })) { await refresh(); draw(true); scrollTo(0, 0); }
     },
     verify() {
       const n = $('v-tech').value.trim();
@@ -633,15 +858,25 @@
       if (!(n > 0)) return say(`Enter a price in rupees and paise, such as ${(top * (open ? .9 : 1) / 100).toFixed(2)}.`);
       if (n > top) return say(open ? `Enter ${rs(v.cap)} or lower.` : `Enter ${rs(top)} or lower. Your tariff now is ${rs(v.me.paise)}.`);
       if (busy) return;
+      if (n === v.me.paise) return say(`${rs(n)} is already in.`);
+      confirmBid(n);
+    },
+    // The only place a price is sent from, and only for the price in the box.
+    async sure() {
+      const n = asked && asked.n;
+      // A double click on Submit must not run on into Confirm.
+      if (!n || busy || performance.now() - asked.at < 600) return;
+      if (asked.big && inPaise($('again').value) !== n) return text($('sure-msg'), `That doesn't match ${rs(n)}. Type it again, or go back and change it.`);
+      closeSure();
       busy = true; const t = ++turn; say('Sending…');
       try {
-        const r = await rpc('auction_bid', { p_id: id, p_paise: n, p_sure: sure === n, p_as: seat });
+        const r = await rpc('auction_bid', { p_id: id, p_paise: n, p_sure: true, p_as: seat });
         if (t === turn) take(r);
-        placed(n);
+        placed(n); post(r);
       } catch (e) {
-        if (e.message === 'sure') { sure = n; say(`${rs(n)} is much lower than ${v.me.paise ? 'your ' + rs(v.me.paise) : 'the limit'}. Press again if you mean it.`); }
-        else if (e.message === 'not_lower') { await refresh(); say(`Enter ${rs(view.me.paise - view.cut)} or lower.`); }
+        if (e.message === 'not_lower') { await refresh(); say(`Enter ${rs(view.me.paise - view.cut)} or lower.`); }
         else if (e.message === 'two_step') { busy = false; return twoStep(); }
+        else if (['terms', 'other_screen', 'not_bidder', 'not_in_room'].includes(e.message)) { gate = null; room = null; busy = false; await refresh(); return say(why(e)); }
         else if (e.message === 'offline') {
           // The bid may have arrived even though the answer didn't.
           say('Connection trouble. Checking whether your bid arrived…');
@@ -662,13 +897,50 @@
       return id ? open(id, seat) : lobby();
     }
   };
+  // ---------------- Confirming a price ----------------
+  // Every price stops here first. The box shows the number three ways, so a
+  // slipped digit or decimal point is easy to spot, and a big drop has to be
+  // typed twice. It sits outside #app, so the live refresh can't redraw it.
+  const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+  const TENS = ',,twenty,thirty,forty,fifty,sixty,seventy,eighty,ninety'.split(',');
+  const words = n => n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : '');
+  const inWords = p => { const r = Math.floor(p / 100), q = p % 100; return [r && words(r) + (r === 1 ? ' rupee' : ' rupees'), q && words(q) + (q === 1 ? ' paisa' : ' paise')].filter(Boolean).join(' and '); };
+  const lakh = x => x >= 100 ? `₹${fmt(+(x / 100).toFixed(2))} crore` : `₹${fmt(+x.toFixed(2))} lakh`;
+  function confirmBid(n) {
+    const v = view, live = v.phase === 'live', was = v.me.paise, from = was || v.cap, cut = from - n;
+    const big = n < from * .9 && (live || n < v.cap * .5);
+    asked = { n, big, id: v.id, was, phase: v.phase, at: performance.now() };
+    $('sure').innerHTML = `<h2 id="sure-h">${live ? 'Confirm your new tariff' : 'Confirm your opening price'}</h2>
+      <p class="amount">${rs(n)}<small>a unit</small></p><p class="spoken">${inWords(n)}</p>
+      <dl>${was ? `<dt>Your price now</dt><dd>${rs(was)}</dd>` : ''}<dt>${was ? (cut >= 0 ? 'You\'re lowering it by' : 'You\'re raising it by') : 'Below the buyer\'s limit by'}</dt><dd>${paise(Math.abs(cut))} (${(Math.abs(cut) / from * 100).toFixed(1)}%)</dd>
+      ${+v.need.units > 0 ? `<dt>Worth about</dt><dd>${lakh(v.need.units * n / 100)} a month for ${fmt(v.need.units)} lakh units</dd>` : ''}${live ? '<dt>Time left</dt><dd id="sure-t"></dd>' : ''}</dl>
+      <p>${live ? 'This is a firm offer to the buyer. You can\'t raise it or take it back.' : 'You can change this until the auction starts. After that it\'s a firm offer, and you can only go lower.'}</p>
+      <form id="sureform" novalidate>${big ? `<label for="again" class="big">That's a big drop. Type the price again to confirm it<input id="again" inputmode="decimal" autocomplete="off"></label>` : ''}<p id="sure-msg" class="bad" role="alert"></p>
+      <div class="act"><button type="button" class="line" id="sure-no">Go back</button><button class="go">${live ? 'Confirm' : 'Send'} ${rs(n)}</button></div></form>`;
+    // Focus starts on the safe choice, so pressing Enter twice sends nothing.
+    $('sure').showModal(); $(big ? 'again' : 'sure-no').focus(); checkSure();
+  }
+  const closeSure = () => { asked = null; if ($('sure').open) $('sure').close(); };
+  // Closes the box if what it says has stopped being true.
+  function checkSure() {
+    if (!asked) return;
+    const v = view, a = asked, gone = !v || v.id !== a.id || v.seat !== 'dev' || v.phase !== a.phase;
+    if (gone || v.paused || v.me.paise !== a.was) {
+      closeSure();
+      return say(gone ? 'Your price wasn\'t sent. The auction moved on.' : v.paused ? 'Your price wasn\'t sent. The auction is paused.' : `Your price wasn't sent. It changed to ${rs(v.me.paise)} from another screen.`);
+    }
+    if (clock) text($('sure-t'), timer2(Math.max(0, (clock.at - performance.now()) / 1000)));
+  }
+  setInterval(checkSure, 250);
+  $('sure').addEventListener('close', () => { if (asked) { asked = null; say('Nothing was sent.'); } if ($('price')) $('price').focus(); });
+  $('sure').addEventListener('click', e => { if (e.target.id === 'sure-no') $('sure').close(); });
+
   function placed(n) {
     if (!view || view.seat !== 'dev') return;
-    sure = 0;
     if (view.phase === 'live') { if ($('price')) $('price').value = ((n - view.cut) / 100).toFixed(2); say(`Your tariff is now ${rs(n)}. You are ${nth(view.place)}.`); }
     else say(`${rs(n)} is in. Nobody can see it until the auction starts.`);
   }
-  document.addEventListener('submit', e => { e.preventDefault(); if (SEND[e.target.id]) SEND[e.target.id](e.target); });
+  document.addEventListener('submit', e => { e.preventDefault(); const k = e.target.id === 'sureform' ? 'sure' : e.target.id; if (SEND[k]) SEND[k](e.target); });
 
   // ---------------- Light or dark, and staying up to date ----------------
   const theme = t => { if (t === 'light') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; text($('theme'), t === 'light' ? 'Dark' : 'Light'); };
@@ -692,6 +964,15 @@
   setInterval(newer, 3e5); document.addEventListener('visibilitychange', newer);
   $('fresh').querySelector('button').addEventListener('click', () => location.reload());
 
+  // ---------------- Laptops only ----------------
+  // A phone or tablet: worked by touch alone, or a screen too small for any
+  // laptop. It looks at the device and not the window, so making the window
+  // narrow on a laptop never locks a bidder out. It is a rule about the
+  // screen, not a security check: the database decides who may bid.
+  const handheld = matchMedia('(hover:none) and (pointer:coarse)').matches || Math.max(screen.width, screen.height) < 1000;
+  const useLaptop = () => plainPage('Open this on a laptop', 'The reverse auction runs only on a laptop or desktop computer, so you can see the price, the ranking and the clock together. Log in there with the same account.',
+    `<div class="act"><a class="go" href="mailto:?subject=${encodeURIComponent('land2grid reverse auction')}&body=${encodeURIComponent(location.origin + '/auction/' + location.search)}">Email yourself the link</a><a class="line" href="tel:${PHONE.replace(/ /g, '')}">Call ${PHONE}</a></div>`);
+
   // ---------------- Start ----------------
   const loginLink = () => `<div class="act"><a class="go" href="/login.html?next=${encodeURIComponent('/auction/' + location.search)}">Log in</a></div>`;
   (async () => {
@@ -704,11 +985,14 @@
     let who;
     try { who = await A.getAccess(); } catch (e) { return plainPage('We couldn\'t load your account', 'Check your connection and refresh the page.'); }
     if (!who.signedIn) {
-      look('deskp'); app.innerHTML = Front.html('/login.html?next=' + encodeURIComponent('/auction/' + location.search), `mailto:${MAIL}?subject=Reverse%20auction`);
+      look('deskp'); app.innerHTML = Front.html('/login.html?next=' + encodeURIComponent('/auction/' + location.search), `mailto:${MAIL}?subject=Reverse%20auction`, handheld);
+      if (handheld) return Front.start();
       $('who').innerHTML = `<a class="line" href="/login.html?next=${encodeURIComponent('/auction/' + location.search)}">Log in</a>`;
       return Front.start();
     }
+    me0 = who.profile.full_name || '';
     $('who').innerHTML = `<span>${esc(who.profile.full_name || who.profile.email)}</span><button class="txt" id="out">Log out</button>`;
+    if (handheld) return useLaptop();
     if (!who.approved) return plainPage('We\'re still checking your account', 'Auctions open here once our team approves it.', contact('Account approval'));
     const q = new URLSearchParams(location.search), want = q.get('a');
     await lobby();
