@@ -12,23 +12,25 @@
 <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;display=swap">
-<link rel="stylesheet" href="/auction/style.css?v=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Sora:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="/auction/style.css?v=2">
 </head>
 <body>
 <header><div class="in">
 <a href="/auction/" id="home" aria-label="Your auctions"><img src="/assets/brand/land2grid-logo_dark.svg" alt="land2grid" width="124" height="36"></a>
 <ol id="steps" aria-label="Auction steps" hidden></ol>
-<div class="seg" id="seats" role="group" aria-label="View the practice auction as" hidden></div>
 <div class="who" id="who"></div>
 </div></header>
 <main><div class="in" id="app"><p class="q">Loading&hellip;</p></div></main>
+<div id="dock" hidden><div class="seg" id="seats" role="group" aria-label="View the practice auction as"></div><div id="next"></div></div>
 <footer><div class="in" id="foot"></div></footer>
 <noscript>Turn on JavaScript to use the reverse auction.</noscript>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="/assets/auth.js?v=11"></script>
 <script src="/auction/read.js?v=1"></script>
 <script src="/auction/plan.js?v=1"></script>
-<script src="/auction/app.js?v=2"></script>
+<script src="/auction/chart.js?v=1"></script>
+<script src="/auction/front.js?v=1"></script>
+<script src="/auction/app.js?v=3"></script>
 </body>
 </html>
