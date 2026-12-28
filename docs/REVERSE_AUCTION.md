@@ -22,6 +22,9 @@ dashboards. Product rules: PRD 5 in Google Drive.
 2. Run `supabase/tests/reverse_auction_test.sql`. It ends with an error on
    purpose, so nothing is kept. Every line should say PASS.
 3. Merge the pull request.
+4. Once the page is live, run
+   `supabase/migrations/20270101_auction_confirm_bid.sql`, then the test in
+   step 2 again. From then on the database refuses any unconfirmed price.
 
 ## Practice auctions
 
@@ -74,6 +77,18 @@ up with an authenticator app the first time.
   Keep that to two people who aren't running the deal.
 - The page has no analytics or session recording.
 
+## Confirming a price
+
+Every opening price and every bid opens a box first. A drop of more than 10%
+(or an opening price under half the limit) has to be typed a second time. The
+keyboard starts on **Go back**, and a double click can't run on into Confirm.
+If the auction closes, pauses, or the price changes on another screen, the box
+shuts and nothing is sent.
+
+There is no code for each bid, on purpose: a late text message could cost
+someone the auction. In a real auction a verified developer enters a code from
+their authenticator app when they open it, before the clock matters.
+
 ## If something goes wrong
 
 - **Trouble during the live round:** press **Pause**. **Resume** gives back the
@@ -82,8 +97,8 @@ up with an authenticator app the first time.
   or show the buyer the prices you have.
 - **The site was down when the clock ran out:** the auction has closed. Cancel
   it, tell everyone, and run it again.
-- **A wrong price:** it stands. A cut of more than 10% asks the bidder to
-  confirm first.
+- **A wrong price:** it stands. The bidder confirmed it in a box that showed it
+  in figures, in words and as a monthly amount, and the record says so.
 
 ## Changing it
 

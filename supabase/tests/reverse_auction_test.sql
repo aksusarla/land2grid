@@ -1,6 +1,6 @@
 -- Reverse auction test: run in Supabase > SQL Editor AFTER
 -- supabase/migrations/20261230_reverse_auction.sql and
--- 20261231_auction_tape.sql.
+-- 20261231_auction_tape.sql and 20270101_auction_confirm_bid.sql.
 --
 -- It raises an error on purpose at the end so that everything it created,
 -- and the switch it turned on, is rolled back. Every line in the message
@@ -16,7 +16,7 @@ create function pg_temp.be(who text, aal text default 'aal2') returns void langu
 create function pg_temp.try(q text) returns text language plpgsql as
   $f$ begin execute q; return 'ok'; exception when others then return sqlerrm; end $f$;
 create function pg_temp.a() returns uuid language sql as $f$ select current_setting('t.a')::uuid $f$;
-create function pg_temp.bid(p int, sure boolean default false) returns text language sql as $f$ select pg_temp.try(format('select public.auction_bid(%L, %s, %L)', pg_temp.a(), p, sure)) $f$;
+create function pg_temp.bid(p int, sure boolean default true) returns text language sql as $f$ select pg_temp.try(format('select public.auction_bid(%L, %s, %L)', pg_temp.a(), p, sure)) $f$;
 create function pg_temp.view() returns jsonb language sql as $f$ select public.auction_view(pg_temp.a()) $f$;
 -- Moves time by moving the auction instead.
 create function pg_temp.shift(starts interval, ends interval) returns void language sql security definer as
@@ -136,7 +136,7 @@ select pg_temp.ok('E1 it is live', pg_temp.view() ->> 'phase' = 'live', pg_temp.
 select pg_temp.ok('E2 lowest price, but last, because of its delivery record', pg_temp.view() ->> 'price_place' = '1' and pg_temp.view() ->> 'place' = '3', pg_temp.view()::text);
 select pg_temp.ok('E3 nothing about rivals reaches a developer', pg_temp.view()::text !~ '550|560|co d|on_time|rating|"score"|"list"', pg_temp.view()::text);
 select pg_temp.ok('E4 the same or a higher price is refused', pg_temp.bid(541) = 'not_lower', pg_temp.bid(541));
-select pg_temp.ok('E5 a price 10% lower asks if they''re sure', pg_temp.bid(400) = 'sure', pg_temp.bid(400));
+select pg_temp.ok('E5 a price nobody confirmed is refused, big cut or small', pg_temp.bid(400, false) = 'sure' and pg_temp.bid(539, false) = 'sure' and pg_temp.view() #>> '{me,paise}' = '540', pg_temp.bid(539, false));
 select pg_temp.ok('E6 1 paisa lower goes in', pg_temp.bid(539) = 'ok' and pg_temp.view() #>> '{me,paise}' = '539');
 select pg_temp.ok('E7 sending it again changes nothing', pg_temp.bid(539) = 'ok');
 select pg_temp.ok('E8 a second bid within a second is refused', pg_temp.bid(538) = 'slow_down', pg_temp.bid(538));
@@ -185,6 +185,7 @@ select pg_temp.be('d1'); select pg_temp.ok('F8 the others learn only that it was
 -- The record
 select pg_temp.be('bd');
 select pg_temp.ok('G1 the record is complete and intact', public.auction_record(pg_temp.a()) ->> 'intact' = 'true', public.auction_record(pg_temp.a())::text);
+select pg_temp.ok('G1b every price in it was confirmed', count(*) >= 4 and bool_and(r #>> '{detail,confirmed}' = 'true'), count(*)::text) from jsonb_array_elements(public.auction_record(pg_temp.a()) -> 'rows') r where r ->> 'what' in ('opening', 'bid');
 select pg_temp.ok('G2 the refused look by unnamed staff is in it', public.auction_record(pg_temp.a())::text ~ '"refused"');
 reset role;
 select pg_temp.ok('G3 score by hand: 545 is 36.67 on price for half the marks, plus 16, 13.5, 10 and 4', round(score, 4) = round(18.333333 + 43.5, 4), score::text) from auction.ranking(pg_temp.a()) where bidder_id = current_setting('t.d3')::uuid;

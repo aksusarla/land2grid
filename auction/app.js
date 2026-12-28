@@ -23,7 +23,7 @@
     not_yours: 'You can\'t open or change this auction.', not_approved: 'Your account isn\'t approved yet.', moved_on: 'This auction has moved on. We\'ve refreshed the page.',
     real_off: 'Real auctions are switched off for now.', not_named: 'Only the people named for this auction can do that.', closed: 'The auction isn\'t taking bids now.',
     not_verified: 'We haven\'t verified your application yet.', no_opening: 'You didn\'t send an opening price, so you can\'t bid in this round.', paused: 'The auction is paused. You can bid again when it resumes.',
-    slow_down: 'That was very quick. Wait a second and press again.', too_late: 'Applications have closed. Contact the land2grid team.', few_bidders: 'Choose at least three developers, so there is real competition.',
+    sure: 'Confirm the price before it can go in. Press the button again.', slow_down: 'That was very quick. Wait a second and press again.', too_late: 'Applications have closed. Contact the land2grid team.', few_bidders: 'Choose at least three developers, so there is real competition.',
     no_buyer: 'That company has no approved buyer login yet.', no_test_logins: 'There is no approved test login to share it with.', need_reason: 'Tell us why, in a few words.',
     bad_note: 'Write a short note first.', bad_date: 'Pick a date and time in the future.', bad_apply_by: 'Applications must close before the auction starts, and not in the past.', bad_minutes: 'Set a length between 5 and 240 minutes.',
     bad_extra: 'Set extra time between 0 and 30 minutes, and no longer than the auction.', bad_cut: 'Set the smallest cut as a whole number from 1 to 50 paise.', bad_record: 'A developer has more projects on time than projects in all. Check the records.',
@@ -40,7 +40,8 @@
   let mates = [];                             // the open developer seats in a practice auction
   let clock = null;                           // { at: performance.now() when it ends, left }
   let page = '';                              // 'review:<id>', 'choose:<id>', 'plan' or 'cancel'
-  let drawn = '', timer = 0, turn = 0, misses = 0, sure = 0, busy = false;
+  let drawn = '', timer = 0, turn = 0, misses = 0, busy = false, door = '';
+  let asked = null;                           // the price waiting in the confirm box
   let app0 = null;                            // the application being filled in
   let seen = null;                            // what the reviewer's own read found
   let weights = null;
@@ -267,7 +268,7 @@
     if (page && !(fits && fits.includes(v.phase))) page = '';
     const s = shape(v);
     if (force || s !== drawn) {
-      drawn = s; sure = 0;
+      drawn = s;
       const role = { buyer: BUYER, dev: DEV, team: TEAM }[v.seat];
       let make = role[v.phase];
       if (v.phase === 'cancelled') make = () => `<h1>This auction was cancelled</h1><p class="q">Contact the land2grid team with any questions.</p>${contact('Cancelled auction')}`;
@@ -416,6 +417,7 @@
       const v = await rpc('auction_view', { p_id: id, p_as: seat });
       if (t !== turn) return;      // a newer answer is already on screen
       take(v);
+      if (await atTheDoor(v)) return;
     } catch (e) {
       if (t !== turn) return;
       if (e.message !== 'offline') { if (!WHY[e.message]) console.error(e); return stop(e); }
@@ -509,19 +511,28 @@
 
   // ---------------- Two-step login ----------------
   // Real auctions need a code from an authenticator app as well as a password.
+  // A verified developer is asked when they open the auction, so the code never
+  // gets between them and a bid while the clock runs. The database checks too.
+  async function atTheDoor(v) {
+    if (v.practice || v.seat !== 'dev' || v.me.status !== 'verified' || !['scheduled', 'live'].includes(v.phase) || door === v.id) return false;
+    door = v.id;
+    const r = await client.auth.mfa.getAuthenticatorAssuranceLevel().catch(() => ({ error: 1 }));
+    return !r.error && r.data.currentLevel !== 'aal2' && view === v ? twoStep() : false;
+  }
   async function twoStep() {
     const mfa = client.auth.mfa, all = await mfa.listFactors().catch(() => ({ error: 1 }));
-    if (all.error) return say(WHY.offline);
+    if (all.error) { say(WHY.offline); return false; }
     let factor = (all.data.totp || [])[0], qr = '';
     if (!factor) {
       for (const f of all.data.all || []) if (f.status !== 'verified') await mfa.unenroll({ factorId: f.id });
       const r = await mfa.enroll({ factorType: 'totp', friendlyName: 'land2grid auction' });
-      if (r.error) return say('We couldn\'t set up two-step login. Contact the land2grid team.');
+      if (r.error) { say('We couldn\'t set up two-step login. Contact the land2grid team.'); return false; }
       factor = r.data;
       qr = `<div class="panel"><p style="margin:0">Scan this with an authenticator app, such as Google Authenticator.</p><img class="qr" src="${esc(r.data.totp.qr_code)}" alt="QR code for your authenticator app" width="200" height="200"><p class="q" style="overflow-wrap:anywhere">Can't scan it? Type this key: ${esc(r.data.totp.secret)}</p></div>`;
     }
     clearTimeout(timer); turn++;
     plainPage(qr ? 'Set up two-step login' : 'Enter your login code', 'Auctions need a code from your phone as well as your password.', `${qr}<form id="code" class="panel" novalidate data-factor="${esc(factor.id)}"><div class="act"><label for="otp">6-digit code<input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><button class="go">Continue</button></div>${msg('bad')}</form>`);
+    return true;
   }
 
   // ---------------- The record ----------------
@@ -575,7 +586,7 @@
     });
     if (d.by) {
       const top = view.me.paise - view.cut, now = inPaise($('price').value);
-      $('price').value = (Math.min(top, Math.max(1, (now > 0 ? now : view.me.paise) + d.by * view.cut)) / 100).toFixed(2); sure = 0;
+      $('price').value = (Math.min(top, Math.max(1, (now > 0 ? now : view.me.paise) + d.by * view.cut)) / 100).toFixed(2);
     }
     if (t.id === 'out') { await L2G_AUTH.signOut(); location.href = '/login.html?signedout=1'; }
     if (t.id === 'home') { e.preventDefault(); if (home) open(null); else location.href = '/auction/'; }
@@ -586,7 +597,6 @@
   });
   document.addEventListener('input', e => {
     const t = e.target, k = t.id;
-    if (k === 'price') sure = 0;
     if (/^w-/.test(k)) { weights[k.slice(2)] = +t.value; sliders(); }
     if (/^a-/.test(k)) { if (k === 'a-note') app0.note = t.value; else app0.f[k.slice(2)] = t.value; saveDraft(); gauge(); }
   });
@@ -633,14 +643,23 @@
       if (!(n > 0)) return say(`Enter a price in rupees and paise, such as ${(top * (open ? .9 : 1) / 100).toFixed(2)}.`);
       if (n > top) return say(open ? `Enter ${rs(v.cap)} or lower.` : `Enter ${rs(top)} or lower. Your tariff now is ${rs(v.me.paise)}.`);
       if (busy) return;
+      if (n === v.me.paise) return say(`${rs(n)} is already in.`);
+      confirmBid(n);
+    },
+    // The only place a price is sent from, and only for the price in the box.
+    async sure() {
+      const n = asked && asked.n;
+      // A double click on Submit must not run on into Confirm.
+      if (!n || busy || performance.now() - asked.at < 600) return;
+      if (asked.big && inPaise($('again').value) !== n) return text($('sure-msg'), `That doesn't match ${rs(n)}. Type it again, or go back and change it.`);
+      closeSure();
       busy = true; const t = ++turn; say('Sending…');
       try {
-        const r = await rpc('auction_bid', { p_id: id, p_paise: n, p_sure: sure === n, p_as: seat });
+        const r = await rpc('auction_bid', { p_id: id, p_paise: n, p_sure: true, p_as: seat });
         if (t === turn) take(r);
         placed(n);
       } catch (e) {
-        if (e.message === 'sure') { sure = n; say(`${rs(n)} is much lower than ${v.me.paise ? 'your ' + rs(v.me.paise) : 'the limit'}. Press again if you mean it.`); }
-        else if (e.message === 'not_lower') { await refresh(); say(`Enter ${rs(view.me.paise - view.cut)} or lower.`); }
+        if (e.message === 'not_lower') { await refresh(); say(`Enter ${rs(view.me.paise - view.cut)} or lower.`); }
         else if (e.message === 'two_step') { busy = false; return twoStep(); }
         else if (e.message === 'offline') {
           // The bid may have arrived even though the answer didn't.
@@ -662,13 +681,50 @@
       return id ? open(id, seat) : lobby();
     }
   };
+  // ---------------- Confirming a price ----------------
+  // Every price stops here first. The box shows the number three ways, so a
+  // slipped digit or decimal point is easy to spot, and a big drop has to be
+  // typed twice. It sits outside #app, so the live refresh can't redraw it.
+  const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+  const TENS = ',,twenty,thirty,forty,fifty,sixty,seventy,eighty,ninety'.split(',');
+  const words = n => n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : '');
+  const inWords = p => { const r = Math.floor(p / 100), q = p % 100; return [r && words(r) + (r === 1 ? ' rupee' : ' rupees'), q && words(q) + (q === 1 ? ' paisa' : ' paise')].filter(Boolean).join(' and '); };
+  const lakh = x => x >= 100 ? `₹${fmt(+(x / 100).toFixed(2))} crore` : `₹${fmt(+x.toFixed(2))} lakh`;
+  function confirmBid(n) {
+    const v = view, live = v.phase === 'live', was = v.me.paise, from = was || v.cap, cut = from - n;
+    const big = n < from * .9 && (live || n < v.cap * .5);
+    asked = { n, big, id: v.id, was, phase: v.phase, at: performance.now() };
+    $('sure').innerHTML = `<h2 id="sure-h">${live ? 'Confirm your new tariff' : 'Confirm your opening price'}</h2>
+      <p class="amount">${rs(n)}<small>a unit</small></p><p class="spoken">${inWords(n)}</p>
+      <dl>${was ? `<dt>Your price now</dt><dd>${rs(was)}</dd>` : ''}<dt>${was ? (cut >= 0 ? 'You\'re lowering it by' : 'You\'re raising it by') : 'Below the buyer\'s limit by'}</dt><dd>${paise(Math.abs(cut))} (${(Math.abs(cut) / from * 100).toFixed(1)}%)</dd>
+      ${+v.need.units > 0 ? `<dt>Worth about</dt><dd>${lakh(v.need.units * n / 100)} a month for ${fmt(v.need.units)} lakh units</dd>` : ''}${live ? '<dt>Time left</dt><dd id="sure-t"></dd>' : ''}</dl>
+      <p>${live ? 'This is a firm offer to the buyer. You can\'t raise it or take it back.' : 'You can change this until the auction starts. After that it\'s a firm offer, and you can only go lower.'}</p>
+      <form id="sureform" novalidate>${big ? `<label for="again" class="big">That's a big drop. Type the price again to confirm it<input id="again" inputmode="decimal" autocomplete="off"></label>` : ''}<p id="sure-msg" class="bad" role="alert"></p>
+      <div class="act"><button type="button" class="line" id="sure-no">Go back</button><button class="go">${live ? 'Confirm' : 'Send'} ${rs(n)}</button></div></form>`;
+    // Focus starts on the safe choice, so pressing Enter twice sends nothing.
+    $('sure').showModal(); $(big ? 'again' : 'sure-no').focus(); checkSure();
+  }
+  const closeSure = () => { asked = null; if ($('sure').open) $('sure').close(); };
+  // Closes the box if what it says has stopped being true.
+  function checkSure() {
+    if (!asked) return;
+    const v = view, a = asked, gone = !v || v.id !== a.id || v.seat !== 'dev' || v.phase !== a.phase;
+    if (gone || v.paused || v.me.paise !== a.was) {
+      closeSure();
+      return say(gone ? 'Your price wasn\'t sent. The auction moved on.' : v.paused ? 'Your price wasn\'t sent. The auction is paused.' : `Your price wasn't sent. It changed to ${rs(v.me.paise)} from another screen.`);
+    }
+    if (clock) text($('sure-t'), timer2(Math.max(0, (clock.at - performance.now()) / 1000)));
+  }
+  setInterval(checkSure, 250);
+  $('sure').addEventListener('close', () => { if (asked) { asked = null; say('Nothing was sent.'); } if ($('price')) $('price').focus(); });
+  $('sure').addEventListener('click', e => { if (e.target.id === 'sure-no') $('sure').close(); });
+
   function placed(n) {
     if (!view || view.seat !== 'dev') return;
-    sure = 0;
     if (view.phase === 'live') { if ($('price')) $('price').value = ((n - view.cut) / 100).toFixed(2); say(`Your tariff is now ${rs(n)}. You are ${nth(view.place)}.`); }
     else say(`${rs(n)} is in. Nobody can see it until the auction starts.`);
   }
-  document.addEventListener('submit', e => { e.preventDefault(); if (SEND[e.target.id]) SEND[e.target.id](e.target); });
+  document.addEventListener('submit', e => { e.preventDefault(); const k = e.target.id === 'sureform' ? 'sure' : e.target.id; if (SEND[k]) SEND[k](e.target); });
 
   // ---------------- Light or dark, and staying up to date ----------------
   const theme = t => { if (t === 'light') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; text($('theme'), t === 'light' ? 'Dark' : 'Light'); };

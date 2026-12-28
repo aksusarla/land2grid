@@ -97,6 +97,11 @@ td{padding:0 10px;height:42px;border-bottom:1px solid var(--line);white-space:no
 .panel.bid{padding:18px 20px}.panel.bid .act{align-items:end}.panel.bid label{width:220px}.panel.bid .go{width:auto;min-height:44px}
 .me td{background:var(--mark);font-weight:600}.me td:first-child{box-shadow:inset 3px 0 var(--act)}
 
+/* Confirming a price */
+#sure{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:22px 24px;border:1px solid var(--line);border-radius:6px;background:var(--pane);color:var(--ink)}#sure::backdrop{background:rgba(5,8,12,.72)}
+#sure .amount{font-size:44px;font-weight:600;line-height:1.1;margin-top:14px}#sure .amount small{display:inline;font-size:15px;font-weight:400;margin-left:8px}#sure .spoken{margin-top:4px;color:var(--ink2)}#sure .spoken::first-letter{text-transform:uppercase}
+#sure dl{margin-top:16px;padding:14px 0;border-block:1px solid var(--line)}#sure .big{margin-top:16px}#sure .bad:empty{display:none}#sure .act button{flex:1;min-height:46px}
+
 /* Choosing */
 .offers{border:1px solid var(--line);border-radius:4px;background:var(--pane)}.offer,ul.offers>.offer:first-child,ul.offers>.offer:last-child{display:grid;grid-template-columns:2.2em minmax(0,1fr) 7em 11em auto;gap:6px 20px;padding:15px 18px}.offer:first-child{background:var(--mark)}
 .offer .pos{font-size:18px}.offer h2{font-size:16px}.offer .amt{font-size:20px;font-weight:600}
