@@ -96,7 +96,8 @@
         : { k: 'changes', label: 'Changes asked', cls: 'wait', files: sent, note: rv.note };
     }
     if (sent.length) return { k: 'sent', label: 'Sent, awaiting review', cls: 'wait', files: sent };
-    return { k: 'needed', label: 'Needed', cls: 'need', files: sent };
+    // Nothing is asked for until our team has set the project's step.
+    return { k: 'needed', label: map && map.has ? 'Needed' : 'Not asked yet', cls: map && map.has ? 'need' : '', files: sent };
   }
 
   function itemRow(step, text) {
@@ -196,7 +197,7 @@
         return '<option value="' + esc(p.id) + '"' + (p.id === project.id ? ' selected' : '') + '>' + esc(p.name) + ' (' + esc(p.state) + ')</option>';
       }).join('') + '</select></label></div>';
     }
-    h += '<div class="pw-kpis">' +
+    if (map && map.has) h += '<div class="pw-kpis">' +
       [['Asked for so far', n.total, ''], ['Still needed', n.needed, ''], ['Awaiting review', n.sent, ''], ['Accepted', n.accepted, '']].map(function (t) {
         return '<div class="pw-kpi"><span class="pw-kpi-label">' + t[0] + '</span><b>' + t[1] + '</b></div>';
       }).join('') + '</div>';
@@ -206,10 +207,10 @@
       h += '<p class="pw-empty">The ' + esc(project.state) + ' roadmap isn\'t published yet, so there\'s no checklist. You can still upload files below.</p>';
     } else {
       var g = checklist();
-      if (!map.has) h += '<p class="pw-empty">land2grid hasn\'t marked this project\'s current step yet. Here is everything the ' + esc(project.state) + ' roadmap asks for.</p>';
+      if (!map.has) h += '<p class="pw-empty">Nothing is needed from you now. This is everything the ' + esc(project.state) + ' roadmap asks for along the way, if you want to send something early.</p>';
       if (g.now.length) h += '<h3 class="pw-sub">Now and next</h3>' + g.now.map(stepBlock).join('');
       if (g.done.length) h += '<details class="pw-more"' + (g.now.length ? '' : ' open') + '><summary>Earlier steps (' + g.done.length + ')</summary>' + g.done.map(stepBlock).join('') + '</details>';
-      if (g.later.length) h += '<details class="pw-more"' + (map.has ? '' : ' open') + '><summary>Later steps (' + g.later.length + ')</summary>' + g.later.map(stepBlock).join('') + '</details>';
+      if (g.later.length) h += '<details class="pw-more"><summary>' + (map.has ? 'Later steps' : 'See the full list') + ' (' + g.later.length + (g.later.length === 1 ? ' step' : ' steps') + ')</summary>' + g.later.map(stepBlock).join('') + '</details>';
       if (g.other.length) h += '<details class="pw-more"><summary>Other routes, if they apply (' + g.other.length + ')</summary>' + g.other.map(stepBlock).join('') + '</details>';
       if (!g.now.length && !g.done.length && !g.later.length && !g.other.length) h += '<p class="pw-empty">This roadmap doesn\'t list documents to provide.</p>';
     }

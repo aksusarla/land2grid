@@ -10,7 +10,7 @@ Supabase setup in `docs/ADMIN_SETUP.md`.
 |---|---|---|
 | Visitor (not logged in) | Public site, Live Projects preview (per-state counts and total MW, sample cards), sample flowchart | `projects` has no `anon` grant; `public_pipeline_summary()` returns totals only |
 | Registered, **pending** / rejected / suspended | Their own account page. Nothing confidential | `is_approved()` in every policy |
-| **Approved** user | Every project's details, every state flowchart. Documents and project progress for **their company only** | RLS on `projects`, `documents`, `project_progress`, Storage `partner-files` |
+| **Approved** user | Their own company's projects, documents and progress. Sites staff have opened to partners, as state, MW and status only (`available_sites()`). Every state flowchart | RLS on `projects`, `documents`, `project_progress`, Storage `partner-files` |
 | BD team | Above, plus approve/reject/suspend **users**, manage projects and companies | `is_staff()`, `admin_set_account_status()` |
 | Admin | Everything, including staff accounts and the full connectivity file | `is_admin()` |
 

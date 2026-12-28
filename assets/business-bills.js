@@ -17,7 +17,7 @@
     state = s;
     var q = new URLSearchParams(location.search);
     if (q.get('new') && (s.ctx.staff || s.ctx.companyId)) return form(null);
-    if (!s.site) { root.innerHTML = S.noSites(s.ctx); return; }
+    if (!s.site) { root.innerHTML = S.noSites(s.ctx) + '<div id="bills"></div>'; S.bills(s.ctx, document.getElementById('bills')); return; }
     if (q.get('edit')) return form(s.site);
     view();
   });
@@ -45,7 +45,7 @@
     var b = x.bill, m = x.m, bm = i.billMonth || 0, load = x.ctx.L.load[bm][0], slot = x.ctx.T.slot[bm], rates = x.ctx.T.rate[bm];
     var wins = b.wins.filter(function (w) { return w.save > 0; }), total = wins.reduce(function (a, w) { return a + w.save; }, 0);
     var h = S.summary([['Yearly bill', S.inr(b.total), i.monthly.filter(function (v) { return v > 0; }).length + ' of 12 months entered'], ['You pay', S.rate(b.perUnit), 'a unit, all charges in'],
-      ['Load factor', S.pct(m.loadFactor), 'how evenly you use your connection'], ['Fixes found', String(wins.length), wins.length ? S.inr(total) + ' a year' : 'nothing obvious to fix']]);
+      ['Load factor', S.pct(m.loadFactor), 'how evenly you use your connection'], ['Fixes found', String(wins.length), wins.length ? S.inr(total) + ' a year' : x.ask.length ? 'needs more from your bill' : 'nothing obvious to fix']]);
 
     // Load profile, coloured by what each hour costs.
     var has = function (k) { return slot.indexOf(k) >= 0; }, keys = [];
@@ -56,14 +56,17 @@
     }), max, S.DAY) + '<p class="foot">' + S.pct(m.solarShare) + ' of your units fall between 9 am and 5 pm, when solar works' + (m.peakShare > 0 ? ', and ' + S.pct(m.peakShare) + ' at peak rates' : '') + '. ' +
       (m.profiled ? 'This is your own load.' : 'This is a typical pattern, not your own load. Add meter data to see the real one.') + '</p>');
 
-    var fuel = x.ctx.c.other * b.units * (1 + x.ctx.c.tax), parts = [['Energy', b.energy - fuel, 'a'], ['Demand charge', b.demand, 'n'], ['Fuel adjustment and duty', fuel, 'g']];
+    // The engine's energy figure includes duty, so take duty out of it here.
+    var tax = x.ctx.c.tax, fuel = x.ctx.c.other * b.units + b.energy * tax / (1 + tax);
+    var parts = [['Energy', b.energy - fuel, 'a'], ['Demand charge', b.demand, 'n'], ['Fuel adjustment and duty', fuel, 'g']];
     var pm = Math.max.apply(null, parts.map(function (p) { return p[1]; }));
     var make = S.surface('What the bill is made of', 'A year', parts.map(function (p) { return S.bar(p[0], S.pct(p[1] / b.total) + ' of the bill', [[p[0], p[1], p[2]]], pm, S.inr(p[1])); }).join(''));
-    var fixes = S.surface('Fix these first', 'No solar needed', wins.length ? S.list(wins.map(function (w) { return [w.title + ' · ' + S.inr(w.save) + ' a year', w.text]; })) : '<p class="s-empty">Your contract demand and power factor look right for your use.</p>', true);
+    var fixes = S.surface('Fix these first', 'No solar needed', wins.length ? S.list(wins.map(function (w) { return [w.title + ' · ' + S.inr(w.save) + ' a year', S.fix(x, w)]; })) : S.noFix(x), true);
 
     root.innerHTML = h + '<div class="grid2"><div>' + profile + '<div id="similar"></div></div><div>' + fixes + make + '</div></div>' +
-      '<section class="surface nexts"><a href="/business/landed-cost/"><b>Landed cost &rarr;</b><span>What each way of buying power would cost you</span></a><a href="/business/sizing/"><b>Solar and battery &rarr;</b><span>The size that fits this load</span></a></section>' + S.caveats(state, false);
+      '<section class="surface nexts"><a href="/business/landed-cost/"><b>Landed cost &rarr;</b><span>What each way of buying power would cost you</span></a><a href="/business/sizing/"><b>Solar and battery &rarr;</b><span>The size that fits this load</span></a></section>' + S.caveats(state, false) + '<div id="bills"></div>';
     similar(site, m);
+    S.bills(state.ctx, document.getElementById('bills'), site.company_id);
   }
 
   // Middle values come from the database, which never sends another site's row.
@@ -103,7 +106,7 @@
     Object.keys(ST).forEach(function (k) { states[k] = ST[k].name; });
     meter = i.meter || null;
     document.getElementById('pw-title').textContent = site ? 'Edit figures' : 'Add a site';
-    document.getElementById('pw-sub').textContent = 'Most of this is on your power bill. Leave out what you don\'t know and we use your state\'s usual figure.';
+    document.getElementById('pw-sub').textContent = 'Eight answers from one recent bill are enough for a first result. Everything else makes it closer.';
     document.getElementById('pw-actions').innerHTML = '';
 
     root.innerHTML = '<form class="surface pw-form bform" id="site-form" novalidate>' +
@@ -112,19 +115,21 @@
       '<label>Site name <input name="name" type="text" maxlength="120" required value="' + esc(site ? site.name : '') + '" placeholder="Unit 1, Guntur"></label>' +
       '<label>Sector <select name="sector">' + opts(SECTOR, i.sector, 'Choose one') + '</select></label>' +
       '<label>State <select name="state">' + opts(states, i.state) + '</select></label>' +
+      '<h2 class="full">From one recent bill</h2>' +
+      '<label>Bill month <select name="billMonth">' + opts(MON.reduce(function (a, m, k) { a[k] = m; return a; }, {}), i.billMonth || 0) + '</select></label>' +
+      field('units', 'Units used that month', 'kWh', i.monthly[i.billMonth || 0]) +
+      field('contractDemand', 'Contract demand', 'kVA', i.contractDemand) +
+      '<label>Working pattern <select name="shape">' + opts(shapes, i.shape) + '</select></label>' +
+      field('roofArea', 'Clear roof or land', 'sq m, 0 if none', i.roofArea) +
+      '<details class="full"' + (site ? ' open' : '') + '><summary>Make it more accurate <small>supply, demand, other months, meter data</small></summary><div class="pw-form">' +
       '<label>Tariff type <select name="category">' + opts({ industry: 'Industry', commercial: 'Commercial' }, i.category) + '</select></label>' +
       '<label>Supply voltage <select name="voltage">' + opts(VOLT, i.voltage) + '</select></label>' +
-      field('roofArea', 'Clear roof or land', 'sq m, 0 if none', i.roofArea) +
-      '<h2 class="full">From the bill</h2>' +
-      field('contractDemand', 'Contract demand', 'kVA', i.contractDemand) + field('maxDemand', 'Maximum demand', 'kVA', i.maxDemand) +
+      field('maxDemand', 'Maximum demand', 'kVA', i.maxDemand) +
       field('powerFactor', 'Power factor', '0.5 to 1', i.powerFactor, ' max="1"') +
-      '<label>Bill month <select name="billMonth">' + opts(MON.reduce(function (a, m, k) { a[k] = m; return a; }, {}), i.billMonth || 0) + '</select></label>' +
       field('billTotal', 'Bill total for that month', '₹, without arrears', i.billTotal) +
-      '<div class="full"><p class="lab">Units used each month <small>kWh. One month is enough to start, 12 is best.</small></p><div class="months">' + MON.map(function (m, k) { return field('m' + k, m, '', i.monthly[k]); }).join('') + '</div></div>' +
-      '<h2 class="full">When the site uses power</h2>' +
-      '<label>Working pattern <select name="shape">' + opts(shapes, i.shape) + '</select></label>' +
       field('workDays', 'Working days a week', '', i.workDays, ' max="7"') +
-      '<div class="full"><p class="lab">Meter data <small>optional, CSV or Excel with hourly readings or shorter</small></p><p class="filerow"><button type="button" class="wbtn" id="meter-btn">Choose a file</button><button type="button" class="wbtn" id="meter-no">Remove</button><span id="meter-msg" role="status"></span></p><input type="file" id="meter-file" accept=".csv,.txt,.xlsx" hidden></div>' +
+      '<div class="full"><p class="lab">Units used each month <small>kWh. All 12 is best.</small></p><div class="months">' + MON.map(function (m, k) { return field('m' + k, m, '', i.monthly[k]); }).join('') + '</div></div>' +
+      '<div class="full"><p class="lab">Meter data <small>optional, CSV or Excel with hourly readings or shorter</small></p><p class="filerow"><button type="button" class="wbtn" id="meter-btn">Choose a file</button><button type="button" class="wbtn" id="meter-no">Remove</button><span id="meter-msg" role="status"></span></p><input type="file" id="meter-file" accept=".csv,.txt,.xlsx" hidden></div></div></details>' +
       '<details class="full"><summary>Rates, peak units and diesel</summary><div class="pw-form">' +
         field('energyRate', 'Energy rate', '₹ a unit', i.energyRate) + field('demandRate', 'Demand rate', '₹ a kVA a month', i.demandRate) +
         field('otherRate', 'Fuel, duty and other', '₹ a unit', i.otherRate) + field('taxPct', 'Duty or tax on energy', '%', i.taxPct) +
@@ -135,7 +140,9 @@
         field('ppa', 'Off-site solar tariff', '₹ a unit', o.ppa) + field('resco', 'Developer-owned tariff', '₹ a unit', o.resco) +
         field('solarCost', 'Solar price', '₹ a kWp', o.solarCost) + field('bessCost', 'Battery price', '₹ a kWh', o.bessCost) + '</div></details>' +
         '<label class="full tickline"><input type="checkbox" name="checked"' + (site && site.checked_at ? ' checked' : '') + '><span>We have checked these figures against the bill. <small>The buyer sees this, and the site then counts in comparisons.</small></span></label>' : '') +
-      '<div class="full pw-actions"><button class="wbtn primary" type="submit">Save and see the results &rarr;</button><button class="wbtn" type="button" id="form-cancel">Cancel</button><span class="pw-msg" id="form-msg" role="status"></span></div></form>';
+      '<div class="full pw-actions"><button class="wbtn primary" type="submit">Save and see the results &rarr;</button><button class="wbtn" type="button" id="form-cancel">Cancel</button><span class="pw-msg" id="form-msg" role="status"></span></div></form><div id="bills"></div>';
+    S.bills(ctx, document.getElementById('bills'), site ? site.company_id : null);
+    monthLink();
 
     if (ctx.staff && !site) ctx.client.from('companies').select('id,name').order('name').then(function (r) {
       var sel = root.querySelector('[name=company]'); if (!sel) return;
@@ -145,6 +152,22 @@
     document.getElementById('form-cancel').addEventListener('click', function () { location.href = state.sites.length ? '/business/bills/' : '/business/'; });
     document.getElementById('site-form').addEventListener('submit', function (e) { e.preventDefault(); save(site, rec); });
     window.scrollTo(0, 0);
+  }
+
+  // "Units used that month" and the matching box in the year are one figure.
+  function monthLink() {
+    var f = document.getElementById('site-form'), u = f.elements.units, m = f.elements.billMonth;
+    function box() { return f.elements['m' + m.value]; }
+    u.addEventListener('input', function () { box().value = u.value; });
+    // A new month keeps the figure just typed only if that month is empty.
+    var last = m.value;
+    m.addEventListener('change', function () {
+      if (!box().value && u.value && !site_(last)) { box().value = u.value; f.elements['m' + last].value = ''; }
+      u.value = box().value; last = m.value;
+    });
+    // True when the month left behind was already saved with a figure.
+    function site_(k) { var s = state.site && new URLSearchParams(location.search).get('edit') ? state.site.record.inp.monthly[k] : null; return s > 0; }
+    MON.forEach(function (_, k) { f.elements['m' + k].addEventListener('input', function () { if (+m.value === k) u.value = this.value; }); });
   }
 
   function wireMeter() {
@@ -164,7 +187,7 @@
   function save(site, rec) {
     var f = document.getElementById('site-form'), msg = document.getElementById('form-msg'), btn = f.querySelector('[type=submit]'), i = rec.inp, o = rec.over, ctx = state.ctx;
     function n(name) { var el = f.elements[name], v = el ? el.value.trim() : ''; return v === '' || !isFinite(+v) || +v < 0 ? null : +v; }
-    function stop(text, name) { msg.textContent = text; msg.className = 'pw-msg bad'; if (name) f.elements[name].focus(); }
+    function stop(text, name) { msg.textContent = text; msg.className = 'pw-msg bad'; if (name) { var el = f.elements[name], d = el.closest('details'); if (d) d.open = true; el.focus(); } }
     var name = f.elements.name.value.trim(), company = site ? site.company_id : ctx.staff ? f.elements.company.value : ctx.companyId;
     if (!company) return stop('Choose the company.', 'company');
     if (!name) return stop('Give the site a name.', 'name');
@@ -172,7 +195,7 @@
     ['sector', 'state', 'category', 'voltage', 'shape'].forEach(function (k) { i[k] = f.elements[k].value || null; });
     i.billMonth = +f.elements.billMonth.value;
     i.monthly = MON.map(function (_, k) { return n('m' + k); });
-    if (!i.monthly.some(function (v) { return v > 0; })) return stop('Enter the units for at least one month.', 'm' + i.billMonth);
+    if (!i.monthly.some(function (v) { return v > 0; })) return stop('Enter the units used that month.', 'units');
     ['roofArea', 'contractDemand', 'maxDemand', 'powerFactor', 'billTotal', 'workDays', 'energyRate', 'demandRate', 'otherRate', 'taxPct', 'dieselKwh', 'outagesMonth'].forEach(function (k) { i[k] = n(k); });
     if (i.powerFactor != null && (i.powerFactor < 0.5 || i.powerFactor > 1)) return stop('Power factor should be between 0.5 and 1.', 'powerFactor');
     if (i.workDays != null && (i.workDays < 1 || i.workDays > 7)) return stop('Working days should be between 1 and 7.', 'workDays');
