@@ -172,7 +172,12 @@ from when the page is opened. `auction/app.js` draws the rest, `auction/plan.js`
 checks, `auction/read.js` reads PVSyst, KML and KMZ files. The scoring is
 `auction.ranking()` in the migration.
 
-Screens are dark by default, with a light option in the header. Open tabs check
+Every screen puts one answer first and large, with the clock and supporting
+lists in a side column. Archivo is for headings and figures, Source Sans 3 for
+everything else, in the sizes listed at the top of `auction/style.css`. Add no
+new sizes, and use one main button on a screen.
+
+Screens are light by default, with a dark option in the header. Open tabs check
 for a new version every five minutes: a buyer's live screen reloads itself, and
 everyone else gets a Refresh button so nothing they are typing is lost. For this
 to work, change the `?v=` number in `auction/index.html` whenever a file changes.
