@@ -54,3 +54,8 @@ their email with a 6-digit code, and wait for approval on `admin.html` >
 Users. Project data lives in Supabase and is protected by row-level
 security: visitors see a preview, approved users see project details.
 Setup, deployment and testing: `docs/AUTH_SETUP.md`.
+
+## Reverse auction
+
+`/auction/` is its own app with its own look. Guide, set-up and security:
+`docs/REVERSE_AUCTION.md`.
