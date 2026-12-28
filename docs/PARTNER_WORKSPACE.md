@@ -11,6 +11,7 @@ Every workspace page uses the app shell in `assets/workspace.css`: a sidebar dra
 | Documents | `/workspace/documents/` | Run `supabase/migrations/20261213_workspace_documents.sql` once. |
 | Site screening | `/workspace/screening/` | Run `supabase/migrations/20261213c_workspace_screening.sql` once. |
 | Estimator | `/workspace/estimator/` | Nothing new. |
+| Land bank (land2grid team only) | `/workspace/land-bank/` | Run `supabase/migrations/20261226_land_bank.sql` once, then load the workbook on the page. |
 | Updates | `/workspace/updates/` | Run `supabase/migrations/20261213b_workspace_updates.sql` once. For the Monday email, also deploy the `weekly-digest` function and schedule it (below). |
 
 ## When something fails to load
@@ -118,10 +119,21 @@ Prices every fee on a state's roadmap for the partner's project, line by line. T
 
 The old dashboard's built-in estimator (`D.lib.est`) was admin-only. The 7-state dashboard no longer has it, and this estimator is built only from the per-step fees that partners can already see in the roadmap.
 
+## Land bank
+
+For land2grid's own people only: admin, BD, land, legal and finance. Partners don't see the tab, and the database returns them nothing. The admin page links to it.
+
+- **Map layers:** land leads, 132 kV and larger stations, Telangana 33/11 kV substations, and the 2013 list of 33 kV points in Andhra Pradesh.
+- **How well a place is known** shows in the pin: solid for the point in the listing, hollow for a village centre, dashed for a mandal centre. Every local substation is hollow, because each one is matched to a village by name.
+- **Shortlist, all leads and details** sit beside the map. `/workspace/land-bank/?lead=AP-002` opens one lead, so it can be shared with a colleague.
+- **Updating it:** an admin chooses the land and connectivity workbook at the bottom of the page. The page shows what it found, then replaces the whole bank in one step. Edit the workbook, not the database: the next update overwrites everything.
+- **Never commit the workbook, map files or an export to this repository.** It is public.
+- **Opening it to partners later:** give them a separate table or function with only the agreed columns. Don't add a partner policy to the `land_bank_*` tables, which hold sellers, prices and exact locations.
+
 ### Roles and roadmap views
 
 - **Admin** sees every project and can switch the roadmap's "Show for" view (Everyone, Leadership and partners, Land, Grid, Legal, Finance).
 - **Partners and BD** see the Leadership and partners view only; the switch is hidden.
-- **Land team, Legal team, Finance team** (`land`, `legal`, `finance` roles, set by an admin on the admin page) are land2grid's own teams. They see every project broadly: the Overview, each project's current step and progress, and Updates, read-only. They don't get Documents, Site screening, the Estimator, shared links or the admin page. In the roadmap viewer each sees only their team's slice. Database access comes from `supabase/migrations/20261213d_team_roles.sql`.
+- **Land team, Legal team, Finance team** (`land`, `legal`, `finance` roles, set by an admin on the admin page) are land2grid's own teams. They see every project broadly: the Overview, each project's current step and progress, and Updates, read-only. They can also open the Land bank. They don't get Documents, Site screening, the Estimator, shared links or the admin page. In the roadmap viewer each sees only their team's slice. Database access comes from `supabase/migrations/20261213d_team_roles.sql`.
 
 The view lock is in `assets/workflow.js` (`viewFor`). The roadmap file itself still reaches the browser in full, so the lock keeps the product focused; it isn't a secrecy boundary.

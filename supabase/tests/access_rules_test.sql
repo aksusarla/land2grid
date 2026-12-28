@@ -127,6 +127,14 @@ do $t$ declare n int; begin
   get diagnostics n = row_count;
   insert into t_results(test, outcome) values ('T6e bd deletes enquiry', case when n = 0 then 'PASS: refused' else 'FAIL: deleted' end);
 end $t$;
+-- Land bank (20261226_land_bank.sql): BD can read it but not replace it
+insert into t_results(test, outcome) select 'T6f bd reads land bank', count(*)::text || ' leads' from public.land_bank_leads;
+do $t$ begin
+  perform public.import_land_bank('{}'::jsonb, 'test');
+  insert into t_results(test, outcome) values ('T6g bd replaces land bank', 'FAIL: allowed');
+exception when others then
+  insert into t_results(test, outcome) values ('T6g bd replaces land bank', case when sqlerrm = 'admin_only' then 'PASS: refused' else 'FAIL: ' || sqlerrm end);
+end $t$;
 reset role;
 
 -- T7: approved user sees state files, but no projects or documents outside their own company.
@@ -136,6 +144,9 @@ select set_config('request.jwt.claims', json_build_object('sub', current_setting
 insert into t_results(test, outcome) select 'T7 approved, no company: projects visible', case when count(*) = 0 then 'PASS: 0' else 'FAIL: ' || count(*) end from public.projects;
 insert into t_results(test, outcome) select 'T7b approved: state files / admin files', (select count(*) from storage.objects where bucket_id='partner-files')::text || ' / ' || (select count(*) from storage.objects where bucket_id='admin-files')::text;
 insert into t_results(test, outcome) select 'T7c approved, no company: progress rows', count(*)::text from public.project_progress;
+insert into t_results(test, outcome) select 'T7f partner reads land bank', case when
+  (select count(*) from public.land_bank_leads) + (select count(*) from public.land_bank_stations) +
+  (select count(*) from public.land_bank_substations) + (select count(*) from public.land_bank_imports) = 0 then 'PASS: nothing' else 'FAIL: sees rows' end;
 insert into t_results(test, outcome) select 'T7d approved: profiles visible', count(*)::text from public.profiles;
 do $t$ begin
   insert into public.projects(state, name, capacity) values ('X','Y',1);
