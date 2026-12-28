@@ -109,11 +109,13 @@
 
   // Live screens share one shape: the answer first and big on the left, the
   // clock and the supporting lists on the right.
-  const kpis = list => `<dl class="kpis">${list.map(c => `<div><dt>${c[0]}</dt><dd>${c[1]}</dd></div>`).join('')}</dl>`;
   const clockBox = (more = '') => `<section class="panel clock"><h2>Time left</h2><b id="time"></b><small id="endsat"></small>${more}</section>`;
   const facts = (v, h = 'This auction') => `<section class="panel facts2"><h2>${h}</h2><dl>${[['Power', fmt(v.need.units) + ' lakh units a month'], ['State', esc(v.need.state)], ['Contract', `${esc(v.need.years)} years`], ['Starts by', esc(v.need.start)], ...(v.phase === 'live' && v.seat !== 'buyer' ? [] : [['Limit', rs(v.cap) + ' a unit']])].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl></section>`;
   const mix = v => `<section class="panel"><h2>How offers are scored</h2><ul class="mix">${MATTERS.map(m => { const n = Math.round(share(v.weights, m[0]) * 100); return `<li><span>${m[1]}</span><b>${n}%</b><span class="track"><i style="width:${n}%"></i></span></li>`; }).join('')}</ul></section>`;
   const desk = (main, side) => `<div class="desk"><div class="main">${main}</div><aside>${side}</aside></div>`;
+  // Three columns that fill the window: a strip with the answer, then the lists.
+  const boardOf = (top, low) => `<p class="warn note2" id="ext"></p><div class="board"><div class="strip"${top.length ? '' : ' hidden'}>${top.join('')}</div><div class="panes">${low.join('')}</div></div>`;
+  const lines = list => `<dl class="now">${list.map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`;
   const plot = (h, windows = true) => `<div class="bartop"><h2>${h}</h2><div class="legend" id="legend"></div>${windows ? '<div class="seg" role="group" aria-label="Show the last">' + [['5', '5m'], ['60', '1h'], ['0', 'All']].map(w => `<button type="button" data-win="${w[0]}">${w[1]}</button>`).join('') + '</div>' : ''}</div><div class="chart" id="chart"></div>`;
   const fall = (now, open) => open > now ? `<span class="fell">▼ ${((open - now) / 100).toFixed(2)}</span>` : '<span class="q">0.00</span>';
 
@@ -123,7 +125,7 @@
       const n = v.need, w = weights = { ...v.weights };
       return `<h1>What power do you need?</h1><p class="q">Send this once. Our team checks it, then opens it to developers.</p>
       ${v.note ? `<div class="panel"><h2>Our team asked for a change</h2><p>${esc(v.note)}</p></div>` : ''}
-      <form id="need" novalidate><div class="panel"><div class="grid">
+      <form id="need" class="halves" novalidate><div class="panel"><h2>Your power</h2><div class="grid">
       <label for="units">Units a month, in lakh<input id="units" inputmode="decimal" value="${esc(n.units)}"></label>
       <label for="state">State${select('state', Object.fromEntries(STATES.map(s => [s, s])), n.state, 1)}</label>
       <label for="start">Start by<input id="start" maxlength="40" placeholder="October 2027" value="${esc(n.start)}"></label>
@@ -136,12 +138,11 @@
     submitted: v => `<h1>We have your request</h1><p class="q">Our team is checking it. The next step opens here once they approve it.</p><div class="panel"><dl><dt>Power</dt><dd>${ask(v)}</dd><dt>Most you'd pay</dt><dd>${rs(v.cap)} a unit</dd><dt>Scoring</dt><dd>${scoring(v)}</dd></dl></div>`,
     scheduled: v => `<h1>Your auction is on ${day(v.starts)} at ${hour(v.starts)}</h1><p class="q">${v.invited} developers are invited. Only those we verify can bid.</p>` + desk(`<section class="panel"><h2>What happens when</h2><ol class="line3">${[[day(v.apply_by), 'Applications close', ''], [hour(Date.parse(v.starts) - 18e5), 'The bidding room opens', 'Ask to join from this page. We let you in and email you a code.'], [hour(v.starts), 'The auction starts', `It runs for ${v.minutes} minutes. You watch every offer live.`], ['After it closes', 'You choose', 'Pick any developer, or no one.']].map(x => `<li><span>${x[0]}</span><div><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ''}</div></li>`).join('')}</ol></section>`, facts(v, 'Your request') + mix(v)),
     short: () => `<h1>Too few developers sent a price</h1><p class="q">A live auction needs at least three. Our team will contact you about a new date, or show you the prices we have.</p>`,
-    live: v => desk(`<p class="warn note2" id="ext"></p>
-      <section class="panel hero"><h1>Best offer so far</h1><p class="price">₹<span id="best"></span><small>a unit</small><span id="since"></span></p><p class="q" id="leadsay"></p>
-      ${kpis([['Below your limit', '<span id="under"></span>'], ['Saves you, against your limit', '<span id="saves"></span>'], ['Lowest price offered', '<span id="low"></span>']])}</section>
-      <section class="panel flush"><div class="bartop"><h2>All offers</h2><small>Best score first, out of 100</small></div><table><thead><tr><th></th><th>Bidder</th><th class="num">Tariff</th><th class="num">Change</th><th class="num">Score</th></tr></thead><tbody id="list"></tbody></table><div class="note">${key}</div></section>
-      <section class="panel flush">${plot('How prices have moved')}</section>`,
-      `${clockBox()}<section class="panel flush"><div class="bartop"><h2>Latest bids</h2></div><div class="scroll"><table><tbody id="log"></tbody></table></div><p class="note">Names appear when it closes.</p></section>${facts(v)}`),
+    live: v => boardOf([`<section class="panel hero"><h1>Best offer so far</h1><p class="price">₹<span id="best"></span><small>a unit</small><span id="since"></span></p><p class="q" id="leadsay"></p></section>`,
+      `<section class="panel facts2">${lines([['Below your limit', '<span id="under"></span>'], ['You save', '<span id="saves"></span>'], ['Lowest price offered', '<span id="low"></span>']])}</section>`, clockBox()],
+      [`<section class="panel flush"><div class="bartop"><h2>All offers</h2><small>Best score first, out of 100</small></div><div class="fill"><table><thead><tr><th></th><th>Bidder</th><th class="num">Tariff</th><th class="num">Change</th><th class="num">Score</th></tr></thead><tbody id="list"></tbody></table></div><div class="note">${key}</div></section>`,
+      `<section class="panel flush">${plot('How prices have moved')}</section>`,
+      `<section class="panel flush"><div class="bartop"><h2>Latest bids</h2></div><div class="fill"><table><tbody id="log"></tbody></table></div><p class="note">Names appear when it closes.</p></section>`]),
     closed(v) {
       if (!v.list) return '<h1>The auction has closed</h1><p class="q">No offers came in.</p>';
       if (/^choose:/.test(page)) return BUYER.confirm(v);
@@ -197,10 +198,10 @@
     },
 
     short: v => `<h1>The auction hasn't started</h1><p class="q">Fewer than three developers sent an opening price. Our team will write to you about what happens next.${v.me.paise ? ' Nobody has seen your price.' : ''}</p>`,
-    live: v => v.me.paise == null ? '<h1>This auction has started</h1><p class="q">You didn\'t send an opening price in time, so you can\'t take part in this round.</p>' : desk(`<p class="warn note2" id="ext"></p><section class="panel flush"><div class="rankline"><h1>Your rank</h1><b class="rank" id="rk" aria-live="polite"></b><span class="q" id="of"></span></div>
-      <form id="bid" class="bid" novalidate><label for="price">New tariff, ₹ a unit<span class="step"><button type="button" class="line" data-by="-1" aria-label="Lower by ${paise(v.cut)}">−</button><input id="price" class="figure" inputmode="decimal" autocomplete="off" value="${((v.me.paise - v.cut) / 100).toFixed(2)}"><button type="button" class="line" data-by="1" aria-label="Raise by ${paise(v.cut)}">+</button></span></label><button class="go">Submit bid</button>${msg()}</form></section>
-      <section class="panel flush"><div class="bartop"><h2>Ranking</h2><small>Other bidders are hidden</small></div><table><tbody id="board"></tbody></table><p class="note" id="receipt"></p></section>`,
-      `<section class="panel clock facts2"><h2>Time left</h2><b id="time"></b><small id="endsat"></small><dl class="now">${[['Your tariff now', '<span id="mine"></span>'], ['On price alone', '<span id="ps"></span>'], ['Buyer\'s limit', rs(v.cap)]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl></section>${facts(v)}`).replace('class="desk"', 'class="desk tight"'),
+    live: v => v.me.paise == null ? '<h1>This auction has started</h1><p class="q">You didn\'t send an opening price in time, so you can\'t take part in this round.</p>' : boardOf([], [`<section class="panel flush"><div class="rankline"><h1>Your rank</h1><b class="rank" id="rk" aria-live="polite"></b><span class="q" id="of"></span></div>
+      <form id="bid" class="bid" novalidate><label for="price">New tariff, ₹ a unit<span class="step"><button type="button" class="line" data-by="-1" aria-label="Lower by ${paise(v.cut)}">−</button><input id="price" class="figure" inputmode="decimal" autocomplete="off" value="${((v.me.paise - v.cut) / 100).toFixed(2)}"><button type="button" class="line" data-by="1" aria-label="Raise by ${paise(v.cut)}">+</button></span></label><button class="go">Submit bid</button>${msg()}</form></section>`,
+      `<section class="panel flush"><div class="bartop"><h2>Ranking</h2><small>Other bidders are hidden</small></div><div class="fill"><table><tbody id="board"></tbody></table></div><p class="note" id="receipt"></p></section>`,
+      `<section class="panel clock facts2"><h2>Time left</h2><b id="time"></b><small id="endsat"></small>${lines([['Your tariff now', '<span id="mine"></span>'], ['On price alone', '<span id="ps"></span>'], ['Buyer\'s limit', rs(v.cap)]])}${lines([['Power', fmt(v.need.units) + ' lakh units a month'], ['State', esc(v.need.state)], ['Contract', `${esc(v.need.years)} years`], ['Starts by', esc(v.need.start)]]).replace('now', 'now less')}</section>`]).replace('class="board"', 'class="board one"'),
     closed: v => v.place ? `<h1>You finished ${nth(v.place)} at ${rs(v.me.paise)}</h1><p class="q">The buyer is choosing now. Your offer stands until they do.</p>${DEV.receipt(v)}` : '<h1>The auction has closed</h1><p class="q">You didn\'t have a price in this one.</p>',
     decided: v => `<h1>${{ you: 'The buyer chose you', none: 'The buyer chose no one', other: 'The buyer chose another developer' }[v.result]}</h1><p class="q">${v.result === 'you' ? `Next, you both agree the contract at ${rs(v.me.paise)} a unit. Our team will contact you.` : 'Thank you for bidding.'}</p>${v.place ? DEV.receipt(v) : ''}`,
     receipt: v => `<div class="panel"><h2>Your receipt</h2><p>${rs(v.me.paise)} a unit, received ${day(v.me.at)} at ${exact(v.me.at)}.</p><p class="q" style="overflow-wrap:anywhere">Fingerprint ${esc(v.me.receipt)}. Keep it: it proves what you bid and when.</p></div>`
@@ -297,12 +298,12 @@
       <label for="v-note">What should they fix?<textarea id="v-note" rows="2" maxlength="500"></textarea></label><div class="act"><button class="go">Verify</button><button type="button" class="line" data-do="sendBack">Send back</button><button type="button" class="txt" data-go="">Cancel</button></div>${msg('bad')}</form></div>`;
     },
     short: v => `<h1>Only ${v.bidders.filter(b => b.priced).length} opening prices came in</h1><p class="q">A live auction needs at least three. Ask ${esc(v.title)} which they'd like, then pick one.</p><div class="act"><button class="go" data-go="plan">Set a new date</button><button class="line" data-do="compare">Show the buyer the prices we have</button></div>${msg('bad')}`,
-    live: v => v.named === false ? '<h1>This auction is live</h1><p class="q">You\'re not named for it, so prices are hidden from you. This visit was recorded.</p>' : desk(`<p class="warn note2" id="ext"></p>
-      <section class="panel hero"><h1><span id="lead"></span> is leading</h1><p class="price">₹<span id="best"></span><small>a unit</small></p>
-      ${kpis([['Lowest tariff', '₹<span id="low2"></span>'], ['Buyer\'s limit', rs(v.cap)], ['Buyer', esc(v.title)]])}</section>
-      <section class="panel flush"><div class="bartop"><h2>All bidders</h2><small>Best score first, out of 100</small></div><table class="tall2"><thead><tr><th></th><th>Developer</th><th class="num">Tariff</th><th class="num">Change</th><th class="num">Score</th></tr></thead><tbody id="tb"></tbody></table><div class="note">${key}</div></section>
-      <section class="panel flush">${plot('How prices have moved')}</section>`,
-      `${clockBox('<div class="act"><button class="line" data-do="pause" id="pause"></button><button class="line" data-do="add">Add 5 minutes</button></div>' + msg('bad'))}<div id="inroom"></div><section class="panel flush"><div class="bartop"><h2>Latest bids</h2></div><div class="scroll"><table><tbody id="log"></tbody></table></div></section>${facts(v)}`),
+    live: v => v.named === false ? '<h1>This auction is live</h1><p class="q">You\'re not named for it, so prices are hidden from you. This visit was recorded.</p>' : boardOf([`<section class="panel hero"><h1><span id="lead"></span> is leading</h1><p class="price">₹<span id="best"></span><small>a unit</small></p></section>`,
+      `<section class="panel facts2">${lines([['Lowest tariff', '₹<span id="low2"></span>'], ['Buyer\'s limit', rs(v.cap)], ['Buyer', esc(v.title)]])}</section>`,
+      clockBox('<div class="act"><button class="line" data-do="pause" id="pause"></button><button class="line" data-do="add">Add 5 minutes</button></div>' + msg('bad'))],
+      [`<section class="panel flush"><div class="bartop"><h2>All bidders</h2><small>Best score first, out of 100</small></div><div class="fill"><table class="tall2"><thead><tr><th></th><th>Developer</th><th class="num">Tariff</th><th class="num">Change</th><th class="num">Score</th></tr></thead><tbody id="tb"></tbody></table></div><div class="note">${key}</div></section>`,
+      `<section class="panel flush">${plot('How prices have moved')}</section>`,
+      `<div class="stack"><div id="inroom"></div><section class="panel flush"><div class="bartop"><h2>Latest bids</h2></div><div class="fill"><table><tbody id="log"></tbody></table></div></section></div>`]),
     closed(v) {
       if (v.named === false) return '<h1>This auction has closed</h1><p class="q">Only the people named for it can see the prices.</p>';
       const b = v.bidders.find(x => x.id === v.chosen), list = v.bidders.filter(x => x.place);
@@ -445,7 +446,7 @@
       Chart.roll($('best'), (list[0].paise / 100).toFixed(2)); Chart.roll($('low2'), (Math.min(...list.map(b => b.paise)) / 100).toFixed(2));
       Chart.rank($('tb'), 'tr', list.map(b => {
         const ago = b.bid_at ? Math.max(0, Math.round((now - Date.parse(b.bid_at)) / 1000)) : null;
-        const bits = [b.price_place === 1 ? 'Lowest price' : b.price_place === list.length ? 'Highest price' : nth(b.price_place) + ' on price', b.projects > 0 ? `${b.on_time} of ${b.projects} projects on time` : 'No past projects', ago == null ? 'no bids yet' : 'bid ' + (ago < 60 ? ago + ' sec ago' : ago < 3600 ? Math.floor(ago / 60) + ' min ago' : Math.floor(ago / 3600) + ' hr ago')];
+        const bits = [b.price_place === 1 ? 'Lowest price' : b.price_place === list.length ? 'Highest price' : nth(b.price_place) + ' on price', b.projects > 0 ? `${b.on_time} of ${b.projects} on time` : 'No past projects', ago == null ? 'no bids yet' : 'bid ' + (ago < 60 ? ago + ' sec ago' : ago < 3600 ? Math.floor(ago / 60) + ' min ago' : Math.floor(ago / 3600) + ' hr ago')];
         return { k: b.id, price: b.paise, cls: b.place === 1 ? 'first' : '', html: `<td>${b.place}</td><td><strong>${chip(b.id)}${esc(b.name)}</strong><small>${bits.join(', ')}</small></td><td class="num px">${(b.paise / 100).toFixed(2)}</td><td class="num">${fall(b.paise, b.opening)}</td><td class="num">${bar(b)}<b>${(+b.score).toFixed(1)}</b></td>` };
       }));
       const hue = Object.fromEntries(list.map(b => [b.name, b.id]));
@@ -865,6 +866,7 @@
       const v = view, n = inPaise($('price').value), open = v.phase === 'scheduled', top = open ? v.cap : v.me.paise - v.cut;
       if (!(n > 0)) return say(`Enter a price in rupees and paise, such as ${(top * (open ? .9 : 1) / 100).toFixed(2)}.`);
       if (n > top) return say(open ? `Enter ${rs(v.cap)} or lower.` : `Enter ${rs(top)} or lower. Your tariff now is ${rs(v.me.paise)}.`);
+      if (!open && !filled()) { looking = false; return askFull(); }
       if (busy) return;
       if (n === v.me.paise) return say(`${rs(n)} is already in.`);
       confirmBid(n);
@@ -942,9 +944,37 @@
   $('sure').addEventListener('close', () => { if (asked) { asked = null; say('Nothing was sent.'); } if ($('price')) $('price').focus(); });
   $('sure').addEventListener('click', e => { if (e.target.id === 'sure-no') $('sure').close(); });
 
+  // ---------------- Full screen while bidding ----------------
+  // Bidders bid in full screen. Leaving it, by choice or by accident, never
+  // ends their auction: the price they last confirmed stands, and this screen
+  // takes no new price until they come back.
+  const canFill = document.fullscreenEnabled, filled = () => !canFill || !!document.fullscreenElement;
+  const bidding = () => !!(view && view.seat === 'dev' && view.phase === 'live' && $('bid') && gate && gate.mine !== false);
+  let looking = false, wasFull = false;
+  const goFull = () => canFill && !document.fullscreenElement ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}) : Promise.resolve();
+  function askFull() {
+    const d = $('full');
+    if (!bidding() || filled()) { if (d.open) d.close(); if (!bidding()) looking = false; }
+    else if (!d.open && !looking && !$('sure').open) {
+      d.innerHTML = `<h2 id="full-h">${wasFull ? 'You left full screen' : 'Bidding runs in full screen'}</h2><p>${wasFull ? `Your last price, <b>${rs(view.me.paise)}</b>, still stands. To send a lower one, go back to full screen.` : 'It keeps everything else out of the way while the clock runs. Press Esc to leave at any time. Your last price always stands.'}</p>
+        <dl><dt>Time left</dt><dd id="full-t"></dd></dl><div class="act"><button type="button" class="line" data-full="look">Just watch</button><button type="button" class="go" data-full="go">${wasFull ? 'Go back' : 'Go full screen'}</button></div>`;
+      d.showModal();
+    }
+    if (d.open && clock) text($('full-t'), view.paused ? 'Paused' : timer2(Math.max(0, (clock.at - performance.now()) / 1000)));
+    $('refull').hidden = !(bidding() && !filled() && looking);
+    if (bidding()) $('bid').classList.toggle('shut', !filled());
+  }
+  setInterval(askFull, 250);
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) { wasFull = true; looking = false; } else if (bidding() && $('sure').open) $('sure').close();
+    askFull();
+  });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-full]'); if (!b) return; if (b.dataset.full === 'go') goFull(); else { looking = true; $('full').close(); askFull(); } });
+  $('full').addEventListener('cancel', e => e.preventDefault());
+
   function placed(n) {
     if (!view || view.seat !== 'dev') return;
-    if (view.phase === 'live') { if ($('price')) $('price').value = ((n - view.cut) / 100).toFixed(2); say(`Your tariff is now ${rs(n)}. You are ${nth(view.place)}.`); }
+    if (view.phase === 'live') { if ($('price')) $('price').value = ((n - view.cut) / 100).toFixed(2); say(`${rs(n)} is in.`); }
     else say(`${rs(n)} is in. Nobody can see it until the auction starts.`);
   }
   document.addEventListener('submit', e => { e.preventDefault(); const k = e.target.id === 'sureform' ? 'sure' : e.target.id; if (SEND[k]) SEND[k](e.target); });
