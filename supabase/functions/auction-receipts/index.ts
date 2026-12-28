@@ -5,6 +5,7 @@
 //   bid        a price went in, with its time and fingerprint. Never the
 //              price: opening prices are hidden even from us, and our email
 //              provider keeps copies of what we send.
+//   code       the six digits that let someone into the bidding room.
 //   statement  after the close, every price that bidder sent.
 //
 // The auction page calls it after a bid and at the close, with the person's
@@ -24,7 +25,7 @@ const CORS = {
 const PHONE = "+91 89203 39597";
 
 type Entry = { at: string; what: "opening" | "bid"; paise?: number; fingerprint: string };
-export type Mail = { ids: number[]; kind: "bid" | "statement"; email: string; name: string | null; auction: string; need: { units?: number; state?: string }; entries: Entry[] };
+export type Mail = { ids: number[]; kind: "bid" | "statement" | "code"; code?: string; email: string; name: string | null; auction: string; need: { units?: number; state?: string }; entries: Entry[] };
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -41,14 +42,22 @@ export function write(m: Mail, site: string) {
   const line = (e: Entry) => `${kind(e)}${e.paise ? ` of ₹${(e.paise / 100).toFixed(2)} a unit` : ""}, ${when(e.at)}`;
   const text = `${m.name ? `Hello ${m.name},\n\n` : ""}${intro}\n\n${m.entries.map((e) => `- ${line(e)}\n  Fingerprint ${e.fingerprint}`).join("\n")}\n\nKeep this email. The fingerprint proves what you sent and when.\n\n${wrong}\n\nOpen the auction on a laptop: ${link}\n`;
   const F = "Archivo,Helvetica,Arial,sans-serif";
-  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head><body style="margin:0;background:#f3f4f1;font-family:${F};color:#17212e;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 16px;"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;">
-<tr><td style="background:#18202b;padding:20px 32px;border-bottom:3px solid #fbbf24;"><img src="${site}/assets/brand/land2grid-logo_dark.png" width="140" alt="land2grid" style="display:block;border:0;"></td></tr>
-<tr><td style="padding:30px 32px;font-size:15px;line-height:1.6;"><h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">${esc(subject)}</h1>${m.name ? `<p style="margin:0 0 10px;">Hello ${esc(m.name)},</p>` : ""}<p style="margin:0 0 18px;">${esc(intro)}</p>
+  if (m.kind === "code") {
+    const s = `${m.code} is your code for the bidding room`, a = `land2grid has let you in to the auction for ${what}. Enter this code on the page you have open.`, b = `It works for 10 minutes. Nobody from land2grid will ever ask you for it. If you didn't ask to join, call us now on ${PHONE}.`;
+    return { subject: s, text: `${m.name ? `Hello ${m.name},\n\n` : ""}${a}\n\n${m.code}\n\n${b}\n`, html: page(s, `<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">Your code for the bidding room</h1><p style="margin:0 0 18px;">${esc(a)}</p><p style="margin:0 0 18px;padding:18px;background:#f3f5f7;text-align:center;font-size:36px;font-weight:700;letter-spacing:8px;">${esc(m.code)}</p><p style="margin:0;color:#5a6878;">${esc(b)}</p>`, site, F) };
+  }
+  const html = page(subject, `<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">${esc(subject)}</h1>${m.name ? `<p style="margin:0 0 10px;">Hello ${esc(m.name)},</p>` : ""}<p style="margin:0 0 18px;">${esc(intro)}</p>
 ${m.entries.map((e) => `<div style="border-top:1px solid #dde2e8;padding:12px 0;"><strong>${esc(line(e))}</strong><br><span style="font-size:12px;color:#5a6878;word-break:break-all;">Fingerprint ${esc(e.fingerprint)}</span></div>`).join("")}
 <p style="margin:16px 0;">Keep this email. The fingerprint proves what you sent and when.</p><p style="margin:0 0 22px;"><strong>${esc(wrong)}</strong></p>
-<a href="${esc(link)}" style="display:inline-block;background:#fbbf24;color:#17130a;font-weight:600;padding:12px 22px;border-radius:4px;text-decoration:none;">Open the auction</a><p style="margin:10px 0 0;font-size:13px;color:#5a6878;">It opens on a laptop or desktop computer only.</p></td></tr></table></td></tr></table></body></html>`;
+<a href="${esc(link)}" style="display:inline-block;background:#fbbf24;color:#17130a;font-weight:600;padding:12px 22px;border-radius:4px;text-decoration:none;">Open the auction</a><p style="margin:10px 0 0;font-size:13px;color:#5a6878;">It opens on a laptop or desktop computer only.</p>`, site, F);
   return { subject, text, html };
+}
+
+function page(title: string, body: string, site: string, F: string) {
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head><body style="margin:0;background:#f3f4f1;font-family:${F};color:#17212e;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 16px;"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;">
+<tr><td style="background:#18202b;padding:20px 32px;border-bottom:3px solid #fbbf24;"><img src="${site}/assets/brand/land2grid-logo_dark.png" width="140" alt="land2grid" style="display:block;border:0;"></td></tr>
+<tr><td style="padding:30px 32px;font-size:15px;line-height:1.6;">${body}</td></tr></table></td></tr></table></body></html>`;
 }
 
 async function handle(req: Request) {

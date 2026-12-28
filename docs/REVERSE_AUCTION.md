@@ -108,6 +108,28 @@ watch. To change the bidder, open the application again and send it back.
 Their prices count from one login at a time. A second login is told so, and can
 take over. The move is recorded and the first stops working at once.
 
+## The bidding room
+
+It opens 30 minutes before the start. Buyers and developers press **Ask to
+join**. A card appears on every named land2grid person's screen, with **Let in**
+and **Refuse**. Letting someone in emails them a six-digit code. They accept the
+terms again and enter it. Five wrong tries or ten minutes ends a code, and they
+can ask for a new one after a minute. People can still join once the auction is
+live, but **someone from land2grid must have the page open to let them in**.
+
+The database refuses a live bid from any login that isn't in the room. A second
+login has to ask for itself. In a practice auction the code also shows on
+screen. In a real one, if the email service is down nobody new can get in, so
+check it on the morning of every auction.
+
+In practice, **Open the bidding room** sets the start ten minutes away, and
+**Start the auction** begins it.
+
+## Guides
+
+Short tips open once on each main screen, and **Guide** in the header brings
+them back. The words are in `TIPS` in `auction/app.js`.
+
 ## Emails
 
 In real auctions the named bidder is emailed when a price goes in, at most once

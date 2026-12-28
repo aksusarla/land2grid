@@ -146,6 +146,44 @@ select pg_temp.be('d3'); select pg_temp.ok('D6 an opening price after the start 
 select pg_temp.shift('1 day', '2 days'); select pg_temp.bid(560);
 select pg_temp.shift('-1 second', '30 minutes');
 
+-- The bidding room
+select pg_temp.shift('2 hours', '3 hours'); reset role;
+create function pg_temp.knock() returns text language sql as $f$ select pg_temp.try(format('select public.auction_knock(%L)', pg_temp.a())) $f$;
+create function pg_temp.room() returns jsonb language sql as $f$ select public.auction_room(pg_temp.a()) $f$;
+create function pg_temp.letin(k text, ok boolean default true) returns jsonb language sql as $f$ select public.auction_admit(pg_temp.a(), (select (x ->> 'id')::uuid from jsonb_array_elements(pg_temp.room() -> 'people') x where x ->> 'email' = k || '@auction-test.in' and x ->> 'status' = 'waiting' limit 1), ok) $f$;
+create function pg_temp.code(k text) returns text language sql security definer as $f$ select code from auction.door where person = pg_temp.id(k) and code is not null order by code_at desc limit 1 $f$;
+grant execute on all functions in schema pg_temp to public;
+set local role authenticated; select pg_temp.be('d1');
+select pg_temp.ok('R1 the room is shut two hours before', pg_temp.knock() = 'room_shut' and pg_temp.room() ->> 'open' = 'false', pg_temp.knock());
+select pg_temp.shift('20 minutes', '50 minutes');
+select pg_temp.knock(); select pg_temp.ok('R2 it opens, and a developer can ask to join', pg_temp.room() ->> 'status' = 'waiting', pg_temp.room()::text);
+select pg_temp.ok('R3 it can''t let itself in', x = 'not_yours', x) from pg_temp.try(format('select public.auction_admit(%L, gen_random_uuid(), true)', pg_temp.a())) x;
+select pg_temp.ok('R4 or guess before being let in', x = 'moved_on', x) from pg_temp.try(format('select public.auction_enter(%L, ''000000'', true)', pg_temp.a())) x;
+select pg_temp.be('d1b'); select pg_temp.agree(); select pg_temp.ok('R5 a colleague who isn''t the bidder can''t join', pg_temp.knock() = 'not_bidder', pg_temp.knock());
+select pg_temp.be('d2'); select pg_temp.knock(); select pg_temp.be('d3'); select pg_temp.knock();
+select pg_temp.be('bd2'); select pg_temp.ok('R6 staff not named for it don''t see who is waiting', pg_temp.room() -> 'people' = '[]', pg_temp.room()::text);
+select pg_temp.be('bd'); select pg_temp.ok('R7 the host sees all three', jsonb_array_length(pg_temp.room() -> 'people') = 3, pg_temp.room()::text);
+select pg_temp.letin('d2', false); select pg_temp.letin('d1'); select pg_temp.letin('d3');
+select pg_temp.ok('R8 but never a code', pg_temp.room()::text !~ '"code"');
+select pg_temp.be('d2'); select pg_temp.ok('R9 someone refused is told, and must wait to ask again', pg_temp.room() ->> 'status' = 'refused' and pg_temp.knock() = 'slow_down');
+select pg_temp.be('d1');
+select pg_temp.ok('R10 the code isn''t on screen in a real auction', pg_temp.room() ->> 'status' = 'let_in' and pg_temp.room() ->> 'code' is null and pg_temp.code('d1') ~ '^\d{6}$', pg_temp.room()::text);
+select pg_temp.ok('R11 the terms come before the code', x = 'terms', x) from pg_temp.try(format('select public.auction_enter(%L, %L, false)', pg_temp.a(), pg_temp.code('d1'))) x;
+select pg_temp.ok('R12 a wrong code is counted', public.auction_enter(pg_temp.a(), 'x', true) ->> 'left' = '4' and public.auction_enter(pg_temp.a(), 'x', true) ->> 'left' = '3');
+do $t$ begin for i in 1..3 loop perform public.auction_enter(pg_temp.a(), 'x', true); end loop; end $t$;
+select pg_temp.ok('R13 after five the right one is dead too', public.auction_enter(pg_temp.a(), pg_temp.code('d1'), true) ->> 'wrong' = 'old');
+select pg_temp.ok('R14 a new code can''t be asked for at once', x = 'slow_down', x) from pg_temp.try(format('select public.auction_new_code(%L)', pg_temp.a())) x;
+reset role; update auction.door set code_at = code_at - interval '2 minutes'; set local role authenticated;
+select public.auction_new_code(pg_temp.a());
+select pg_temp.ok('R15 a new one works', public.auction_enter(pg_temp.a(), pg_temp.code('d1'), true) ->> 'status' = 'in');
+select pg_temp.be('d1', 'aal2', 'd1-9'); select pg_temp.ok('R16 another login is still outside', pg_temp.room() ->> 'status' = 'outside');
+reset role; update auction.door set asked_at = asked_at - interval '2 minutes'; set local role authenticated;
+select pg_temp.be('d2'); select pg_temp.knock(); select pg_temp.be('bd'); select pg_temp.letin('d2');
+select pg_temp.be('d2'); select public.auction_enter(pg_temp.a(), pg_temp.code('d2'), true);
+select pg_temp.shift('-1 second', '30 minutes');
+select pg_temp.be('d3'); select pg_temp.ok('R17 no live bid from outside the room', pg_temp.bid(559) = 'not_in_room', pg_temp.bid(559));
+select public.auction_enter(pg_temp.a(), pg_temp.code('d3'), true);
+
 -- Live
 select pg_temp.be('d1');
 select pg_temp.ok('E1 it is live', pg_temp.view() ->> 'phase' = 'live', pg_temp.view()::text);
@@ -157,7 +195,7 @@ select pg_temp.ok('E6 1 paisa lower goes in', pg_temp.bid(539) = 'ok' and pg_tem
 select pg_temp.ok('E7 sending it again changes nothing', pg_temp.bid(539) = 'ok');
 select pg_temp.ok('E8 a second bid within a second is refused', pg_temp.bid(538) = 'slow_down', pg_temp.bid(538));
 select pg_temp.be('d1b');
-select pg_temp.ok('E8a a colleague can look', pg_temp.agree() = 'ok' and pg_temp.view() ->> 'seat' = 'dev' and public.auction_gate(pg_temp.a()) ->> 'mine' = 'false');
+select pg_temp.ok('E8a a colleague can look', pg_temp.view() ->> 'seat' = 'dev' and public.auction_gate(pg_temp.a()) ->> 'mine' = 'false');
 select pg_temp.ok('E8b but only the named person can bid', pg_temp.bid(530) = 'not_bidder', pg_temp.bid(530));
 select pg_temp.ok('E8c or move the bidding to their screen', x = 'not_bidder', x) from pg_temp.try(format('select public.auction_here(%L)', pg_temp.a())) x;
 select pg_temp.be('d1', 'aal2', 'd1-2');
@@ -217,6 +255,7 @@ reset role;
 select set_config('t.mail', public.mail_auction_take()::text, true);
 select pg_temp.ok('G1e emails during the auction never carry a price', count(*) = 3 and bool_and(m::text !~ 'paise'), current_setting('t.mail')) from jsonb_array_elements(current_setting('t.mail')::jsonb) m where m ->> 'kind' = 'bid';
 select pg_temp.ok('G1f the statement lists every price of that bidder only', count(*) = 3 and bool_or(m ->> 'email' = 'd1@auction-test.in' and m::text ~ '540' and m::text ~ '539' and m::text !~ '550|560'), current_setting('t.mail')) from jsonb_array_elements(current_setting('t.mail')::jsonb) m where m ->> 'kind' = 'statement';
+select pg_temp.ok('G1h a used or old code is never emailed', current_setting('t.mail') !~ '"kind": "code"', current_setting('t.mail'));
 select pg_temp.ok('G1g nothing is sent twice', public.mail_auction_take() = '[]');
 set local role authenticated; select pg_temp.be('bd');
 select pg_temp.ok('G2 the refused look by unnamed staff is in it', public.auction_record(pg_temp.a())::text ~ '"refused"');
@@ -230,12 +269,12 @@ alter table auction.log enable trigger log_no_edits;
 set local role authenticated; select pg_temp.be('bd');
 select pg_temp.ok('G6 and if they switch that off, the record says which entry changed', x ->> 'intact' = 'false' and (select r ->> 'paise' from jsonb_array_elements(x -> 'rows') r where r ->> 'no' = x ->> 'bad_no') = '541') from public.auction_record(pg_temp.a()) x;
 do $t$ declare t text; begin
-  foreach t in array array['auctions', 'bidders', 'log', 'settings', 'terms', 'agreements', 'mail'] loop perform pg_temp.ok('G7 no direct access to ' || t, pg_temp.try('select * from auction.' || t) like 'permission denied%'); end loop;
+  foreach t in array array['auctions', 'bidders', 'log', 'settings', 'terms', 'agreements', 'mail', 'door'] loop perform pg_temp.ok('G7 no direct access to ' || t, pg_temp.try('select * from auction.' || t) like 'permission denied%'); end loop;
 end $t$;
 
 -- Practice
 select set_config('t.a', public.auction_practice()::text, true);
-do $t$ begin for i in 1..3 loop perform public.auction_practice_skip(pg_temp.a()); end loop; end $t$;
+do $t$ begin for i in 1..4 loop perform public.auction_practice_skip(pg_temp.a()); end loop; end $t$;
 select pg_temp.ok('H1 a practice auction reaches live with four bidders', pg_temp.view() ->> 'phase' = 'live' and jsonb_array_length(pg_temp.view() -> 'bidders') = 4, pg_temp.view()::text);
 select pg_temp.ok('H2 staff can sit in the developer''s seat there', (select public.auction_view(pg_temp.a(), b ->> 'id') ->> 'seat' from jsonb_array_elements(pg_temp.view() -> 'bidders') b where b ->> 'me' = 'true') = 'dev');
 do $t$ begin for i in 1..3 loop perform public.auction_practice_skip(pg_temp.a()); if pg_temp.view() ->> 'phase' = 'closed' then exit; end if; end loop; end $t$;

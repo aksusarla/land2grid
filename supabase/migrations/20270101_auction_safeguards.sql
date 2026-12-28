@@ -14,7 +14,11 @@
 --   3. One screen. That person's prices count from one login at a time.
 --   4. Confirmation. A new price that wasn't confirmed is refused, whatever
 --      page or script sent it, and the log says it was confirmed.
---   5. A list of emails to send. The auction-receipts function sends them.
+--   5. The bidding room. It opens 30 minutes before the start. People ask to
+--      join, land2grid lets them in, and a six-digit code goes to their inbox.
+--      They accept the terms once more and enter it. No live bid counts from
+--      a login that isn't in the room.
+--   6. A list of emails to send. The auction-receipts function sends them.
 --
 -- THE TERMS BELOW ARE A DRAFT. A real auction can't be created until a lawyer
 -- has checked them and someone runs, here:
@@ -186,7 +190,7 @@ begin
       update auction.bidders set session = auction.login() where id = b.id returning * into b;
     end if;
   end if;
-  return jsonb_build_object('ok', ok, 'terms', case when not ok then (select jsonb_build_object('version', t.version, 'body', t.body, 'draft', t.approved_at is null) from auction.terms t where t.version = a.terms) end,
+  return jsonb_build_object('ok', ok, 'terms', (select jsonb_build_object('version', t.version, 'body', t.body, 'draft', t.approved_at is null) from auction.terms t where t.version = a.terms),
     'company', (select c.name from public.companies c where c.id = public.my_company_id()),
     'mine', mine, 'bidder', (select coalesce(p.full_name, p.email) from public.profiles p where p.id = b.person),
     'elsewhere', coalesce(mine and b.session <> auction.login(), false));
@@ -299,6 +303,9 @@ begin
   if me.person is distinct from auth.uid() and not (a.practice and public.is_staff()) then perform auction.fail('not_bidder'); end if;
   if me.session is null then update auction.bidders set session = auction.login() where id = me.id;
   elsif me.session <> auction.login() then perform auction.fail('other_screen'); end if;
+  if ph = 'live' and not exists (select 1 from auction.door d where d.auction_id = p_id and d.person = auth.uid() and d.seat = me.id::text and d.login = auction.login() and d.status = 'in') then
+    perform auction.fail('not_in_room');
+  end if;
   if p_paise is null or p_paise < 1 or p_paise > a.cap then perform auction.fail('over_limit'); end if;
   -- The same price again is a repeat of a request whose answer got lost.
   if p_paise is distinct from me.bid then
@@ -316,17 +323,142 @@ begin
   return public.auction_view(p_id, p_as);
 end $$;
 
--- 4. Emails ------------------------------------------------------------
+-- 4. The bidding room ----------------------------------------------------
+-- One row for each login that asks to join. A second login asks for itself,
+-- so a stolen password can't walk in behind the real bidder.
+create table if not exists auction.door (
+  id uuid primary key default gen_random_uuid(),
+  auction_id uuid not null references auction.auctions(id) on delete restrict,
+  person uuid not null,
+  seat text not null,
+  login text not null,
+  status text not null default 'waiting' check (status in ('waiting', 'let_in', 'in', 'refused')),
+  asked_at timestamptz not null,
+  code text,
+  code_at timestamptz,
+  tries integer not null default 0,
+  unique (auction_id, person, seat, login)
+);
+
+-- Open from 30 minutes before the start until the auction closes.
+create or replace function auction.room_open(a auction.auctions, t timestamptz) returns boolean language sql stable set search_path = '' as $$
+  select case auction.phase(a, t) when 'live' then true when 'scheduled' then t >= a.starts_at - interval '30 minutes' else false end;
+$$;
+
+-- What someone sees at the door. Only a practice auction ever shows the code
+-- on screen, so it can be tried without waiting for an email.
+create or replace function public.auction_room(p_id uuid, p_as text default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare a auction.auctions; s text; d auction.door; t timestamptz := clock_timestamp(); mail text;
+begin
+  select * into a from auction.auctions where id = p_id;
+  s := case when a.id is not null then auction.seat(a, p_as) end;
+  if s is null then perform auction.fail('not_yours'); end if;
+  if s = 'team' then
+    if not a.practice and not auth.uid() = any (a.team) then return jsonb_build_object('open', auction.room_open(a, t), 'people', '[]'::jsonb); end if;
+    return jsonb_build_object('open', auction.room_open(a, t), 'people', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'status', x.status, 'asked', x.asked_at,
+        'name', coalesce(p.full_name, p.email), 'email', p.email, 'from', case when x.seat = 'buyer' then a.title else b.label end, 'buyer', x.seat = 'buyer') order by x.asked_at)
+      from auction.door x join public.profiles p on p.id = x.person left join auction.bidders b on b.id::text = x.seat where x.auction_id = p_id and x.status <> 'refused'), '[]'));
+  end if;
+  select * into d from auction.door where auction_id = p_id and person = auth.uid() and seat = s and login = auction.login();
+  select email into mail from public.profiles where id = auth.uid();
+  return jsonb_build_object('open', auction.room_open(a, t), 'opens', a.starts_at - interval '30 minutes', 'status', coalesce(d.status, 'outside'),
+    'email', regexp_replace(mail, '^(.).*(@.*)$', '\1***\2'), 'wait', case when d.status = 'let_in' then greatest(0, ceil(extract(epoch from d.code_at + interval '60 seconds' - t))) end,
+    'code', case when a.practice and d.status = 'let_in' then d.code end);
+end $$;
+
+create or replace function public.auction_knock(p_id uuid, p_as text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare a auction.auctions := auction.take(p_id, p_as, null); s text := auction.seat(a, p_as); t timestamptz := clock_timestamp(); b auction.bidders; d auction.door;
+begin
+  if s = 'team' then perform auction.fail('not_yours'); end if;
+  if not auction.room_open(a, t) then perform auction.fail('room_shut'); end if;
+  if s <> 'buyer' then
+    select * into b from auction.bidders where id = s::uuid;
+    if b.status <> 'verified' then perform auction.fail('not_verified'); end if;
+    if b.person is distinct from auth.uid() and not (a.practice and public.is_staff()) then perform auction.fail('not_bidder'); end if;
+  end if;
+  select * into d from auction.door where auction_id = p_id and person = auth.uid() and seat = s and login = auction.login();
+  -- Someone refused can ask again after a minute.
+  if d.status = 'refused' and d.asked_at > t - interval '1 minute' then perform auction.fail('slow_down'); end if;
+  if d.id is null or d.status = 'refused' then
+    insert into auction.door (auction_id, person, seat, login, asked_at) values (p_id, auth.uid(), s, auction.login(), t)
+      on conflict (auction_id, person, seat, login) do update set status = 'waiting', asked_at = t, code = null, tries = 0;
+    perform auction.write(p_id, 'asked_to_join', t, b.id);
+  end if;
+  return public.auction_room(p_id, p_as);
+end $$;
+
+-- A new code, and its email. Six digits from the system's secure randomness.
+create or replace function auction.send_code(d auction.door, t timestamptz) returns void language plpgsql set search_path = '' as $$
+begin
+  update auction.door set status = 'let_in', tries = 0, code_at = t,
+    code = lpad(((('x' || substr(encode(sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8')), 'hex'), 1, 12))::bit(48)::bigint) % 1000000)::text, 6, '0') where id = d.id;
+  delete from auction.mail where door_id = d.id and sent_at is null;
+  insert into auction.mail (auction_id, bidder_id, person, kind, door_id) values (d.auction_id, case when d.seat <> 'buyer' then d.seat::uuid end, d.person, 'code', d.id);
+end $$;
+
+create or replace function public.auction_admit(p_id uuid, p_door uuid, p_ok boolean) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare a auction.auctions := auction.take(p_id, null, 'team'); t timestamptz := clock_timestamp(); d auction.door;
+begin
+  if not a.practice and not auth.uid() = any (a.team) then perform auction.fail('not_named'); end if;
+  if not auction.room_open(a, t) then perform auction.fail('room_shut'); end if;
+  select * into d from auction.door where id = p_door and auction_id = p_id for update;
+  if d.id is null then perform auction.fail('moved_on'); end if;
+  if d.status = 'waiting' then
+    if p_ok then perform auction.send_code(d, t); else update auction.door set status = 'refused', asked_at = t where id = d.id; end if;
+    perform auction.write(p_id, case when p_ok then 'let_in' else 'refused_entry' end, t, case when d.seat <> 'buyer' then d.seat::uuid end, null, jsonb_build_object('person', d.person));
+  end if;
+  return public.auction_room(p_id, null);
+end $$;
+
+create or replace function public.auction_new_code(p_id uuid, p_as text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare a auction.auctions := auction.take(p_id, p_as, null); t timestamptz := clock_timestamp(); d auction.door;
+begin
+  select * into d from auction.door where auction_id = p_id and person = auth.uid() and seat = auction.seat(a, p_as) and login = auction.login() for update;
+  if d.status is distinct from 'let_in' or not auction.room_open(a, t) then perform auction.fail('moved_on'); end if;
+  if d.code_at > t - interval '1 minute' then perform auction.fail('slow_down'); end if;
+  perform auction.send_code(d, t);
+  return public.auction_room(p_id, p_as);
+end $$;
+
+-- A wrong code is an answer and not an error, because an error would undo the count.
+create or replace function public.auction_enter(p_id uuid, p_code text, p_agree boolean, p_as text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare a auction.auctions := auction.take(p_id, p_as, null); s text := auction.seat(a, p_as); t timestamptz := clock_timestamp(); d auction.door;
+begin
+  if not coalesce(p_agree, false) then perform auction.fail('terms'); end if;
+  if not auction.room_open(a, t) then perform auction.fail('room_shut'); end if;
+  select * into d from auction.door where auction_id = p_id and person = auth.uid() and seat = s and login = auction.login() for update;
+  if d.status = 'in' then return public.auction_room(p_id, p_as); end if;
+  if d.status is distinct from 'let_in' then perform auction.fail('moved_on'); end if;
+  if d.tries >= 5 or d.code_at < t - interval '10 minutes' then return public.auction_room(p_id, p_as) || '{"wrong":"old"}'; end if;
+  if d.code is distinct from btrim(p_code) then
+    update auction.door set tries = tries + 1 where id = d.id;
+    return public.auction_room(p_id, p_as) || jsonb_build_object('wrong', case when d.tries >= 4 then 'old' else 'code' end, 'left', 4 - d.tries);
+  end if;
+  update auction.door set status = 'in', code = null where id = d.id;
+  -- The login with the code becomes the one whose prices count.
+  if s <> 'buyer' then update auction.bidders set session = auction.login() where id = s::uuid; end if;
+  perform auction.write(p_id, 'entered', t, case when s <> 'buyer' then s::uuid end, null, jsonb_build_object('terms', a.terms, 'accepted_again', true));
+  return public.auction_room(p_id, p_as);
+end $$;
+
+-- 5. Emails ------------------------------------------------------------
 -- 'bid': a price went in. It never carries the price, because opening prices
 -- are hidden even from us and our email provider keeps copies.
 -- 'statement': every price that bidder sent, once the auction has closed.
+-- 'code': the six digits that let someone into the bidding room.
 create table if not exists auction.mail (
   id bigint generated always as identity primary key,
   auction_id uuid not null references auction.auctions(id) on delete restrict,
-  bidder_id uuid not null references auction.bidders(id) on delete restrict,
+  bidder_id uuid references auction.bidders(id) on delete restrict,
   person uuid not null,
-  kind text not null check (kind in ('bid', 'statement')),
-  log_no integer not null,
+  kind text not null check (kind in ('bid', 'statement', 'code')),
+  log_no integer,
+  door_id uuid references auction.door(id) on delete cascade,
   taken_at timestamptz,
   sent_at timestamptz
 );
@@ -353,14 +485,20 @@ create or replace function public.mail_auction_take() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare t timestamptz := clock_timestamp(); r jsonb;
 begin
+  -- Codes that were used or ran out before their email went.
+  delete from auction.mail m using auction.door d where d.id = m.door_id and m.sent_at is null and (d.status <> 'let_in' or d.code_at < t - interval '10 minutes');
   with due as (
     select m.id from auction.mail m where m.sent_at is null and (m.taken_at is null or m.taken_at < t - interval '5 minutes')
-      and (m.kind = 'statement' or not exists (select 1 from auction.mail x where x.bidder_id = m.bidder_id and x.kind = 'bid' and x.sent_at > t - interval '1 minute'))
+      and (m.kind <> 'bid' or not exists (select 1 from auction.mail x where x.bidder_id = m.bidder_id and x.kind = 'bid' and x.sent_at > t - interval '1 minute'))
     order by m.id limit 200 for update skip locked
   ), got as (
     update auction.mail m set taken_at = t from due where m.id = due.id returning m.*
   )
   select jsonb_agg(x) into r from (
+    select jsonb_build_object('ids', jsonb_build_array(g.id), 'kind', 'code', 'email', p.email, 'name', p.full_name, 'auction', a.id, 'need', a.need, 'starts', a.starts_at, 'code', d.code, 'entries', '[]'::jsonb) x
+    from got g join auction.auctions a on a.id = g.auction_id join public.profiles p on p.id = g.person join auction.door d on d.id = g.door_id
+    where g.kind = 'code' and d.status = 'let_in' and d.code is not null and d.code_at > t - interval '10 minutes'
+    union all
     select jsonb_build_object('ids', jsonb_agg(g.id), 'kind', g.kind, 'email', p.email, 'name', p.full_name, 'auction', a.id, 'need', a.need, 'starts', a.starts_at,
       'entries', case when g.kind = 'bid' then jsonb_agg(jsonb_build_object('at', l.at, 'what', l.kind, 'fingerprint', l.hash) order by l.no)
         else (select jsonb_agg(jsonb_build_object('at', e.at, 'what', e.kind, 'paise', e.paise, 'fingerprint', e.hash) order by e.no) from auction.log e where e.auction_id = a.id and e.bidder_id = g.bidder_id and e.kind in ('opening', 'bid')) end) x
@@ -372,10 +510,46 @@ end $$;
 create or replace function public.mail_auction_done(p_ids bigint[]) returns void
 language sql security definer set search_path = '' as $$ update auction.mail set sent_at = clock_timestamp() where id = any (p_ids) $$;
 
--- 5. Privileges --------------------------------------------------------
+-- 6. Practice: the first press opens the bidding room, the next one starts.
+create or replace function public.auction_practice_skip(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare a auction.auctions := auction.take(p_id, null, 'team'); t timestamptz := clock_timestamp(); ph text := auction.phase(a, t); me auction.bidders;
+begin
+  if not a.practice then perform auction.fail('not_yours'); end if;
+  if ph = 'request' then
+    perform public.auction_request(p_id, '{"units":"5","state":"Andhra Pradesh","start":"October 2027","years":15,"cap":600,"weights":{"price":50,"tech":20,"track":15,"ready":10,"fin":5}}', 'buyer');
+  elsif ph = 'submitted' then
+    perform public.auction_schedule(p_id, jsonb_build_object('starts', t + interval '10 days', 'apply_by', t + interval '7 days', 'minutes', 30, 'extra', 5, 'cut', 1,
+      'bidders', (select jsonb_agg(jsonb_build_object('id', id, 'on_time', on_time, 'projects', projects, 'rating', rating)) from auction.bidders where auction_id = p_id)));
+  elsif ph = 'scheduled' and not auction.room_open(a, t) then
+    select * into me from auction.bidders where auction_id = p_id and bot_floor is null and status <> 'removed';
+    if me.id is not null then
+      update auction.bidders set status = 'verified', tech = coalesce(tech, 80), app = case when app = '{}' then '{"f":{"type":"topcon"},"rep":{"kwp":3800}}' else app end where id = me.id;
+      if me.bid is null then perform auction.place(a, me.id, ceil(a.cap * 0.893)::integer, t, false); end if;
+    end if;
+    update auction.auctions set starts_at = t + interval '10 minutes', ends_at = t + interval '10 minutes' + make_interval(mins => minutes), apply_by = least(apply_by, t), bot_at = t + interval '10 minutes 6 seconds' where id = p_id;
+    perform auction.write(p_id, 'skipped', t);
+  elsif ph in ('scheduled', 'short') then
+    select * into me from auction.bidders where auction_id = p_id and bot_floor is null and status <> 'removed';
+    if me.id is not null then
+      update auction.bidders set status = 'verified', tech = coalesce(tech, 80), app = case when app = '{}' then '{"f":{"type":"topcon"},"rep":{"kwp":3800}}' else app end where id = me.id;
+      if me.bid is null then perform auction.place(a, me.id, ceil(a.cap * 0.893)::integer, t, false); end if;
+    end if;
+    update auction.auctions set starts_at = clock_timestamp(), ends_at = clock_timestamp() + make_interval(mins => minutes), apply_by = least(apply_by, t), bot_at = t + interval '6 seconds' where id = p_id;
+    if auction.phase((select x from auction.auctions x where x.id = p_id), clock_timestamp()) = 'short' then perform auction.fail('few_bidders'); end if;
+    perform auction.write(p_id, 'skipped', t);
+  elsif ph = 'live' then
+    update auction.auctions set paused_at = null, auto_added = case when ends_at - coalesce(paused_at, t) <= interval '61 seconds' then auto_added else '0' end,
+      ends_at = case when ends_at - coalesce(paused_at, t) <= interval '5 minutes 5 seconds' then t else t + interval '1 minute' end where id = p_id;
+    perform auction.write(p_id, 'skipped', t);
+  else perform auction.fail('moved_on'); end if;
+end $$;
+
+-- 7. Privileges --------------------------------------------------------
 alter table auction.terms enable row level security;
 alter table auction.agreements enable row level security;
 alter table auction.mail enable row level security;
+alter table auction.door enable row level security;
 revoke all on all tables in schema auction from public, anon, authenticated;
 revoke execute on all functions in schema auction from public, anon, authenticated;
 do $$ declare f regprocedure; begin
