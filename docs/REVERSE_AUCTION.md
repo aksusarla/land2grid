@@ -151,6 +151,14 @@ There is no code for each bid, on purpose: a late text message could cost
 someone the auction. In a real auction a verified developer enters a code from
 their authenticator app when they open it, before the clock matters.
 
+## Full screen while bidding
+
+A developer can only send a live price in full screen. Leaving it shuts any open
+confirm box and shows a box that says their last price stands, with **Go back**
+and **Just watch**. Leaving never ends their auction, because Esc, a crash or a
+phone call shouldn't cost them their place. No browser lets a page stop someone
+leaving full screen. This is checked in the page, not in the database.
+
 ## If something goes wrong
 
 - **Trouble during the live round:** press **Pause**. **Resume** gives back the
@@ -172,8 +180,8 @@ from when the page is opened. `auction/app.js` draws the rest, `auction/plan.js`
 checks, `auction/read.js` reads PVSyst, KML and KMZ files. The scoring is
 `auction.ranking()` in the migration.
 
-Every screen puts one answer first and large, with the clock and supporting
-lists in a side column. Archivo is for headings and figures, Source Sans 3 for
+Every screen puts one answer first and large. Live screens fill the window: the
+page never scrolls, and a long list scrolls inside its own pane. Archivo is for headings and figures, Source Sans 3 for
 everything else, in the sizes listed at the top of `auction/style.css`. Add no
 new sizes, and use one main button on a screen.
 

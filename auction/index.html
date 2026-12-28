@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap">
-<link rel="stylesheet" href="/auction/style.css?v=5">
+<link rel="stylesheet" href="/auction/style.css?v=6">
 </head>
 <body>
 <header><div class="in">
@@ -23,11 +23,13 @@
 </div></header>
 <div id="fresh" hidden role="status">There's a newer version of this page. <button class="txt">Refresh</button></div>
 <div id="dock" hidden>Practice, viewing as <div class="seg" id="seats" role="group" aria-label="View the practice auction as"></div><div id="next"></div></div>
-<main><div class="in" id="app"><div class="boot" id="boot" role="status"><div class="rise" aria-hidden="true"><svg viewBox="0 0 5597 1609.1"><defs><clipPath id="sky"><path d="M0-9H806V804.6H0Z"/></clipPath><clipPath id="sea"><path d="M0 804.6H806V1620H0Z"/></clipPath></defs><g clip-path="url(#sky)"><path class="up1" d="M0 0A804.6 804.6 0 0 1 804.6 804.6H0Z" fill="#FBBF24"/></g><g clip-path="url(#sea)"><path class="dn1" d="M0 804.6H804.6A804.6 804.6 0 0 1 0 1609.1Z" fill="#F2994A"/></g></svg><img class="onlydark" src="/assets/brand/land2grid-logo_dark.svg" alt=""><img class="onlylight" src="/assets/brand/land2grid-logo_light.svg" alt=""></div><p class="q">Loading</p></div></div></main>
+<main><div class="in" id="app"><div class="boot" id="boot" role="status"><div class="rise" aria-hidden="true"><svg viewBox="0 0 5597 1609.1"><defs><mask id="sweep" maskUnits="userSpaceOnUse" x="0" y="-9" width="820" height="1630"><circle class="hand" cx="0" cy="804.6" r="600" pathLength="2" fill="none" stroke="#fff" stroke-width="1200" transform="rotate(-90 0 804.6)"/></mask></defs><g mask="url(#sweep)"><path d="M0 0A804.6 804.6 0 0 1 804.6 804.6H0Z" fill="#FBBF24"/><path d="M0 804.6H804.6A804.6 804.6 0 0 1 0 1609.1Z" fill="#F2994A"/></g></svg><img class="onlydark" src="/assets/brand/land2grid-logo_dark.svg" alt=""><img class="onlylight" src="/assets/brand/land2grid-logo_light.svg" alt=""></div><p class="q">Loading</p></div></div></main>
 <section id="knocks" hidden aria-live="polite" aria-label="People waiting to join"></section>
 <div id="toast" role="status" hidden></div>
 <div id="tip" role="note" hidden></div>
 <dialog id="sure" aria-labelledby="sure-h"></dialog>
+<dialog id="full" aria-labelledby="full-h"></dialog>
+<div id="refull" hidden role="status">You're watching. Your last price stands. <button class="txt" data-full="go">Go full screen to bid</button></div>
 <footer><div class="in" id="foot"></div></footer>
 <noscript>Turn on JavaScript to use the reverse auction.</noscript>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
@@ -36,6 +38,6 @@
 <script src="/auction/plan.js?v=2"></script>
 <script src="/auction/chart.js?v=2"></script>
 <script src="/auction/front.js?v=3"></script>
-<script src="/auction/app.js?v=6"></script>
+<script src="/auction/app.js?v=7"></script>
 </body>
 </html>
