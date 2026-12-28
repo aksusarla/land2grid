@@ -99,7 +99,11 @@
     }
     data(inp.state).then(function (D) {
       if (tok !== token) return;
-      if (!D) { out.innerHTML = '<div class="pw-panel"><p class="pw-empty">Couldn\'t load the ' + esc(inp.state) + ' roadmap.</p></div>'; return; }
+      if (!D) {
+        out.innerHTML = '<div class="pw-panel"><p class="pw-empty">' + P.retryHtml('We couldn\'t load the ' + inp.state + ' roadmap.') + '</p></div>';
+        P.onRetry(out, run);
+        return;
+      }
       single(out, inp, D);
     });
   }

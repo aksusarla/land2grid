@@ -142,7 +142,8 @@
     });
     });
   }).catch(function () {
-    msg('Something went wrong. <a href="/login.html">Try signing in again</a>.');
+    msg('We couldn\'t load this page. Check your connection and try again. <button type="button" class="btn btn-sm outline wf-retry">Try again</button>');
+    main.querySelector('.wf-retry').addEventListener('click', function () { location.reload(); });
   });
 })();
 </script>
