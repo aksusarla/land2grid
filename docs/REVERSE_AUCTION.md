@@ -94,3 +94,8 @@ rolling numbers. The chart's history comes from `auction_tape()`
 from when the page is opened. `auction/app.js` draws the rest, `auction/plan.js` has the application form and
 checks, `auction/read.js` reads PVSyst, KML and KMZ files. The scoring is
 `auction.ranking()` in the migration.
+
+Screens are dark by default, with a light option in the header. Open tabs check
+for a new version every five minutes: a buyer's live screen reloads itself, and
+everyone else gets a Refresh button so nothing they are typing is lost. For this
+to work, change the `?v=` number in `auction/index.html` whenever a file changes.
