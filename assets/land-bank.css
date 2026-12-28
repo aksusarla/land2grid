@@ -9,6 +9,9 @@
 .ws .lb-filters label{display:grid;gap:.25rem;flex:1 1 7rem;min-width:0;color:var(--w-ink-2);font-size:.8125rem}
 .ws .lb-filters label.is-wide{flex:2 1 13rem}
 .ws .lb-filters input,.ws .lb-filters select{width:100%;min-width:0;color:var(--w-ink)}
+.ws #portal .lb-filters label{font-size:.8125rem}
+.ws #portal .lb-filters input:not([type=checkbox]):not([type=radio]):not([type=file]),.ws #portal .lb-filters select{font-size:.875rem}
+.ws #portal .lb-filters select{padding:.4rem .2rem .4rem .5rem}
 .ws .lb-filters .wbtn{height:2.25rem}
 
 /* map beside the list */
