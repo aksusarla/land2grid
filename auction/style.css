@@ -122,11 +122,12 @@ td{padding:8px 10px;height:52px;border-bottom:1px solid var(--line);white-space:
 
 button:disabled,input:disabled{opacity:.45;cursor:default}.wiz nav li button:disabled{opacity:1}.wiz nav .line{margin-top:14px}
 
-/* The logo while something loads: the half-sun opens from its horizon, holds, and sets */
+/* The logo while something loads: the half-sun sweeps open like
+   a clock hand, as at the end of the land2grid films, holds, and sweeps away */
 .boot{display:grid;justify-items:center;gap:18px;padding:24px 0;animation:show .3s .15s both}.boot p{margin:0}@keyframes show{from{opacity:0}}
 .rise{position:relative;width:216px;aspect-ratio:5597/1609}.rise svg,.rise img{position:absolute;inset:0;width:100%;height:100%}.rise img{clip-path:inset(0 0 0 20%)}
-.up1{animation:up1 2.8s cubic-bezier(.45,.05,.25,1) infinite}.dn1{animation:dn1 2.8s cubic-bezier(.45,.05,.25,1) infinite}
-@keyframes up1{0%,100%{transform:translateY(805px)}35%,75%{transform:none}}@keyframes dn1{0%,8%,100%{transform:translateY(-805px)}43%,70%{transform:none}}
+.hand{stroke-dasharray:1 2;animation:hand 2.6s infinite}
+@keyframes hand{0%{stroke-dashoffset:1;animation-timing-function:ease-in-out}32%,72%{stroke-dashoffset:0;animation-timing-function:ease-in-out}100%{stroke-dashoffset:-1}}
 
 /* The bidding room */
 .door main{display:flex}.door #app{max-width:520px;text-align:center;margin:auto}.door .act{justify-content:center}.door p{margin-inline:auto;text-wrap:balance}.door form{text-align:left}.door h1{font-size:28px}button.big{min-height:50px;padding-inline:30px;font-size:16px}

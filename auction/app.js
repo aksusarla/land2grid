@@ -208,7 +208,7 @@
   };
 
   // ---------------- The logo while something loads ----------------
-  // The half-sun opens from its horizon. The markup is in index.html, so it is
+  // The half-sun sweeps open like a clock hand. The markup is in index.html, so it is
   // there before this file is.
   const BOOT = $('boot').outerHTML;
   const loader = t => BOOT.replace(/(<p class[^>]*>)[^<]*/, (_, a) => a + t);
