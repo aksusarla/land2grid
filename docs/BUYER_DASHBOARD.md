@@ -101,13 +101,15 @@ say PASS.
 Two test logins, each with its own test company. Use a private window or a
 second browser profile, because one browser holds one login at a time.
 
-- **Developer:** the existing "Test Partner" account, company "land2grid test
-  partner". Set a new password with "Forgot password?" on the login page.
-- **Power buyer:** once both migrations have run, run
-  `supabase/seeds/test_buyer.sql`. It adds "land2grid test buyer" with three
-  made-up sites. Then go to **Admin** > **Users** and invite an address you
-  can open as a power buyer of that company. The email lets you choose the
-  password.
+- **Developer:** `developer@land2grid.com`, company "land2grid test partner".
+  Like any approved developer, it sees only its own company's projects.
+  The test company is set on three real ones.
+- **Power buyer:** `consumer@land2grid.com`, company "land2grid test buyer",
+  with three made-up sites from `supabase/seeds/test_buyer.sql`.
+
+Only invite or sign up addresses that have an inbox. Emails that bounce can
+get sending restricted for the whole project. To switch a test login off,
+use **Admin** > **Users** > **Suspend**.
 
 The test sites start as "not checked". Tick the check as staff to see the
 other state. Test companies never count in comparisons.

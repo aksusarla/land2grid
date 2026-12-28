@@ -90,7 +90,7 @@
 <section class="admin-section">
 <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap">
 <div><h2>Users</h2>
-<p class="admin-hint" id="people-hint" style="margin-bottom:0">Everyone who has registered or been invited. New registrations wait here for approval and see no project information until you approve them. Approving a developer or EPC gives access to every project and state flowchart; documents and project progress follow the company you assign. A power buyer sees only their own dashboard, never the projects.</p></div>
+<p class="admin-hint" id="people-hint" style="margin-bottom:0">Everyone who has registered or been invited. New registrations wait here for approval and see no project information until you approve them. Approving a developer or EPC opens the state flowcharts. They see only the projects linked to the company you assign, so set their company here and the project&rsquo;s company on the Projects tab. A power buyer sees only their own dashboard, never the projects.</p></div>
 <button class="a-btn sm ghost" type="button" id="invite-toggle">Invite a user</button>
 </div>
 <form class="admin-form admin-inline-form" id="invite-form" hidden style="margin-top:1rem">
@@ -157,9 +157,9 @@
 <script src="assets/analytics.js?v=6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/icons.js?v=1"></script>
-<script src="assets/auth.js?v=9"></script>
+<script src="assets/auth.js?v=10"></script>
 <script src="assets/auth-ui.js?v=3"></script>
-<script src="assets/workflow.js?v=12"></script>
+<script src="assets/workflow.js?v=13"></script>
 <script>
 (function () {
   var gate = document.getElementById('admin-gate');
@@ -192,6 +192,8 @@
       whoami.hidden = false;
       signoutBtn.hidden = false;
       initAdmin(client, profile.role);
+    }).catch(function () {
+      gate.innerHTML = '<p class="panel-empty">We couldn\'t load your account. Check your connection and <a href="admin.html">try again</a>.</p>';
     });
   });
 

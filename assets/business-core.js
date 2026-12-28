@@ -67,6 +67,7 @@
     var A = window.L2G_AUTH;
     if (!A || !A.isConfigured()) { message('Login isn\'t set up yet. Check back soon.'); return Promise.resolve(null); }
     var client = A.getClient();
+    if (!client) { message('We couldn\'t load the login. Check your connection and refresh the page.'); return Promise.resolve(null); }
     return client.auth.getSession().then(function (res) {
       var session = res.data && res.data.session;
       if (!session) { location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.search); return null; }
@@ -89,7 +90,7 @@
         });
       });
     }).catch(function () {
-      message('Something went wrong loading your dashboard. <a href="/login.html">Try logging in again</a>.');
+      message('We couldn\'t load your dashboard. Check your connection and <a href="">try again</a>.');
       return null;
     });
   }

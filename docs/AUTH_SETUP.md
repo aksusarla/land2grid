@@ -28,8 +28,9 @@ Key points:
   Existing accounts are unaffected.
 - **Registration doesn't grant access.** New accounts are `pending`
   until staff approve them on `admin.html` > Users. Approval gives
-  project and flowchart access; documents and progress follow the
-  company assigned to the user.
+  flowchart access; projects, documents and progress follow the
+  company assigned to the user. A developer with no company, or whose
+  company has no linked projects, sees no projects.
 - **Suspension is immediate.** Status is checked on every query, so a
   suspended user loses data access straight away, even with an open tab.
 - **Passwords and codes** are handled by Supabase Auth (bcrypt hashes,
@@ -205,7 +206,7 @@ every rule below, then rolls everything back.
 | 5 | Register with a company email | Account created, code emailed |
 | 6 | Enter the code | Email verified, account shows Pending |
 | 7 | Pending user opens Live Projects / portal / API | Preview only / redirected to account / zero rows |
-| 8 | Staff approves, user logs in | Full project details and flowcharts |
+| 8 | Staff approves and assigns a company, user logs in | That company's projects in full, and flowcharts; no other company's projects |
 | 9 | Wrong password | Clear error, no detail about which part was wrong |
 | 10 | Log out / log out of all devices | Session ends, protected pages redirect to log in |
 | 11 | Admin opens Users | Sees everyone, approves / rejects / suspends, audit log updates |

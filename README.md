@@ -52,7 +52,7 @@ re-read the sources, update `CHECKED`, which prints on each page.
 Company users register at `signup.html` (company email only), verify
 their email with a 6-digit code, and wait for approval on `admin.html` >
 Users. Project data lives in Supabase and is protected by row-level
-security: visitors see a preview, approved users see project details.
+security: visitors see a preview, approved users see their own company's projects.
 Setup, deployment and testing: `docs/AUTH_SETUP.md`.
 
 ## Reverse auction

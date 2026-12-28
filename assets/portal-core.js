@@ -60,6 +60,30 @@
     root.innerHTML = '<div class="panel auth-card"><p class="panel-empty">' + html + '</p></div>';
   }
 
+  // ---------------- Failed loads ----------------
+  // A request that failed is never shown as "nothing here". Pages say
+  // what couldn't be loaded and offer to try again.
+  function retryHtml(text) {
+    return esc(text) + ' <button type="button" class="wbtn sm" data-retry>Try again</button>';
+  }
+  function onRetry(el, fn) {
+    var b = el && el.querySelector('[data-retry]');
+    if (b) b.addEventListener('click', function () { b.disabled = true; fn(); });
+  }
+  // True only when the table hasn't been created (Postgres 42P01,
+  // PostgREST PGRST205), not for any other error.
+  function tableMissing(e) {
+    return !!e && (e.code === '42P01' || e.code === 'PGRST205');
+  }
+  // What to show when a page's main request fails. The setup hint is for
+  // land2grid staff only; customers can't act on it.
+  function loadError(ctx, e, what, sqlFile) {
+    if (ctx.staff && tableMissing(e)) {
+      return 'This part of the workspace isn\'t switched on yet. An admin needs to run <code>supabase/migrations/' + esc(sqlFile) + '</code> in Supabase.';
+    }
+    return retryHtml('We couldn\'t load ' + what + '. Check your connection and try again.');
+  }
+
   var ICONS = {
     home: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
     sites: '<path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/>',
@@ -227,10 +251,14 @@
         var companyId = team ? null : profile.company_id || null;
         return Promise.all([
           client.from('projects').select('*').order('state').order('name'),
-          client.from('project_progress').select('project_id,step,updated_at').then(function (r) { return r; }, function () { return { data: [] }; }),
+          client.from('project_progress').select('project_id,step,updated_at'),
           companyId ? client.from('companies').select('name').eq('id', companyId).maybeSingle() : Promise.resolve({ data: null })
         ]).then(function (r) {
-          var all = (r[0] && r[0].data) || [];
+          // A failed request isn't an empty list: without this, a customer
+          // with projects is told their login has none.
+          if (r[0].error) throw r[0].error;
+          if (r[1].error && !tableMissing(r[1].error)) throw r[1].error;
+          var all = r[0].data || [];
           var progress = {};
           ((r[1] && r[1].data) || []).forEach(function (x) { progress[x.project_id] = x; });
           var mine = staff || team ? all : all.filter(function (p) { return companyId && p.company_id === companyId; });
@@ -250,22 +278,34 @@
         });
       });
     }).catch(function () {
-      message(root, 'Something went wrong loading your workspace. <a href="/login.html">Try signing in again</a>.');
+      message(root, retryHtml('We couldn\'t load your workspace. Check your connection and try again.') +
+        ' If it keeps happening, write to <a href="mailto:contact@land2grid.com">contact@land2grid.com</a>.');
+      onRetry(root, function () { location.reload(); });
       return null;
     });
   }
 
   // ---------------- Roadmap data ----------------
-  var dataCache = {};
+  // Resolves with the state's data, or null. After a null,
+  // stateFailed(state) says whether the roadmap couldn't be loaded
+  // (true) or isn't published (false). A failed load isn't kept, so
+  // asking again tries again.
+  var dataCache = {}, dataFailed = {};
+  function stateKey(state) { return String(state || '').toLowerCase(); }
   function stateData(state) {
-    var k = String(state || '').toLowerCase();
+    var k = stateKey(state);
     if (!dataCache[k]) {
       dataCache[k] = window.L2G_WORKFLOW && window.L2G_WORKFLOW.getData
-        ? window.L2G_WORKFLOW.getData(state).catch(function () { return null; })
+        ? window.L2G_WORKFLOW.getData(state).then(function (D) { dataFailed[k] = false; return D; }, function () {
+          dataFailed[k] = true;
+          delete dataCache[k];
+          return null;
+        })
         : Promise.resolve(null);
     }
     return dataCache[k];
   }
+  function stateFailed(state) { return !!dataFailed[stateKey(state)]; }
 
   // Mirrors the dashboard's own ctx(): the steps that exist in this
   // state in roadmap order (row, then lane), with the state's extra
@@ -369,11 +409,13 @@
   }
 
   // The states with a published roadmap, as [{slug, name}], sorted.
+  // Rejects if the list couldn't be loaded.
   var statesPromise = null;
   function publishedStates(client) {
     if (!statesPromise) {
       statesPromise = client.storage.from('partner-files').list('states', { limit: 100 }).then(function (r) {
-        return ((r && r.data) || []).map(function (f) { return String(f.name || ''); })
+        if (r.error) throw r.error;
+        return (r.data || []).map(function (f) { return String(f.name || ''); })
           .filter(function (n) { return /\.html$/.test(n); })
           .map(function (n) {
             var slug = n.replace(/\.html$/, '');
@@ -381,7 +423,8 @@
             return { slug: slug, name: name };
           })
           .sort(function (a, b) { return a.name < b.name ? -1 : 1; });
-      }, function () { return []; });
+      });
+      statesPromise.catch(function () { statesPromise = null; });
     }
     return statesPromise;
   }
@@ -390,6 +433,7 @@
     publishedStates: publishedStates,
     PAGES: PAGES, boot: boot, esc: esc, fmtDate: fmtDate, fmtDateTime: fmtDateTime, fmtNum: fmtNum,
     daysSince: daysSince, message: message, setTabCount: setTabCount, setHead: setHead,
-    stateData: stateData, structure: structure, roadmap: roadmap, stepInfo: stepInfo
+    retryHtml: retryHtml, onRetry: onRetry, tableMissing: tableMissing, loadError: loadError,
+    stateData: stateData, stateFailed: stateFailed, structure: structure, roadmap: roadmap, stepInfo: stepInfo
   };
 })();

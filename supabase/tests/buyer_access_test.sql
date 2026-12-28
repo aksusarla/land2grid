@@ -70,9 +70,9 @@ do $t$ declare n int := 0; begin
   perform pg_temp.ok('B17 can''t change their own role', n = 0, n::text);
 exception when others then perform pg_temp.ok('B17 can''t change their own role', true); end $t$;
 
--- Developer: unchanged
+-- Developer
 select pg_temp.be('dev');
-select pg_temp.ok('B18 developer still sees projects', count(*) >= 1, count(*)::text) from public.projects;
+select pg_temp.ok('B18 developer still sees their company''s projects', count(*) >= 1, count(*)::text) from public.projects;
 select pg_temp.ok('B19 developer still sees own progress and files', (select count(*) from public.project_progress) = 1 and (select count(*) from storage.objects where bucket_id = 'project-files') = 1);
 select pg_temp.ok('B20 developer still sees state roadmaps', count(*) >= 1, count(*)::text) from storage.objects where bucket_id = 'partner-files';
 insert into public.site_screenings (state, district, capacity_mw, created_by) values ('Bihar', 'Gaya', 1, auth.uid());

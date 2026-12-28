@@ -23,18 +23,20 @@
     root.innerHTML = '<div class="surface"><p class="s-empty">Loading your projects&hellip;</p></div>';
 
     Promise.all([
-      ctx.client.from('documents').select('*').then(function (r) { return r.data || []; }, function () { return []; }),
+      ctx.client.from('documents').select('*').then(function (r) { return r.error ? null : r.data || []; }, function () { return null; }),
       ctx.client.from('project_updates').select('*').in('project_id', projects.map(function (p) { return p.id; }))
         .order('created_at', { ascending: false }).limit(5).then(function (r) { return r.error ? null : (r.data || []); }, function () { return null; }),
       Promise.all(states.map(function (s) { return P.stateData(s); }))
     ]).then(function (r) {
       ctx._recent = r[1];
+      ctx._linksFailed = !r[0];
       var docsBy = {};
-      r[0].forEach(function (d) { (docsBy[d.project_id] = docsBy[d.project_id] || []).push(d); });
+      (r[0] || []).forEach(function (d) { (docsBy[d.project_id] = docsBy[d.project_id] || []).push(d); });
       var dataBy = {};
       states.forEach(function (s, i) { dataBy[s] = r[2][i]; });
       projects.forEach(function (p) {
         p._map = dataBy[p.state] ? P.roadmap(dataBy[p.state], p._step) : null;
+        p._mapFailed = !p._map && P.stateFailed(p.state);
       });
       var want = new URLSearchParams(location.search).get('project');
       var one = want && projects.filter(function (p) { return String(p.id) === want; })[0];
@@ -71,6 +73,9 @@
     projects.forEach(function (p) {
       needs(p._map).forEach(function (x) { items.push({ p: p, x: x }); });
     });
+    // Roadmaps that didn't load may ask for something, so don't say
+    // there's nothing to do.
+    if (!items.length && projects.some(function (p) { return p._mapFailed; })) return '';
     if (!items.length) return '<section class="surface wait-on wait-clear"><div class="s-head"><h2>Waiting on you</h2>' +
       '<small>Nothing right now. We\'ll show it here when a step needs something from you.</small></div></section>';
     var show = items.slice(0, 6);
@@ -105,7 +110,7 @@
       return '<a class="pcard" href="' + esc(projectHref(p)) + '"><header><span><b>' + esc(p.name) + '</b><small>' + esc(p.state) + '</small></span><span class="mw">' + esc(P.fmtNum(p.capacity, 1)) + '<small>MW</small></span></header>' +
         '<div class="ws-sts">' + stat('Land', p.land, level(p.land)) + stat('Grid', p.connectivity, level(p.connectivity)) + stat('Power buyer', p.ppa, level(p.ppa)) + '</div>' +
         (has ? '<div class="now-l"><small>Step ' + m.current.num + ' of ' + m.total + (days != null ? ', ' + (days ? plural(days, 'day', 'days') : 'since today') : '') + '</small><b>' + esc(m.current.title) + '</b>' + bar(m.pct, m.pct + '% of the roadmap done') + '</div>' : '') +
-        '<footer><span>Updated ' + esc(P.fmtDate(p.last_updated)) + '</span>' + (team ? '' : n ? '<span class="st you">' + plural(n, 'item', 'items') + ' needed</span>' : '<span>Nothing needed from you</span>') + '</footer></a>';
+        '<footer><span>Updated ' + esc(P.fmtDate(p.last_updated)) + '</span>' + (team ? '' : n ? '<span class="st you">' + plural(n, 'item', 'items') + ' needed</span>' : '<span>' + (p._mapFailed ? 'Roadmap couldn\'t load' : 'Nothing needed from you') + '</span>') + '</footer></a>';
     }).join('') + '</div>';
   }
 
@@ -138,7 +143,7 @@
     projects.forEach(function (p) { byId[p.id] = p; });
     var list = (ctx._recent || []).filter(function (u) { return !only || u.project_id === only; });
     var h = '<section class="surface"><div class="s-head"><h2>Latest updates</h2><a class="wlink" href="/workspace/updates/">All updates</a></div>';
-    if (ctx._recent === null) return h + '<p class="s-empty">Updates aren\'t switched on yet.</p></section>';
+    if (ctx._recent === null) return h + '<p class="s-empty">We couldn\'t load the latest updates. Refresh the page to try again.</p></section>';
     if (!list.length) return h + '<p class="s-empty">No updates yet.</p></section>';
     return h + '<ul class="feed">' + list.map(function (u) {
       var p = byId[u.project_id];
@@ -147,14 +152,26 @@
     }).join('') + '</ul></section>';
   }
 
+  // Said once at the top when a state's roadmap didn't load.
+  function mapNotice(projects) {
+    var st = [];
+    projects.forEach(function (p) { if (p._mapFailed && st.indexOf(p.state) === -1) st.push(p.state); });
+    return st.length ? '<section class="surface" id="map-failed"><p class="s-empty">' +
+      P.retryHtml('We couldn\'t load the roadmap for ' + st.join(', ') + ', so progress and what\'s needed from you may be missing below.') + '</p></section>' : '';
+  }
+  function wireNotice() {
+    P.onRetry(document.getElementById('map-failed'), function () { location.reload(); });
+  }
+
   function render(ctx, projects, states, docsBy) {
     var mw = projects.reduce(function (a, p) { return a + (Number(p.capacity) || 0); }, 0), ask = !ctx.team && projects.some(function (p) { return needs(p._map).length; });
     P.setHead({
       sub: plural(projects.length, 'project', 'projects') + ', ' + esc(P.fmtNum(mw, 1)) + ' MW, in ' + states.map(esc).join(', ') + '.',
       actions: ctx.team ? '' : '<a class="wbtn" href="/workspace/documents/">Upload a document</a>'
     });
-    root.innerHTML = (ask ? waiting(projects) : '') + (ctx.team ? '' : '<div id="sites-band"></div>') + projectCards(projects, ctx.team) +
-      ((ctx._recent || []).length ? recent(ctx, projects) : '');
+    root.innerHTML = mapNotice(projects) + (ask ? waiting(projects) : '') + (ctx.team ? '' : '<div id="sites-band"></div>') + projectCards(projects, ctx.team) +
+      (!ctx._recent || ctx._recent.length ? recent(ctx, projects) : '');
+    wireNotice();
     if (!ctx.team) sitesBand(ctx);
   }
 
@@ -194,13 +211,14 @@
     } else {
       left += '<section class="surface"><div class="s-head"><h2>Where it stands</h2></div>' + ws.replace('class="wstreams"', 'class="wstreams first"') + '<p class="s-empty">' +
         (m ? 'The ' + esc(p.state) + ' roadmap has ' + m.total + ' steps from land to first power. Your land2grid contact hasn\'t set this project\'s step yet.'
+           : p._mapFailed ? 'Progress will show once the ' + esc(p.state) + ' roadmap loads.'
            : 'The ' + esc(p.state) + ' roadmap isn\'t published yet, so progress can\'t be shown.') + '</p></section>';
     }
 
     var right = '';
     var nd = needs(m);
-    if (!ctx.team) right += '<section class="surface"><div class="s-head"><h2>To have ready</h2><small>' + plural(nd.length, 'item', 'items') + '</small></div>' +
-      (nd.length ? '<ul class="att">' + nd.map(function (x) {
+    if (!ctx.team) right += '<section class="surface"><div class="s-head"><h2>To have ready</h2><small>' + (p._mapFailed ? '' : plural(nd.length, 'item', 'items')) + '</small></div>' +
+      (p._mapFailed ? '<p class="s-empty">This will show once the roadmap loads.</p>' : nd.length ? '<ul class="att">' + nd.map(function (x) {
         return '<li><span><b>' + esc(x.item) + '</b><small>For step ' + x.step.num + ', ' + esc(x.step.title) + '</small></span>' +
           '<a class="wbtn sm" href="' + esc(docsHref(p)) + '">Upload</a></li>';
       }).join('') + '</ul>' : '<p class="s-empty">Nothing is asked of you on the current step.</p>') + '</section>';
@@ -216,10 +234,11 @@
       (docs.length ? '<ul class="att">' + docs.map(function (d) {
         var safe = /^https?:\/\//i.test(d.url || '') ? d.url : '#';
         return '<li><span><b>' + esc(d.name) + '</b></span><a class="wbtn sm" href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">Open</a></li>';
-      }).join('') + '</ul>' : '<p class="s-empty">No links shared yet.</p>') + '</section>';
+      }).join('') + '</ul>' : '<p class="s-empty">' + (ctx._linksFailed ? 'We couldn\'t load the shared links. Refresh the page to try again.' : 'No links shared yet.') + '</p>') + '</section>';
     right += recent(ctx, ctx.projects, p.id);
 
-    root.innerHTML = '<div class="grid2"><div>' + left + '</div><div>' + right + '</div></div>';
+    root.innerHTML = mapNotice([p]) + '<div class="grid2"><div>' + left + '</div><div>' + right + '</div></div>';
+    wireNotice();
     var rb = document.getElementById('pw-roadmap');
     if (rb) rb.addEventListener('click', function () { window.L2G_WORKFLOW.open({ projectId: p.id }); });
   }
