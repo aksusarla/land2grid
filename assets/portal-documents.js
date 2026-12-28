@@ -17,7 +17,7 @@
   var BUCKET = 'project-files';
   var MAX = 50 * 1024 * 1024;
   var root = document.getElementById('portal');
-  var ctx, project, files = [], reviews = {}, links = [], map = null;
+  var ctx, project, files = [], reviews = {}, links = [], linksFailed = false, map = null, mapFailed = false;
 
   P.boot('documents', root).then(function (c) {
     if (!c) return;
@@ -49,21 +49,26 @@
     Promise.all([
       c.from('project_files').select('*').eq('project_id', project.id).order('created_at', { ascending: false })
         .then(function (r) { if (r.error) throw r.error; return r.data || []; }),
-      c.from('document_reviews').select('*').eq('project_id', project.id).then(function (r) { return r.data || []; }, function () { return []; }),
-      c.from('documents').select('*').eq('project_id', project.id).then(function (r) { return r.data || []; }, function () { return []; }),
+      // Without the reviews, accepted items would show as "Needed", so a
+      // failure here stops the page like a failure to load the files.
+      c.from('document_reviews').select('*').eq('project_id', project.id)
+        .then(function (r) { if (r.error) throw r.error; return r.data || []; }),
+      c.from('documents').select('*').eq('project_id', project.id)
+        .then(function (r) { return r.error ? null : r.data || []; }, function () { return null; }),
       P.stateData(project.state)
     ]).then(function (r) {
       files = r[0];
       reviews = {};
       r[1].forEach(function (x) { reviews[x.item_key] = x; });
-      links = r[2];
+      linksFailed = !r[2];
+      links = r[2] || [];
+      mapFailed = !r[3] && P.stateFailed(project.state);
       map = r[3] ? P.roadmap(r[3], project._step) : null;
       render();
     }).catch(function (e) {
-      var missing = e && /project_files|relation|does not exist|schema cache/i.test(e.message || '');
-      root.innerHTML = '<div class="pw-panel"><p class="pw-empty">' + (missing
-        ? 'The document room isn\'t switched on yet. An admin needs to run <code>supabase/migrations/20261213_workspace_documents.sql</code> in Supabase.'
-        : 'Something went wrong loading the documents. Refresh the page to try again.') + '</p></div>';
+      root.innerHTML = '<div class="pw-panel"><p class="pw-empty">' +
+        P.loadError(ctx, e, 'the documents for ' + project.name, '20261213_workspace_documents.sql') + '</p></div>';
+      P.onRetry(root, load);
     });
   }
 
@@ -203,7 +208,9 @@
       }).join('') + '</div>';
 
     h += '<div class="pw-docs-grid"><section class="pw-panel"><h2 class="pw-h">Documents the roadmap asks for</h2>';
-    if (!map) {
+    if (mapFailed) {
+      h += '<p class="pw-empty" id="pw-map-failed">' + P.retryHtml('We couldn\'t load the ' + project.state + ' roadmap, so the checklist isn\'t showing. You can still upload files.') + '</p>';
+    } else if (!map) {
       h += '<p class="pw-empty">The ' + esc(project.state) + ' roadmap isn\'t published yet, so there\'s no checklist. You can still upload files below.</p>';
     } else {
       var g = checklist();
@@ -219,7 +226,9 @@
     h += '<section class="pw-panel"><h2 class="pw-h">All files</h2>' +
       '<div class="pw-actions pw-gap"><label class="btn btn-sm pw-upload">Upload a file<input type="file" hidden data-key=""></label>' +
       '<span class="pw-msg" id="pw-msg" role="status"></span></div>' + filesTable();
-    if (links.length) {
+    if (linksFailed) {
+      h += '<h3 class="pw-sub">Shared links</h3><p class="pw-empty">We couldn\'t load the shared links. Refresh the page to try again.</p>';
+    } else if (links.length) {
       h += '<h3 class="pw-sub">Shared links</h3><ul class="pw-links">' + links.map(function (d) {
         var safe = /^https?:\/\//i.test(d.url || '') ? d.url : '#';
         return '<li><a href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + esc(d.name) + '</a></li>';
@@ -257,6 +266,7 @@
   }
 
   function wire() {
+    P.onRetry(document.getElementById('pw-map-failed'), load);
     var pick = document.getElementById('pw-project');
     if (pick) pick.addEventListener('change', function () {
       project = ctx.projects.filter(function (p) { return p.id === pick.value; })[0];

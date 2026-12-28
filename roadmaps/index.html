@@ -36,7 +36,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="/assets/icons.js?v=1"></script>
 <script src="/assets/auth.js?v=10"></script>
-<script src="/assets/workflow.js?v=12"></script>
+<script src="/assets/workflow.js?v=13"></script>
 <script>
 (function () {
   var main = document.getElementById('wf-main');
@@ -97,7 +97,8 @@
         client.from('project_progress').select('step').eq('project_id', projectId).maybeSingle()
           .then(function (r) { return r; }, function () { return { data: null }; })
       ]).then(function (r) {
-        var p = r[0] && r[0].data;
+        if (r[0].error) throw r[0].error;
+        var p = r[0].data;
         if (!p) { nameEl.textContent = 'Project not found'; msg('We couldn\'t find that project. <a href="/dashboard.html">Back to Live projects</a>.'); return; }
         var step = r[1] && r[1].data && r[1].data.step;
         eyebrow.textContent = 'Roadmap';
@@ -113,7 +114,8 @@
     eyebrow.textContent = 'State roadmaps';
     back.href = '/workspace/';
     return client.storage.from('partner-files').list('states', { limit: 100 }).then(function (r) {
-      var states = ((r && r.data) || []).filter(function (f) { return /\.html$/.test(f.name || ''); }).map(function (f) {
+      if (r.error) throw r.error;
+      var states = (r.data || []).filter(function (f) { return /\.html$/.test(f.name || ''); }).map(function (f) {
         return f.name.replace(/\.html$/, '').split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
       }).sort();
       if (state && states.indexOf(state) === -1) states.unshift(state);
@@ -140,7 +142,8 @@
     });
     });
   }).catch(function () {
-    msg('Something went wrong. <a href="/login.html">Try signing in again</a>.');
+    msg('We couldn\'t load this page. Check your connection and try again. <button type="button" class="btn btn-sm outline wf-retry">Try again</button>');
+    main.querySelector('.wf-retry').addEventListener('click', function () { location.reload(); });
   });
 })();
 </script>

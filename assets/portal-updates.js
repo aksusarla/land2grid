@@ -43,10 +43,9 @@
       render();
       markSeen();
     }).catch(function (e) {
-      var missing = e && /project_updates|relation|does not exist|schema cache/i.test(e.message || '');
-      root.innerHTML = '<div class="pw-panel"><p class="pw-empty">' + (missing
-        ? 'Updates aren\'t switched on yet. An admin needs to run <code>supabase/migrations/20261213b_workspace_updates.sql</code> in Supabase.'
-        : 'Something went wrong loading updates. Refresh the page to try again.') + '</p></div>';
+      root.innerHTML = '<div class="pw-panel"><p class="pw-empty">' +
+        P.loadError(ctx, e, 'your updates', '20261213b_workspace_updates.sql') + '</p></div>';
+      P.onRetry(root, load);
     });
   }
 

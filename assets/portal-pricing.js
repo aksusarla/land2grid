@@ -16,20 +16,26 @@
 
   function num(s) { return parseFloat(String(s).replace(/,/g, '')); }
 
+  // Rupee amounts are written "Rs 2,00,000", "₹2,00,000" or "Rs 2 lakh".
+  function rupees(s) { return String(s == null ? '' : s).replace(/₹\s*/g, 'Rs '); }
+  function scale(v, unit) {
+    unit = String(unit || '').toLowerCase();
+    if (unit === 'lakh' || unit === 'lac') return v * 1e5;
+    if (unit === 'crore' || unit === 'cr') return v * 1e7;
+    return v;
+  }
+
   function parseAmount(text) {
-    var t = String(text == null ? '' : text).trim();
+    var t = rupees(text).trim();
     var options = /\s\/\s|\bor\b|;/.test(t) && (t.match(/(Rs\s*[\d,.]+|[\d.]+\s*paise|[\d.]+%)/gi) || []).length > 1;
     if (!t || /^(-|n\/a)$/i.test(t)) return { value: null, kind: null, options: false };
     if (/^(nil|exempt|waived|free|none)\b/i.test(t)) return { value: 0, kind: 'nil', options: false };
     // Only read an amount the text starts with: "Not levied until ...
     // later set at Rs 0.40" is a note, not a price.
-    if (!/^(about\s+|approx\.?\s+|up to\s+)?(rs\.?\s*[\d,.]|₹|[\d.]+\s*(paise|%|p\b))/i.test(t)) return { value: null, kind: null, options: false };
+    if (!/^(about\s+|approx\.?\s+|up to\s+)?(rs\.?\s*[\d,.]|[\d.]+\s*(paise|%|p\b))/i.test(t)) return { value: null, kind: null, options: false };
     var m = /Rs\.?\s*([\d,]+(?:\.\d+)?)\s*(lakh|lac|crore|cr)?\b/i.exec(t);
     if (m) {
-      var v = num(m[1]);
-      var unit = (m[2] || '').toLowerCase();
-      if (unit === 'lakh' || unit === 'lac') v *= 1e5;
-      if (unit === 'crore' || unit === 'cr') v *= 1e7;
+      var v = scale(num(m[1]), m[2]);
       // "Rs 1,85,926 (about Rs 46,482 for solar)": prefer the solar figure.
       var solar = /about\s+Rs\.?\s*([\d,]+(?:\.\d+)?)\s+for solar/i.exec(t);
       if (solar) v = num(solar[1]);
@@ -96,8 +102,8 @@
     }
 
     var v = a.value, mw = inputs.mw || 0;
-    var cap = /capped at\s+rs\.?\s*([\d,]+)/i.exec(fee.per || '');
-    function capped(x) { return cap ? Math.min(x, num(cap[1])) : x; }
+    var cap = /capped at\s+rs\.?\s*([\d,]+(?:\.\d+)?)\s*(lakh|lac|crore|cr)?\b/i.exec(rupees(fee.per));
+    function capped(x) { return cap ? Math.min(x, scale(num(cap[1]), cap[2])) : x; }
 
     if (/per kwh|paise per kwh/.test(per) || /per kwh/.test(item)) {
       if (/deviation|outage|banked/.test(per)) { out.reason = 'Depends on deviation, outages or banking'; out.recurring = true; return out; }
