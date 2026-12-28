@@ -748,6 +748,15 @@
   setInterval(newer, 3e5); document.addEventListener('visibilitychange', newer);
   $('fresh').querySelector('button').addEventListener('click', () => location.reload());
 
+  // ---------------- Laptops only ----------------
+  // A phone or tablet: worked by touch alone, or a screen too small for any
+  // laptop. It looks at the device and not the window, so making the window
+  // narrow on a laptop never locks a bidder out. It is a rule about the
+  // screen, not a security check: the database decides who may bid.
+  const handheld = matchMedia('(hover:none) and (pointer:coarse)').matches || Math.max(screen.width, screen.height) < 1000;
+  const useLaptop = () => plainPage('Open this on a laptop', 'The reverse auction runs only on a laptop or desktop computer, so you can see the price, the ranking and the clock together. Log in there with the same account.',
+    `<div class="act"><a class="go" href="mailto:?subject=${encodeURIComponent('land2grid reverse auction')}&body=${encodeURIComponent(location.origin + '/auction/' + location.search)}">Email yourself the link</a><a class="line" href="tel:${PHONE.replace(/ /g, '')}">Call ${PHONE}</a></div>`);
+
   // ---------------- Start ----------------
   const loginLink = () => `<div class="act"><a class="go" href="/login.html?next=${encodeURIComponent('/auction/' + location.search)}">Log in</a></div>`;
   (async () => {
@@ -760,11 +769,13 @@
     let who;
     try { who = await A.getAccess(); } catch (e) { return plainPage('We couldn\'t load your account', 'Check your connection and refresh the page.'); }
     if (!who.signedIn) {
-      look('deskp'); app.innerHTML = Front.html('/login.html?next=' + encodeURIComponent('/auction/' + location.search), `mailto:${MAIL}?subject=Reverse%20auction`);
+      look('deskp'); app.innerHTML = Front.html('/login.html?next=' + encodeURIComponent('/auction/' + location.search), `mailto:${MAIL}?subject=Reverse%20auction`, handheld);
+      if (handheld) return Front.start();
       $('who').innerHTML = `<a class="line" href="/login.html?next=${encodeURIComponent('/auction/' + location.search)}">Log in</a>`;
       return Front.start();
     }
     $('who').innerHTML = `<span>${esc(who.profile.full_name || who.profile.email)}</span><button class="txt" id="out">Log out</button>`;
+    if (handheld) return useLaptop();
     if (!who.approved) return plainPage('We\'re still checking your account', 'Auctions open here once our team approves it.', contact('Account approval'));
     const q = new URLSearchParams(location.search), want = q.get('a');
     await lobby();

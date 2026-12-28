@@ -13,6 +13,11 @@ dashboards. Product rules: PRD 5 in Google Drive.
 | Admin and BD | Practice auctions, and real ones once they are switched on | Set up, check applications, watch, pause, add time, download the record |
 | Signed out, or waiting for approval | A log in link, or "We're still checking your account" | Nothing |
 
+**Laptops and desktops only.** On a phone or tablet the front page still shows,
+but there is no login, and anyone already logged in is asked to open it on a
+laptop. That includes our own team, so pausing needs a laptop too. The check is
+`handheld` in `auction/app.js`.
+
 ## Turning it on
 
 1. Supabase > **SQL Editor** > run the whole of

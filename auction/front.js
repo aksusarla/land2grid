@@ -39,10 +39,10 @@ const Front = (() => {
     ['Delivery records', 'After it closes', 'Never', 'Yes, and only land2grid fills them in']
   ];
 
-  const html = (login, mail) => `<div class="landing"><div class="intro"><h1>Reverse auctions for solar and wind power</h1>
+  const html = (login, mail, handheld) => `<div class="landing"><div class="intro"><h1>Reverse auctions for solar and wind power</h1>
     <p>land2grid checks the developers. They bid their price down live. The buyer sees every offer ranked on price, plan and delivery record, and picks one.</p>
-    <div class="act"><a class="go" href="${login}">Log in</a><a class="line" href="${mail}">Ask for an auction</a></div>
-    <small>By invitation. Real auctions run only between companies land2grid has approved.</small></div>
+    <div class="act">${handheld ? '' : `<a class="go" href="${login}">Log in</a>`}<a class="line" href="${mail}">Ask for an auction</a></div>
+    ${handheld ? '<p><b>To log in and take part, open this page on a laptop.</b></p>' : ''}<small>By invitation. Real auctions run only between companies land2grid has approved.</small></div>
     <div class="demo" aria-label="A made-up example of a live auction"><div class="quote"><div class="name"><b>Example auction</b><small>Made-up companies and prices</small></div><dl><div><dt>Leading</dt><dd>₹<span id="best"></span><span id="f-save"></span></dd></div><div><dt>Buyer's limit</dt><dd>${rs(LIMIT)}</dd></div><div><dt>Time left</dt><dd id="f-time"></dd></div></dl></div>
     <div class="floor"><section><div class="bartop"><h2>Tariff, ₹ a unit</h2><div class="legend">${FOUR.map((d, i) => `<span>${chip(i)}${d.n.slice(-1)}</span>`).join('')}</div></div><div class="chart" id="f-chart"></div></section>
     <section><div class="bartop"><h2>Ranking</h2><small>Best score first</small></div>${table('f-list')}<div class="note"><p class="key"><span>Points for price</span><span>Points for plan and record</span></p></div><div class="bartop" style="border-top:1px solid var(--line)"><h2>Bids</h2></div><div class="scroll"><table><tbody id="f-log"></tbody></table></div></section></div></div></div>
