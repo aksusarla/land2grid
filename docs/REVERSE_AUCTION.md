@@ -87,6 +87,10 @@ up with an authenticator app the first time.
 
 ## Changing it
 
-`auction/app.js` draws the page, `auction/plan.js` has the application form and
+`auction/front.js` is the page people see before logging in, with its made-up
+example. `auction/chart.js` draws the price chart, the moving ranks and the
+rolling numbers. The chart's history comes from `auction_tape()`
+(`supabase/migrations/20261231_auction_tape.sql`); without it the chart starts
+from when the page is opened. `auction/app.js` draws the rest, `auction/plan.js` has the application form and
 checks, `auction/read.js` reads PVSyst, KML and KMZ files. The scoring is
 `auction.ranking()` in the migration.

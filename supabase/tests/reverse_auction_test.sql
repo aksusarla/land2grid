@@ -1,5 +1,6 @@
 -- Reverse auction test: run in Supabase > SQL Editor AFTER
--- supabase/migrations/20261230_reverse_auction.sql.
+-- supabase/migrations/20261230_reverse_auction.sql and
+-- 20261231_auction_tape.sql.
 --
 -- It raises an error on purpose at the end so that everything it created,
 -- and the switch it turned on, is rolled back. Every line in the message
@@ -122,6 +123,7 @@ select pg_temp.be('d2'); select pg_temp.bid(550);
 select pg_temp.be('bd');
 select pg_temp.ok('D3 staff can''t see opening prices before the start', pg_temp.view()::text !~ '540|550' and (pg_temp.view() #>> '{bidders,0,priced}') is not null, pg_temp.view()::text);
 select pg_temp.ok('D4 nor read them in the record', x = 'moved_on', x) from pg_temp.try(format('select public.auction_record(%L)', pg_temp.a())) x;
+select pg_temp.ok('D7 nor get them from the chart', public.auction_tape(pg_temp.a()) = '[]', public.auction_tape(pg_temp.a())::text);
 select pg_temp.shift('-1 second', '30 minutes');
 select pg_temp.ok('D5 with two opening prices there is no live round', pg_temp.view() ->> 'phase' = 'short', pg_temp.view() ->> 'phase');
 select pg_temp.be('d3'); select pg_temp.ok('D6 an opening price after the start is refused', pg_temp.bid(560) = 'closed', pg_temp.bid(560));
@@ -153,6 +155,16 @@ select pg_temp.shift('-20 minutes', '10 minutes');
 select pg_temp.be('d2'); select pg_temp.ok('E17 no bids while paused', pg_temp.bid(549) = 'paused', pg_temp.bid(549));
 select pg_temp.be('bd'); select public.auction_control(pg_temp.a(), 'resume');
 select pg_temp.ok('E18 staff can''t change records once it has started', x = 'moved_on', x) from pg_temp.try(format('select public.auction_schedule(%L, %L)', pg_temp.a(), pg_temp.plan(array['d1', 'd2', 'd3']))) x;
+
+-- The chart
+create function pg_temp.tape(x int, p_as text default null) returns text[] language sql as $f$ select array_agg(distinct t ->> x order by t ->> x) from jsonb_array_elements(public.auction_tape(pg_temp.a(), p_as)) t $f$;
+select pg_temp.be('d1'); select pg_temp.ok('I1 a developer''s chart has only their own prices', pg_temp.tape(0) = '{me}' and pg_temp.tape(2) = '{539,540}', public.auction_tape(pg_temp.a())::text);
+select pg_temp.ok('I2 even when asking as someone else', pg_temp.tape(2, current_setting('t.d2')) = '{539,540}' and pg_temp.tape(2, 'buyer') = '{539,540}', public.auction_tape(pg_temp.a(), 'buyer')::text);
+select pg_temp.be('b1'); select pg_temp.ok('I3 the buyer''s has every price by number, no names', pg_temp.tape(2) = '{539,540,550,560}' and public.auction_tape(pg_temp.a())::text !~ 'co d' and not exists (select 1 from unnest(pg_temp.tape(0)) k where k !~ '^\d{1,2}$'), public.auction_tape(pg_temp.a())::text);
+select pg_temp.be('bd2'); select pg_temp.ok('I4 staff not named get nothing', public.auction_tape(pg_temp.a()) = '[]');
+select pg_temp.be('bd'); select pg_temp.ok('I5 named staff get every price', pg_temp.tape(2) = '{539,540,550,560}');
+do $t$ declare k text; begin foreach k in array array['d4', 'b2'] loop perform pg_temp.be(k); perform pg_temp.ok('I6 another company is refused: ' || k, pg_temp.try('select public.auction_tape(pg_temp.a())') = 'not_yours'); end loop; end $t$;
+reset role; set local role anon; select pg_temp.ok('I7 so is a signed-out visitor', pg_temp.try('select public.auction_tape(pg_temp.a())') like 'permission denied%'); reset role; set local role authenticated;
 
 -- The end
 select pg_temp.shift('-29 minutes', '1 minute');

@@ -37,7 +37,7 @@
   // ---------------- State ----------------
   let client, home = null, view = null, options = null;
   let id = null, seat = null;                 // which auction, and whose seat (practice only)
-  let meId;                                   // the open developer seat in a practice auction
+  let mates = [];                             // the open developer seats in a practice auction
   let clock = null;                           // { at: performance.now() when it ends, left }
   let page = '';                              // 'review:<id>', 'choose:<id>', 'plan' or 'cancel'
   let drawn = '', timer = 0, turn = 0, misses = 0, sure = 0, busy = false;
@@ -83,7 +83,10 @@
   const key = '<p class="key"><span>Points for price</span><span>Points for plan and record</span></p>';
   const select = (sid, o, v, first) => `<select id="${sid}">${first ? '<option value="">Choose</option>' : ''}${Object.entries(o).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
   const contact = topic => `<div class="act"><a class="go" href="mailto:${MAIL}?subject=${encodeURIComponent(topic)}">Email the land2grid team</a><a class="line" href="tel:${PHONE.replace(/ /g, '')}">Call ${PHONE}</a></div>`;
-  const plainPage = (h, p, more = '') => { drawn = ''; app.innerHTML = `<h1>${h}</h1><p class="q">${p}</p>${more}`; };
+  // Which backdrop: 'front' for the signed-out page, 'scene calm' for a quiet
+  // page with nothing to do on it, or none.
+  const look = c => { document.body.className = c; };
+  const plainPage = (h, p, more = '') => { drawn = ''; look('scene calm'); app.innerHTML = `<h1>${h}</h1><p class="q">${p}</p>${more}`; };
   const checkList = c => `<ul class="checks">${c.map(x => `<li><span class="dot ${x[0] === true ? 'y' : x[0] === false ? 'x' : ''}" aria-hidden="true">${x[0] === true ? '✓' : x[0] === false ? '!' : ''}</span><span class="n ${x[0] === false ? 'bad' : x[0] ? '' : 'q'}">${esc(x[1])}</span></li>`).join('')}</ul>`;
   function outline(l) {
     if (!l || !Array.isArray(l.shape) || !l.shape.length) return '';
@@ -98,6 +101,11 @@
     if (l) { add('Land', l.acres && fmt(l.acres) + ' acres'); add('Centre', l.lat != null && (+l.lat).toFixed(3) + ', ' + (+l.lon).toFixed(3)); }
     return out.length ? `<div class="facts">${out.map(o => `<div><small>${o[0]}</small><b>${esc(o[1])}</b></div>`).join('')}</div>` : '';
   }
+
+  // The top of every live screen: what this is, and the clock.
+  const strip = (h, p) => `<div class="strip"><div><h1><span class="onair" id="air">Live</span>${h}</h1><p class="q">${p}</p></div><div><span class="q">Time left</span><div class="time" id="time"></div></div></div><div class="run"><i id="run"></i></div><p class="warn" id="ext"></p>`;
+  const plot = '<div class="plot"><div class="top"><h2>Tariff, ₹ a unit</h2><div class="seg small" role="group" aria-label="Show the last">' + [['5', '5 min'], ['60', '1 hour'], ['0', 'All']].map(w => `<button type="button" data-win="${w[0]}">${w[1]}</button>`).join('') + '</div></div><div class="chart" id="chart"></div></div>';
+  const fall = (now, open) => open > now ? `<span class="fell">▼ ${((open - now) / 100).toFixed(2)}</span>` : '<span class="q">No change</span>';
 
   // ---------------- The buyer ----------------
   const BUYER = {
@@ -119,14 +127,16 @@
     scheduled: v => `<h1>${day(v.starts)}, ${hour(v.starts)}</h1><p class="q">That's your auction. ${v.invited} developers are invited, and only those we verify can bid.</p>
       <div class="panel"><ul><li><span class="n">Applications close</span><b>${day(v.apply_by)}</b></li><li><span class="n">Auction, ${v.minutes} minutes</span><b>${day(v.starts)}</b></li><li><span class="n">You choose, or choose no one</span><b>After it closes</b></li></ul></div><p class="q">Scoring: ${scoring(v)}.</p>`,
     short: () => `<h1>Too few developers sent a price</h1><p class="q">A live auction needs at least three. Our team will contact you about a new date, or show you the prices we have.</p>`,
-    live: v => `<div class="hero"><div><span class="q">Leading offer, ₹ a unit</span><div class="big" id="best"></div></div><div><span class="q">Time left</span><div class="time" id="time"></div></div></div>
-      <p class="q"><span id="ext"></span> Ranked on total score, out of 100. Names appear when it closes.</p><div class="panel">${key}<ul id="list" style="margin-top:10px"></ul></div>`,
+    live: v => `${strip('Your auction', ask(v))}
+      <div class="desk"><div class="tile wide2"><div class="quote"><div><span class="q">Leading offer</span><div class="big"><span class="cur">₹</span><span id="best"></span></div></div><dl><div><dt>Since the start</dt><dd id="since"></dd></div><div><dt>Below your limit</dt><dd id="under"></dd></div><div><dt>Cheapest</dt><dd id="low"></dd></div></dl></div>${plot}</div>
+      <div class="tile"><div class="top"><h2>Ranking</h2><small>Score out of 100</small></div><ul id="list" class="book"></ul>${key}<small style="margin-top:10px">Names appear when it closes.</small></div>
+      <div class="tile full"><h2>Latest bids</h2><ul id="log" class="feed"></ul></div></div>`,
     closed(v) {
       if (!v.list) return '<h1>The auction has closed</h1><p class="q">No offers came in.</p>';
       if (/^choose:/.test(page)) return BUYER.confirm(v);
-      return `<h1>Choose your developer</h1><p class="q">Best score first. You can pick any of them, or none.</p><div class="panel">${key}<ul style="margin-top:10px">${v.list.map((b, k) => `<li><span class="n"><strong>${esc(b.name)} · ${rs(b.paise)}</strong>
-        <small>Score ${(+b.score).toFixed(1)}${k ? '' : ', the best'}${b.low ? ', the lowest price' : ''}</small>${bar(b)}<small style="margin-top:8px"${b.projects > 0 && b.on_time / b.projects >= .6 ? '' : ' class="warn"'}>${late(b)}</small>
-        <small>${[esc(kit(b.type, +b.kwp)), LAND[b.land], GRID[b.grid], rated(b)].filter(Boolean).join(' · ')}</small></span><button class="pick ${k ? 'line' : 'go'}" data-go="choose:${b.id}">Choose →</button></li>`).join('')}</ul></div>
+      return `<h1>Choose your developer</h1><p class="q">Best score first. You can pick any of them, or none.</p><div class="act" style="margin-bottom:20px">${key}</div><ul class="offers">${v.list.map((b, k) => `<li class="offer"><div><h2>${esc(b.name)}</h2><small${b.projects > 0 && b.on_time / b.projects >= .6 ? '' : ' class="warn"'}>${late(b)}</small>${bar(b)}
+        <small style="margin-top:10px">${[esc(kit(b.type, +b.kwp)), LAND[b.land], GRID[b.grid], rated(b)].filter(Boolean).join(' · ')}</small></div>
+        <div><div class="amt">${rs(b.paise)}<small>Score ${(+b.score).toFixed(1)}${k ? '' : ', the best'}${b.low ? ', the lowest price' : ''}</small></div><button class="pick ${k ? 'line' : 'go'}" data-go="choose:${b.id}" style="margin-top:14px">Choose →</button></div></li>`).join('')}</ul>
         <div class="act"><button class="txt" data-go="choose:none">Choose none of these</button></div>`;
     },
     confirm(v) {
@@ -166,10 +176,10 @@
       ${a.files.lay && a.files.lay.name === 'sample-layout.pdf' ? '<button class="line" data-do="fix">Use the corrected sample layout</button>' : ''}</aside></div>`;
     },
     short: v => `<h1>The auction hasn't started</h1><p class="q">Fewer than three developers sent an opening price. Our team will write to you about what happens next.${v.me.paise ? ' Nobody has seen your price.' : ''}</p>`,
-    live: v => v.me.paise == null ? '<h1>This auction has started</h1><p class="q">You didn\'t send an opening price in time, so you can\'t take part in this round.</p>' : `<div class="hero"><div><span class="q">Your rank</span><div class="big" id="rk" aria-live="polite"></div></div><div><span class="q">Time left</span><div class="time" id="time"></div></div></div>
-      <p>On price alone you are <b id="ps"></b>. <span class="q" id="ext"></span></p>
-      <form id="bid" class="panel bid" novalidate><div class="act"><label for="price">Your new tariff, ₹ a kWh<span class="step"><button type="button" class="line" data-by="-1" aria-label="Lower by ${paise(v.cut)}">−</button><input id="price" inputmode="decimal" autocomplete="off" value="${((v.me.paise - v.cut) / 100).toFixed(2)}"><button type="button" class="line" data-by="1" aria-label="Raise by ${paise(v.cut)}">+</button></span></label><button class="go">Submit →</button></div>${msg()}</form>
-      <div class="panel"><h2>Ranking</h2><ul id="board"></ul></div><p class="q" id="receipt"></p>`,
+    live: v => v.me.paise == null ? '<h1>This auction has started</h1><p class="q">You didn\'t send an opening price in time, so you can\'t take part in this round.</p>' : `${strip('You\'re bidding', ask(v))}
+      <div class="live2"><div class="tile lead"><div class="own" id="chart" aria-hidden="true"></div><div><span class="q">Your rank</span><div class="big" id="rk" aria-live="polite"></div><p>On price alone you are <b id="ps"></b>.</p></div>
+      <form id="bid" class="bid" novalidate><div class="act"><label for="price">Your new tariff, ₹ a kWh<span class="step"><button type="button" class="line" data-by="-1" aria-label="Lower by ${paise(v.cut)}">−</button><input id="price" inputmode="decimal" autocomplete="off" value="${((v.me.paise - v.cut) / 100).toFixed(2)}"><button type="button" class="line" data-by="1" aria-label="Raise by ${paise(v.cut)}">+</button></span></label><button class="go">Submit →</button></div>${msg()}</form></div>
+      <div class="tile"><h2>Ranking</h2><ul id="board"></ul><small id="receipt" style="margin-top:18px"></small></div></div>`,
     closed: v => v.place ? `<h1>You finished ${nth(v.place)} at ${rs(v.me.paise)}</h1><p class="q">The buyer is choosing now. Your offer stands until they do.</p>${DEV.receipt(v)}` : '<h1>The auction has closed</h1><p class="q">You didn\'t have a price in this one.</p>',
     decided: v => `<h1>${{ you: 'The buyer chose you', none: 'The buyer chose no one', other: 'The buyer chose another developer' }[v.result]}</h1><p class="q">${v.result === 'you' ? `Next, you both agree the contract at ${rs(v.me.paise)} a unit. Our team will contact you.` : 'Thank you for bidding.'}</p>${v.place ? DEV.receipt(v) : ''}`,
     receipt: v => `<div class="panel"><h2>Your receipt</h2><p>${rs(v.me.paise)} a unit, received ${day(v.me.at)} at ${exact(v.me.at)}.</p><p class="q" style="overflow-wrap:anywhere">Fingerprint ${esc(v.me.receipt)}. Keep it: it proves what you bid and when.</p></div>`
@@ -216,9 +226,11 @@
       <label for="v-note">What should they fix?<textarea id="v-note" rows="2" maxlength="500"></textarea></label><div class="act"><button class="go">Verify →</button><button type="button" class="line" data-do="sendBack">Send back</button><button type="button" class="txt" data-go="">Cancel</button></div>${msg('bad')}</form></div>`;
     },
     short: v => `<h1>Only ${v.bidders.filter(b => b.priced).length} opening prices came in</h1><p class="q">A live auction needs at least three. Ask ${esc(v.title)} which they'd like, then pick one.</p><div class="act"><button class="go" data-go="plan">Set a new date</button><button class="line" data-do="compare">Show the buyer the prices we have</button></div>${msg('bad')}`,
-    live: v => v.named === false ? '<h1>This auction is live</h1><p class="q">You\'re not named for it, so prices are hidden from you. This visit was recorded.</p>' : `<div class="top"><h1>${esc(v.title)}</h1><div class="act"><button class="line" data-do="add">Add 5 minutes</button><button class="line" data-do="pause" id="pause"></button></div></div><p class="q">${ask(v)}</p>
-      <div class="panel stats"><div><span class="q">Time left</span><b id="time"></b></div><div><span class="q">Leading</span><b id="lead"></b></div><div><span class="q">Lowest tariff</span><b id="low"></b></div><div><span class="q">Buyer's limit</span><b>${rs(v.cap)}</b></div></div>
-      <div class="panel"><table><thead><tr><th>Rank</th><th>Developer</th><th class="num">Tariff, ₹ a kWh</th><th class="num">On price</th><th class="num">Score</th><th class="num last">Last bid</th></tr></thead><tbody id="tb"></tbody></table></div><div class="panel"><h2>Latest bids</h2><ul id="log"></ul></div>${msg('bad')}`,
+    live: v => v.named === false ? '<h1>This auction is live</h1><p class="q">You\'re not named for it, so prices are hidden from you. This visit was recorded.</p>' : `${strip(esc(v.title), ask(v))}
+      <div class="desk"><div class="tile full stats"><div><span class="q">Leading</span><b id="lead"></b></div><div><span class="q">Leading tariff</span><b class="mono"><span class="cur">₹</span><span id="best"></span></b></div><div><span class="q">Lowest tariff</span><b class="mono"><span class="cur">₹</span><span id="low2"></span></b></div><div><span class="q">Buyer's limit</span><b class="mono">${rs(v.cap)}</b></div></div>
+      <div class="tile wide2">${plot}</div><div class="tile"><h2>Latest bids</h2><ul id="log" class="feed one"></ul></div>
+      <div class="tile full"><table><thead><tr><th>Rank</th><th>Developer</th><th class="num">Tariff, ₹ a kWh</th><th class="num wide">Since the start</th><th class="num">On price</th><th class="num">Score</th><th class="num last">Last bid</th></tr></thead><tbody id="tb"></tbody></table>
+      <div class="act"><button class="line" data-do="pause" id="pause"></button><button class="line" data-do="add">Add 5 minutes</button>${msg('bad')}</div></div></div>`,
     closed(v) {
       if (v.named === false) return '<h1>This auction has closed</h1><p class="q">Only the people named for it can see the prices.</p>';
       const b = v.bidders.find(x => x.id === v.chosen), list = v.bidders.filter(x => x.place);
@@ -235,10 +247,10 @@
   const LOBBY = {
     none: () => '<h1>Nothing for you here</h1><p class="q">Reverse auctions are for power buyers, developers and the land2grid auction team.</p>',
     person: () => `<h1>No reverse auction scheduled for you right now</h1><p class="q">When we set one up for your company, it opens here. For anything else, contact the land2grid team.</p>${contact('Reverse auction')}`,
-    team: h => `<h1>Reverse auctions</h1><p class="q">${h.real_on ? 'Open one for a buyer, or walk through a practice auction with made-up companies.' : 'Walk through a full auction with made-up companies. Customers can\'t see it. Real auctions stay off until the lawyer has answered the CERC question.'}</p>
-      <form id="practice" class="panel" novalidate><h2>Practice auction</h2><p class="q">You take each seat in turn: buyer, developer and land2grid.</p><label for="p-share" style="display:flex;gap:12px;align-items:center;margin-top:14px;font-weight:400"><input type="checkbox" id="p-share">Also show it to our test buyer and test developer logins</label><div class="act"><button class="go">Start a practice auction →</button>${msg('bad')}</div></form>
-      ${h.real_on && options ? `<form id="create" class="panel" novalidate><h2>New auction</h2><div class="act"><label for="c-co">Buyer${select('c-co', Object.fromEntries(options.companies.filter(c => c.buyers > 0).map(c => [c.id, esc(c.name)])), '', 1)}</label><button class="go">Open the request form for them →</button></div></form>` : ''}
-      ${h.auctions.length ? `<div class="panel"><h2>Open and past auctions</h2><ul>${[...h.auctions.filter(a => !a.practice), ...h.auctions.filter(a => a.practice).slice(0, 3)].map(row).join('')}</ul></div>` : ''}`,
+    team: h => `<h1>Reverse auctions</h1><p class="q">${h.real_on ? 'Open one for a buyer, or walk through a practice auction with made-up companies.' : 'Real auctions stay off until the lawyer has answered the CERC question. Practice auctions work in full, and customers can\'t see them.'}</p>
+      <div class="pair"><div><form id="practice" class="panel lead" novalidate><div><h2>Practice auction</h2><p class="q">You take each seat in turn: buyer, developer and land2grid.</p><label for="p-share" class="tick" style="margin-top:18px"><input type="checkbox" id="p-share">Also show it to our test buyer and test developer logins</label></div><div class="act" style="margin:0"><button class="go">Start a practice auction →</button>${msg('bad')}</div></form>
+      ${h.real_on && options ? `<form id="create" class="panel" style="margin-top:20px" novalidate><h2>New auction</h2><div class="act"><label for="c-co">Buyer${select('c-co', Object.fromEntries(options.companies.filter(c => c.buyers > 0).map(c => [c.id, esc(c.name)])), '', 1)}</label><button class="go">Open the request form for them →</button></div></form>` : ''}</div>
+      <div class="panel"><h2>Open and past auctions</h2>${h.auctions.length ? `<ul>${[...h.auctions.filter(a => !a.practice), ...h.auctions.filter(a => a.practice).slice(0, 5)].map(row).join('')}</ul>` : '<p class="q">None yet. Start a practice auction and it appears here.</p>'}</div></div>`,
     list: h => `<h1>Your auctions</h1><div class="panel"><ul>${h.auctions.map(row).join('')}</ul></div>`
   };
 
@@ -264,7 +276,7 @@
       else if (v.seat === 'team' && page === 'cancel') make = TEAM.cancel;
       else if (v.seat === 'team' && page.startsWith('review')) make = TEAM.review;
       if (v.seat === 'dev' && ['invited', 'back'].includes(v.me.status)) loadDraft(v);
-      app.innerHTML = make(v);
+      look(''); app.innerHTML = make(v);
       if ($('bid') && v.phase === 'scheduled' && v.me.paise) say(`${rs(v.me.paise)} is in. Nobody can see it until the auction starts.`);
       if ($('bid') && v.phase === 'live') say(`Your tariff now is ${rs(v.me.paise)}. You can only go lower.`);
       sliders(); gauge(); frame();
@@ -277,12 +289,43 @@
     $('steps').hidden = n == null;
     if (n != null) $('steps').innerHTML = ['Request', 'Apply', 'Auction', 'Choose'].map((s, i) => `<li${i === n ? ' aria-current="step"' : i < n ? ' class="past"' : ''}>${s}</li>`).join('');
     const mine = v && v.practice && home.role === 'team';
-    $('seats').hidden = !mine;
-    if (mine) $('seats').innerHTML = [['buyer', 'Buyer'], [meId, 'Developer'], [null, 'land2grid']].filter(x => x[0] !== undefined).map(x => `<button data-seat="${x[0] || ''}" aria-pressed="${seat === x[0]}">${x[1]}</button>`).join('');
+    $('dock').hidden = !mine;
+    if (mine) $('seats').innerHTML = [['buyer', 'Buyer'], ...(mates.length > 1 ? mates : mates.map(m => [m[0], 'Developer'])), [null, 'land2grid']].map(x => `<button data-seat="${x[0] || ''}" aria-pressed="${seat === x[0]}">${esc(x[1])}</button>`).join('');
     const skip = v && { request: 'Fill in a sample request', submitted: 'Approve with sample settings', scheduled: 'Skip to auction day', short: 'Skip to auction day', live: v.left > 300 ? 'Skip to the last minute' : 'Skip ahead' }[v.phase];
-    $('foot').innerHTML = mine ? `<span>Practice auction. Made-up companies, and customers can't see it.</span><span>${skip ? `<button class="txt" data-do="skip">${skip}</button>` : ''}<button class="txt" data-do="leave">All auctions</button></span>`
-      : `<span>Times are in India Standard Time.</span><span>${v && v.seat === 'team' && !['decided', 'cancelled'].includes(v.phase) ? '<button class="txt" data-go="cancel">Cancel this auction</button>' : ''}<a href="mailto:${MAIL}">Ask the land2grid team</a></span>`;
+    $('next').innerHTML = mine ? `${skip ? `<button class="go" data-do="skip">${skip}</button>` : ''}<button class="txt" data-do="leave">Leave</button>` : '';
+    $('foot').innerHTML = `<span>${v && v.practice ? 'Practice auction. Made-up companies, and customers can\'t see it. ' : ''}Times are in India Standard Time.</span><span>${!mine && v && v.seat === 'team' && !['decided', 'cancelled'].includes(v.phase) ? '<button class="txt" data-go="cancel">Cancel this auction</button>' : ''}<a href="mailto:${MAIL}">Ask the land2grid team</a></span>`;
   }
+
+  // ---------------- Price history, for the chart ----------------
+  // Loaded once, then each refresh adds what changed. It holds only prices
+  // this person's screen already shows: a developer gets only their own.
+  let tape = null, win = '0', chart = null;
+  async function past(v) {
+    const t = tape = { id: v.id, seat, by: {} };
+    const put = rows => { t.by = {}; for (const [k, at, p] of rows) (t.by[k] = t.by[k] || []).push([Date.parse(at), p]); };
+    try { put(await rpc('auction_tape', { p_id: v.id, p_as: seat })); } catch (e) { t.part = true; /* the chart starts from now */ }
+    if (tape === t && view && view.id === t.id) live();
+  }
+  const priced = v => v.seat === 'dev' ? [{ k: 'me', name: 'You', short: 'You', p: v.me.paise, at: v.me.at }]
+    : v.seat === 'buyer' ? v.list.map(b => ({ k: String(b.n), name: 'Bidder ' + b.n, short: 'Bidder ' + b.n, p: b.paise }))
+      : v.bidders.filter(b => b.place).map(b => ({ k: b.id, name: b.name, short: b.name.length > 12 ? b.name.slice(0, 11) + '…' : b.name, p: b.paise, at: b.bid_at, open: b.opening }));
+  function follow(v) {
+    if (!tape || tape.id !== v.id || tape.seat !== seat) past(v);
+    const now = Date.parse(v.now), t0 = Date.parse(v.starts);
+    for (const b of priced(v)) {
+      const line = tape.by[b.k] = tape.by[b.k] || (b.open ? [[t0, b.open]] : []), last = line[line.length - 1];
+      if (!last || last[1] !== b.p) line.push([last && b.at ? Math.max(last[0], Date.parse(b.at)) : now, b.p]);
+    }
+    const keys = Object.keys(tape.by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    tape.hue = Object.fromEntries(keys.map((k, i) => [k, Chart.color(i)]));
+    if (!$('chart')) return;
+    if (!chart || chart.box !== $('chart')) chart = { box: $('chart'), ...Chart.make($('chart'), { bare: v.seat === 'dev' }) };
+    const list = priced(v), first = Math.min(...Object.values(tape.by).map(l => l[0][0])), from = win === '0' ? first : Math.max(first, now - win * 6e4);
+    chart.set({ series: list.map(b => ({ ...b, color: v.seat === 'dev' ? '#FF8A4C' : tape.hue[b.k], pts: tape.by[b.k] })), lead: list[0].k, cap: v.cap, t0: from, t1: now });
+    document.querySelectorAll('[data-win]').forEach(b => b.setAttribute('aria-pressed', b.dataset.win === win));
+  }
+  const chip = k => `<i class="chip" style="background:${tape.hue[k]}"></i>`;
+  const opened = k => tape.by[k][0][1];
 
   // The parts that move while an auction is live.
   function live() {
@@ -290,32 +333,51 @@
     if (!v || v.phase !== 'live') return;
     tick();
     text($('ext'), v.extended ? 'A late bid added time, so everyone can respond.' : '');
-    if ($('list') && v.list) {
-      text($('best'), (v.list[0].paise / 100).toFixed(2));
-      html($('list'), v.list.map((b, k) => `<li><span class="n"><strong>Bidder ${b.n} · ${rs(b.paise)}</strong><small>${[k ? '' : 'Leading', b.low ? 'Lowest price' : ''].filter(Boolean).join(' · ') || '&nbsp;'}</small>${bar(b)}</span><b>${(+b.score).toFixed(1)}</b></li>`).join(''));
+    if (v.seat === 'dev' ? v.me.paise == null : !(v.list || v.bidders.some(b => b.place))) return;
+    follow(v);
+    if ($('list')) {
+      const top = v.list[0], open = opened(String(top.n));
+      Chart.roll($('best'), (top.paise / 100).toFixed(2));
+      html($('since'), tape.part ? 'Not known' : fall(top.paise, open)); text($('under'), rs(v.cap - top.paise)); text($('low'), rs(Math.min(...v.list.map(b => b.paise))));
+      Chart.rank($('list'), 'li', v.list.map((b, k) => ({ k: b.n, price: b.paise, cls: k ? '' : 'top1', html: `<b class="pos">${k + 1}</b><span class="n"><span class="row1"><strong>${chip(b.n)}Bidder ${b.n}</strong><b class="mono">${rs(b.paise)}</b></span>${bar(b)}<span class="row1"><small>${[k ? '' : 'Leading', b.low ? 'Cheapest' : ''].filter(Boolean).join(' · ') || '&nbsp;'}</small><small class="mono">${(+b.score).toFixed(1)}</small></span></span>` })));
+      const all = Object.entries(tape.by).flatMap(([k, l]) => l.slice(1).map((p, i) => ({ k, at: p[0], p: p[1], was: l[i][1] }))).sort((a, b) => b.at - a.at).slice(0, 8);
+      feed(all.map(x => ({ k: x.k + x.at, html: `<span class="n">${chip(x.k)}Bidder ${x.k}</span><b class="mono">${rs(x.p)}</b>${fall(x.p, x.was)}<small class="mono">${exact(x.at)}</small>` })));
     }
     if ($('rk')) {
-      text($('rk'), nth(v.place));
+      const was = $('rk').textContent;
+      text($('rk'), nth(v.place)); $('rk').classList.toggle('win', v.place === 1);
+      if (was && was !== nth(v.place) && !matchMedia('(prefers-reduced-motion:reduce)').matches) $('rk').animate([{ transform: `translateY(${v.place < parseInt(was) ? 34 : -34}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
       text($('ps'), v.price_place === 1 ? 'L1, the lowest' : v.price_place === v.field ? 'H1, the highest' : 'L' + v.price_place);
       // The server sends only how many are bidding, so there is no name behind the blur.
-      html($('board'), Array.from({ length: v.field }, (_, k) => k + 1 === v.place ? `<li class="me"><b>${k + 1}</b><span class="n"><strong>You</strong></span><b>${rs(v.me.paise)}</b></li>` : `<li><b>${k + 1}</b><span class="n"><span class="blur" aria-hidden="true">Hidden bidder</span><span class="vh">Name hidden</span></span></li>`).join(''));
+      const rows = []; let other = 0;
+      for (let k = 1; k <= v.field; k++) rows.push(k === v.place ? { k: 'me', cls: 'me', html: `<b>${k}</b><span class="n"><strong>You</strong></span><b class="mono">${rs(v.me.paise)}</b>` } : { k: 'x' + other++, html: `<b>${k}</b><span class="n"><span class="blur" aria-hidden="true">Hidden bidder</span><span class="vh">Name hidden</span></span><span class="blur mono" aria-hidden="true">₹0.00</span>` });
+      Chart.rank($('board'), 'li', rows);
       text($('receipt'), `Last received ${rs(v.me.paise)} at ${exact(v.me.at)}. Receipt ${v.me.receipt.slice(0, 16)}.`);
     }
     if ($('tb')) {
       const list = v.bidders.filter(b => b.place), now = Date.parse(v.now);
-      text($('lead'), list[0].name); text($('low'), rs(Math.min(...list.map(b => b.paise)))); text($('pause'), v.paused ? 'Resume' : 'Pause');
-      html($('tb'), list.map(b => {
-        const fell = b.opening - b.paise, ago = b.bid_at ? Math.max(0, Math.round((now - Date.parse(b.bid_at)) / 1000)) : null;
-        return `<tr${b.place === 1 ? ' class="first"' : ''}><td><b>${b.place}</b></td><td><strong>${esc(b.name)}</strong></td><td class="num"><b>${(b.paise / 100).toFixed(2)}</b><small>${fell ? 'down ' + paise(fell) : 'opening price'}</small></td><td class="num">${b.price_place === 1 ? 'L1' : b.price_place === list.length ? 'H1' : 'L' + b.price_place}</td><td class="num">${(+b.score).toFixed(1)}</td><td class="num last">${ago == null ? 'None yet' : ago < 60 ? ago + ' sec ago' : Math.floor(ago / 60) + ' min ago'}</td></tr>`;
-      }).join(''));
-      html($('log'), (v.log || []).map(l => `<li><span class="n">${{ bid: () => `${esc(l.name)} lowered to ${rs(l.paise)}`, extended: () => 'New leader near the end. Extra time added', paused: () => 'land2grid paused the auction', resumed: () => 'land2grid resumed the auction', added: () => 'land2grid added 5 minutes' }[l.kind]()}</span><span class="q">${exact(l.at)}</span></li>`).join('') || '<li class="q">No bids yet</li>');
+      text($('lead'), list[0].name); text($('pause'), v.paused ? 'Resume' : 'Pause');
+      Chart.roll($('best'), (list[0].paise / 100).toFixed(2)); Chart.roll($('low2'), (Math.min(...list.map(b => b.paise)) / 100).toFixed(2));
+      Chart.rank($('tb'), 'tr', list.map(b => {
+        const ago = b.bid_at ? Math.max(0, Math.round((now - Date.parse(b.bid_at)) / 1000)) : null;
+        return { k: b.id, price: b.paise, cls: b.place === 1 ? 'first' : '', html: `<td><b>${b.place}</b></td><td><strong>${chip(b.id)}${esc(b.name)}</strong></td><td class="num"><b class="mono">${(b.paise / 100).toFixed(2)}</b></td><td class="num wide mono">${fall(b.paise, b.opening)}</td><td class="num">${b.price_place === 1 ? 'L1' : b.price_place === list.length ? 'H1' : 'L' + b.price_place}</td><td class="num mono">${(+b.score).toFixed(1)}</td><td class="num last">${ago == null ? 'None yet' : ago < 60 ? ago + ' sec ago' : ago < 3600 ? Math.floor(ago / 60) + ' min ago' : Math.floor(ago / 3600) + ' hr ago'}</td>` };
+      }));
+      const hue = Object.fromEntries(list.map(b => [b.name, b.id]));
+      feed((v.log || []).map(l => ({ k: l.at + l.kind, html: l.kind === 'bid' ? `<span class="n">${hue[l.name] ? chip(hue[l.name]) : ''}${esc(l.name)}</span><b class="mono">${rs(l.paise)}</b><small class="mono">${exact(l.at)}</small>`
+        : `<span class="n q">${{ extended: 'New leader near the end. Extra time added', paused: 'land2grid paused the auction', resumed: 'land2grid resumed the auction', added: 'land2grid added 5 minutes' }[l.kind]}</span><small class="mono">${exact(l.at)}</small>` })));
     }
+  }
+  function feed(rows) {
+    if (!rows.length) { if (!$('log').children.length) $('log').innerHTML = '<li data-k="none" class="q">No new bids yet</li>'; return; }
+    Chart.rank($('log'), 'li', rows);
   }
   function tick() {
     const v = view;
     if (!v || v.phase !== 'live' || !$('time')) return;
     const left = v.paused ? clock.left : Math.max(0, (clock.at - performance.now()) / 1000);
+    $('time').classList.toggle('hot', !v.paused && left < 60); if ($('air')) $('air').classList.toggle('off', !!v.paused);
     text($('time'), v.paused ? 'Paused' : misses > 2 ? 'Reconnecting' : timer2(Math.ceil(left)));
+    $('run').style.transform = `scaleX(${Math.min(1, left * 1000 / (Date.parse(v.ends) - Date.parse(v.starts))).toFixed(4)})`;
     if (!v.paused && left <= 0 && !clock.asked) { clock.asked = 1; soon(300); }
   }
   setInterval(tick, 200);
@@ -332,8 +394,7 @@
   function take(v) {
     view = v; misses = 0;
     clock = v.left != null ? { at: performance.now() + v.left * 1000, left: +v.left } : null;
-    const me = v.seat === 'team' && v.practice && (v.bidders || []).find(b => b.me);
-    if (v.seat === 'team' && v.practice) meId = me ? me.id : undefined;
+    if (v.seat === 'team' && v.practice) mates = (v.bidders || []).filter(b => b.me).sort((a, b) => a.name.localeCompare(b.name)).map(b => [b.id, b.name]);
     draw();
   }
   function wait() {
@@ -389,9 +450,10 @@
     return id ? refresh() : lobby();
   }
   async function lobby() {
-    clearTimeout(timer); view = null; meId = undefined;
+    clearTimeout(timer); view = null; mates = [];
     try { home = await rpc('auction_home'); if (home.role === 'team') options = await rpc('auction_options'); } catch (e) { return stop(e); }
     frame(); drawn = '';
+    look(home.role === 'none' || (home.role !== 'team' && !home.auctions.length) ? 'scene calm' : '');
     app.innerHTML = home.role === 'none' ? LOBBY.none() : home.role === 'team' ? LOBBY.team(home) : home.auctions.length ? LOBBY.list(home) : LOBBY.person();
   }
 
@@ -495,6 +557,7 @@
     const t = e.target.closest('button, a'); if (!t) return;
     const d = t.dataset;
     if (d.do) return DO[d.do]();
+    if (d.win) { win = d.win; return live(); }
     if (d.open) return open(d.open);
     if (d.seat !== undefined) return open(id, d.seat || null);
     if (d.go !== undefined) {
@@ -616,7 +679,11 @@
     if (!client) return plainPage('We couldn\'t load the login', 'Check your connection and refresh the page.');
     let who;
     try { who = await A.getAccess(); } catch (e) { return plainPage('We couldn\'t load your account', 'Check your connection and refresh the page.'); }
-    if (!who.signedIn) return plainPage('Reverse auction', 'Developers compete to supply power to one business, ranked on price, plan and delivery record. Log in to see yours.', loginLink());
+    if (!who.signedIn) {
+      look('front'); app.innerHTML = Front.html('/login.html?next=' + encodeURIComponent('/auction/' + location.search), `mailto:${MAIL}?subject=Reverse%20auction`);
+      $('who').innerHTML = `<a class="line" href="/login.html?next=${encodeURIComponent('/auction/' + location.search)}">Log in</a>`;
+      return Front.start();
+    }
     $('who').innerHTML = `<span>${esc(who.profile.full_name || who.profile.email)}</span><button class="txt" id="out">Log out</button>`;
     if (!who.approved) return plainPage('We\'re still checking your account', 'Auctions open here once our team approves it.', contact('Account approval'));
     const q = new URLSearchParams(location.search), want = q.get('a');
