@@ -608,6 +608,9 @@
   // ---------------- Start ----------------
   const loginLink = () => `<div class="act"><a class="go" href="/login.html?next=${encodeURIComponent('/auction/' + location.search)}">Log in →</a></div>`;
   (async () => {
+    // land2grid.com can't send the headers in netlify.toml, so refuse to run
+    // inside another site's page here: a hidden frame could steal a click.
+    if (window.top !== window.self) return plainPage('Open the reverse auction in its own tab', 'For your security it doesn\'t run inside another page.', '<div class="act"><a class="go" href="/auction/" target="_blank" rel="noopener">Open it →</a></div>');
     const A = window.L2G_AUTH;
     client = A && A.getClient();
     if (!client) return plainPage('We couldn\'t load the login', 'Check your connection and refresh the page.');
