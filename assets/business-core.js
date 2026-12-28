@@ -13,7 +13,9 @@
     { id: 'bills', href: '/business/bills/', label: 'Bill analysis', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
     { id: 'landed', href: '/business/landed-cost/', label: 'Landed cost', icon: 'M4 20V10M10 20V4M16 20v-8M21 20H3' },
     { id: 'sizing', href: '/business/sizing/', label: 'Solar and battery', icon: 'M4 5h16l1 10H3zM12 5v10M3 10h18M12 15v5M8 20h8' },
-    { id: 'offers', href: '/business/offers/', label: 'Offers', icon: 'M4 4h9l7 7-9 9-7-7zM8.5 8.5h.01' }
+    { id: 'offers', href: '/business/offers/', label: 'Offers', icon: 'M4 4h9l7 7-9 9-7-7zM8.5 8.5h.01' },
+    // Its own app, with its own look, so it opens in a new tab.
+    { id: 'auction', href: '/auction/', label: 'Reverse auction', tab: 1, icon: 'M5 5v14M5 19h15M9 8l4 4 3-2 4 5' }
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -39,7 +41,7 @@
       '<button type="button" class="side-toggle" id="pw-menu-btn" aria-expanded="false" aria-controls="pw-menu"><span>' + esc(cur.label) + '</span>' +
       '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="sr-only">Menu</span></button></div>' +
       '<div class="side-menu" id="pw-menu"><nav aria-label="Your dashboard">' + PAGES.map(function (p) {
-        return '<a href="' + p.href + '"' + (p === cur ? ' class="is-on" aria-current="page"' : '') + '>' +
+        return '<a href="' + p.href + '"' + (p === cur ? ' class="is-on" aria-current="page"' : '') + (p.tab ? ' target="_blank" rel="noopener"' : '') + '>' +
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + p.icon + '"/></svg>' + esc(p.label) + '</a>';
       }).join('') +
       (ctx.staff ? '<span class="sec-label">land2grid team</span><a href="/workspace/">Partner workspace</a><a href="/admin.html">Admin</a>' : '') + '</nav>' +

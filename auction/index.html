@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reverse auction | land2grid</title>
+<meta name="description" content="Developers compete to supply power to one business, ranked on price, plan and delivery record.">
+<meta name="robots" content="noindex">
+<!-- No analytics or session recording on this page: it shows bids. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/; connect-src 'self' https://qygkxxiogwalgzzblpmo.supabase.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; form-action 'self'; base-uri 'none'">
+<link rel="canonical" href="https://land2grid.com/auction/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="/auction/style.css?v=1">
+</head>
+<body>
+<header><div class="in">
+<a href="/auction/" id="home" aria-label="Your auctions"><img src="/assets/brand/land2grid-logo_dark.svg" alt="land2grid" width="124" height="36"></a>
+<ol id="steps" aria-label="Auction steps" hidden></ol>
+<div class="seg" id="seats" role="group" aria-label="View the practice auction as" hidden></div>
+<div class="who" id="who"></div>
+</div></header>
+<main><div class="in" id="app"><p class="q">Loading&hellip;</p></div></main>
+<footer><div class="in" id="foot"></div></footer>
+<noscript>Turn on JavaScript to use the reverse auction.</noscript>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="/assets/auth.js?v=11"></script>
+<script src="/auction/read.js?v=1"></script>
+<script src="/auction/plan.js?v=1"></script>
+<script src="/auction/app.js?v=1"></script>
+</body>
+</html>
