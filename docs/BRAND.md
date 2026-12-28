@@ -127,6 +127,7 @@ The icon set is `assets/icons.js`.
 | Photo | Source | Used on |
 |---|---|---|
 | Utility-scale solar farm in a rural landscape | Pexels #35105440 | Home, login and sign-up panel, members-only dialog |
+| Hospital ward with three beds and patient monitors | Unsplash 1778151270757-f3793f65e2de (Irshad Pathan) | Hospitals tile on For businesses, Hospitals industry page |
 
 ## 9. Logo
 

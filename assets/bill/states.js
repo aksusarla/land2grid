@@ -11,6 +11,8 @@
   S.AP = {
     name: 'Andhra Pradesh', kvah: true, yield: 1500, lat: 16.5,
     industry: { '11': 6.30, '33': 5.85, '132': 5.40 }, commercial: { '11': 7.65, '33': 6.95, '132': 6.70 },
+    overEnergy: { all: false, steps: [[1.2, 1.5], [2, 2]] },
+    intensive: { energy: { '11': 5.80, '33': 5.35, '132': 4.95 }, css: { '11': 1.58, '33': 0.36, '132': 0.31 }, tod: [], who: 'Ferro alloy, aluminium, polysilicon, PV ingot or cell plant' },
     demand: { industry: 475, commercial: 475 }, minDemand: 0.8, excess: 2,
     tod: {
       industry: [
@@ -32,7 +34,7 @@
   S.TG = {
     name: 'Telangana', kvah: true, yield: 1500, lat: 17.4,
     industry: { '11': 7.65, '33': 7.15, '132': 6.65 }, commercial: { '11': 8.80, '33': 8.00, '132': 7.80 },
-    demand: { industry: 500, commercial: 500 }, minDemand: 0.8, excess: 2,
+    demand: { industry: 500, commercial: 500 }, minDemand: 0.8, excess: 2, overEnergy: { all: true, steps: [[1.2, 1.15], [2, 1.2]] },
     tod: { all: [{ hours: evening, add: 1.5 }, { hours: [[10, 18]], add: -0.5 }] },
     todText: { all: '6 to 10 am and 6 to 10 pm: ₹1.50 more. 10 am to 6 pm: ₹0.50 less.' },
     other: 0.06, tax: 0, onsiteFixed: 19.77, netMeterCap: 500,
@@ -40,22 +42,22 @@
       css: { industry: { '11': 1.98, '33': 1.73, '132': 1.62 }, commercial: { '11': 2.33, '33': 2.04, '132': 2.34 } }, as: 0.82, bank: 0.08, bankCap: 0.3 },
     src: { tariff: 'order', charges: 'missing', other: 'est', bank: 'est' },
     notes: 'Tariff and surcharge are from the TGERC order for FY2026-27 (TGSPDCL). Wheeling, transmission and losses for this year could not be confirmed, so off-site solar stays blank until you enter them. The 80% billing demand floor is an estimate.',
-    links: [['TGSPDCL tariff schedule FY2026-27', 'https://www.tgsouthernpower.org/resources/PDF/Tariffs/69tarifffile.pdf'],
+    links: [['TGSPDCL website, for the FY2026-27 tariff schedule', 'https://tgsouthernpower.org/'],
       ['Additional surcharge, November 2026 to March 2027', 'https://solarquarter.com/2026/11/03/telangana-approves-inr-0-82-kwh-additional-surcharge-on-open-access-consumers-for-november-2026-march-2027/']]
   };
 
   S.KA = {
     name: 'Karnataka', kvah: false, yield: 1550, lat: 13.5,
-    industry: { '11': 6.60, '33': 6.58, '132': 6.57 }, commercial: { '11': 5.70, '33': 5.68, '132': 5.67 },
-    demand: { industry: 350, commercial: 375 }, minDemand: 0.9, excess: 2,
+    industry: { '11': 6.70, '33': 6.68, '132': 6.67 }, commercial: { '11': 6.90, '33': 6.88, '132': 6.87 },
+    demand: { industry: 365, commercial: 390 }, minDemand: 0.9, excess: 2,
     tod: { all: [{ months: [12, 1, 2, 3, 4, 5, 6], hours: [[6, 9], [18, 22]], add: 1 }, { months: [12, 1, 2, 3, 4, 5, 6], hours: [[22, 24], [0, 6]], add: -1 }] },
     todText: { all: 'December to June: ₹1.00 more from 6 to 9 am and 6 to 10 pm, ₹1.00 less from 10 pm to 6 am.' },
     other: 0.35, tax: 0.09, onsiteFixed: 0, netMeterCap: null,
     oa: { wheeling: { '11': 0.29, '33': 0.29, '132': 0 }, lossLocal: { '11': 0.0276, '33': 0.0276, '132': 0 }, lossGrid: { '11': 0.055, '33': 0.055, '132': 0.0282 },
       txKw: 238.585, css: { industry: { '11': 1.86, '33': 1.86, '132': 1.86 }, commercial: { '11': 1.89, '33': 1.89, '132': 1.89 } }, as: 0.40, bank: 0.08, bankCap: 1 },
-    src: { tariff: 'order', charges: 'report', other: 'report', bank: 'report' },
-    notes: 'Tariff is the KERC multi-year order rate for FY2026-27. KERC raised the FY2025-26 rates in a March 2026 review (industry to ₹6.70, commercial to ₹6.90), so check which rate the bill shows. Wheeling and losses are for BESCOM.',
-    links: [['KERC tariff rates FY2026-27 and FY2027-28', 'https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf'], ['ClimeQuant open access tracker', 'https://climequant.com/tracker']]
+    src: { tariff: 'report', charges: 'report', other: 'report', bank: 'report' },
+    notes: 'Rates are from press reports of the KERC review order of 3 March 2026, reported as applying from April 2026. The 2025 order had set ₹6.60 for industry and ₹5.70 for commercial, so check which rate the bill shows. BESCOM also adds a true-up charge of 56 paise a unit from May 2026 to April 2027, which is left out here because it is temporary. Wheeling and losses are for BESCOM.',
+    links: [['KERC March 2026 review, ETV Bharat', 'https://www.etvbharat.com/en/state/kerc-hikes-commercial-industrial-power-tariffs-from-april-prahlad-joshi-says-anti-industry-govt-enn26030403888'], ['BESCOM true-up charge, Daijiworld', 'https://daijiworld.com/news/newsDisplay?newsID=1312204'], ['KERC 2025 order rates FY2026-27 and FY2027-28', 'https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf'], ['ClimeQuant open access tracker', 'https://climequant.com/tracker']]
   };
 
   S.TN = {
@@ -90,14 +92,15 @@
   S.GJ = {
     name: 'Gujarat', kvah: false, yield: 1600, lat: 22.5,
     industry: { '11': 4.25, '33': 4.23, '132': 4.21 }, commercial: { '11': 4.25, '33': 4.23, '132': 4.21 },
+    bands: [{ upTo: 500, rate: 4.00, peakAdd: 0.45 }, { upTo: 2500, rate: 4.20, peakAdd: 0.85 }, { upTo: Infinity, rate: 4.30, peakAdd: 0.85 }], voltageFactor: { '11': 0.99, '33': 0.985, '132': 0.98 },
     demandSlabs: [[500, 150], [1000, 260], [Infinity, 475]], demand: { industry: 475, commercial: 475 }, minDemand: 0.85, excess: 1.17,
     tod: { all: [{ hours: [[7, 11], [18, 22]], add: 0.85 }, { hours: [[11, 17]], add: -0.60 }] },
-    todText: { all: '7 to 11 am and 6 to 10 pm: ₹0.85 more. 11 am to 5 pm: ₹0.60 less.' },
+    todText: { all: '7 to 11 am and 6 to 10 pm: ₹0.85 more, or ₹0.45 up to 500 kVA. 11 am to 5 pm: ₹0.60 less.' },
     other: 2.30, tax: 0.15, onsiteFixed: 0, netMeterCap: null,
     oa: { wheeling: { '11': 0.2352, '33': 0.2352, '132': 0 }, lossLocal: { '11': 0.065, '33': 0.065, '132': 0 }, lossGrid: { '11': 0.10, '33': 0.10, '132': 0.037 },
       txKw: 117.4, css: { industry: { '11': 1.33, '33': 1.33, '132': 1.33 }, commercial: { '11': 1.33, '33': 1.33, '132': 1.33 } }, as: 0.99, bank: 0.08, bankCap: 0.3, bankFee: 1.0 },
     src: { tariff: 'order', charges: 'report', other: 'est', bank: 'report' },
-    notes: 'HTP-I rates from the GERC schedule effective 1 April 2026. The fuel adjustment (₹2.30) and duty (15%) are planning estimates and are a large part of a Gujarat bill, so always take them from the bill.',
+    notes: 'HTP-I rates from the GERC schedule effective 1 April 2026. The energy rate depends on billing demand: ₹4.00 up to 500 kVA, ₹4.20 up to 2,500 and ₹4.30 above, less a voltage rebate. The fuel adjustment (₹2.30) and duty (15%) are planning estimates and are a large part of a Gujarat bill, so always take them from the bill.',
     links: [['GERC tariff schedule from 1 April 2026', 'https://gercin.org/wp-content/uploads/2026/03/Tariff-Schedule-of-DGVCL-MGVCL-PGVCL-UGVCL-w.e.f.-01.04.2026.pdf'], ['ClimeQuant open access tracker', 'https://climequant.com/tracker']]
   };
 

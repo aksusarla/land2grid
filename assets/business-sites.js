@@ -88,10 +88,6 @@
   };
   function work(rec, pay) {
     var inp = rec.inp;
-    if (inp.roofArea === 0) {
-      // The engine reads 0 as "not given". Here it means there is no room.
-      inp = JSON.parse(JSON.stringify(inp)); inp.roofArea = 0.01;
-    }
     var x = E.prepare(inp, rec.over || {});
     if (x.error) return { error: x.error };
     var best = E.recommend(x), plan = {}, k;
@@ -164,6 +160,7 @@
     out.push(state.site.checked_at ? 'The land2grid team has checked these figures against the bill.' : 'These are first estimates. The land2grid team has not checked them yet.');
     if (!x.m.profiled) out.push('The hours come from a typical working pattern. Meter data would show the real ones.');
     if (x.ctx.assumed.length) out.push('Filled in from your state\'s usual figures: ' + x.ctx.assumed.join(', ') + '.');
+    if (x.ctx.st.notes) out.push('About the ' + x.ctx.st.name + ' rates: ' + x.ctx.st.notes);
     if (money) out.push('Solar, battery and developer prices are planning estimates, not quotes.');
     if (money && i.roofArea == null && x.plan.kwp) out.push('You gave no roof or land area, so we assumed there is room for ' + kwp(x.plan.kwp) + ' on your site. That needs about ' + num(x.e.area) + ' sq m.');
     if (x.ask.length) out.push('Add the ' + x.ask.join(' and ') + ' from your bill and we can check for savings that need no solar.');
@@ -261,8 +258,18 @@
 
   // ---------- loading ----------
   function load(ctx) {
-    return ctx.client.from('buyer_sites').select('id,company_id,name,record,checked_at,updated_at,companies(name)').order('updated_at', { ascending: false }).limit(200)
-      .then(function (r) { if (r.error) throw r.error; return r.data || []; });
+    // In pages, because the database sends at most 1,000 rows at a time.
+    var all = [], step = 500;
+    function next() {
+      return ctx.client.from('buyer_sites').select('id,company_id,name,record,checked_at,updated_at,companies(name)')
+        .order('updated_at', { ascending: false }).order('id').range(all.length, all.length + step - 1)
+        .then(function (r) {
+          if (r.error) throw r.error;
+          all = all.concat(r.data || []);
+          return (r.data || []).length === step ? next() : all;
+        });
+    }
+    return next();
   }
   function remembered() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function remember(id) { try { localStorage.setItem(KEY, id); } catch (e) { /* private window */ } }

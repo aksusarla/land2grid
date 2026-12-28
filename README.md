@@ -40,6 +40,13 @@ To change the nav, logo, footer links, address, etc.:
 
 If you add a new page, add it to the `pages` list in `scripts/build.js`, give it an empty `<header class="site">...</header>` / `<footer class="site band-navy">...</footer>` pair (or copy one from an existing page), and run the build script to fill them in.
 
+## Industry pages
+
+The eight pages in `industries/` are written by `scripts/industries.js` from
+`scripts/industries-data.js`. Edit the data file, never the HTML, then run
+`node scripts/build.js`. Every figure cites an entry in `SOURCES`. When you
+re-read the sources, update `CHECKED`, which prints on each page.
+
 ## Accounts and secure project access
 
 Company users register at `signup.html` (company email only), verify
