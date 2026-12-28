@@ -40,7 +40,7 @@
       '<div class="acct-dock-menu" id="acct-dock-menu" role="menu" hidden>' +
         '<div class="acct-dock-head"><strong>' + esc(name || 'Your account') + '</strong><span>' + esc(email) + '</span></div>' +
         (pending ? '' : '<a role="menuitem" href="' + (buyer ? '/business/">Dashboard' : '/workspace/">Workspace') + '</a>') +
-        (buyer ? '' : '<a role="menuitem" href="' + prefix + 'dashboard.html">Live projects</a>') +
+        (buyer ? '' : !pending && hint.role === 'partner' ? '<a role="menuitem" href="/workspace/sites/">Available sites</a>' : '<a role="menuitem" href="' + prefix + 'dashboard.html">Live projects</a>') +
         '<a role="menuitem" href="' + prefix + 'account.html">Account' + (pending ? ' <em>Pending</em>' : '') + '</a>' +
         (staff ? '<a role="menuitem" href="' + prefix + 'admin.html">Admin</a>' : '') +
         '<a role="menuitem" class="acct-dock-out" href="' + prefix + 'account.html?signout=1">Log out</a>' +

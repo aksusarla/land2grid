@@ -62,7 +62,7 @@
 <a href="careers.html">Careers</a>
 </nav>
 <a href="dashboard.html" class="nav-find active"><span class="full">Live projects</span> <span class="short">Projects</span></a>
-<script src="assets/session-nav.js?v=6" data-prefix="" defer></script>
+<script src="assets/session-nav.js?v=7" data-prefix="" defer></script>
 </div>
 </header>
 
@@ -415,7 +415,7 @@
               chip('grid', 'Connectivity', 'Applied, LFS underway') +
               chip('customer', 'PPA', 'Under discussion') +
             '</div>' +
-            '<div class="pv-unlock"><span>Name, site, status and documents are visible to approved members.</span>' +
+            '<div class="pv-unlock"><span>Approved partners see the sites open to them, and their own projects.</span>' +
             '<button type="button" class="a-link pv-open"><b>' + ic('lock') + 'Log in to view</b></button></div>' +
           '</div>'
         );
@@ -801,9 +801,9 @@
     bar.className = 'preview-bar';
     bar.id = 'preview-bar';
     bar.innerHTML = mode === 'pending'
-      ? '<div><strong>Your account is awaiting approval</strong><span>You&rsquo;re seeing a preview. Project names, sites, status and flowcharts unlock once our team approves your account.</span></div>' +
+      ? '<div><strong>Your account is awaiting approval</strong><span>You&rsquo;re seeing a preview. Sites open to partners and state flowcharts unlock once our team approves your account.</span></div>' +
         '<div class="pb-actions"><a class="btn alt" href="account.html">View account status</a></div>'
-      : '<div><strong>You&rsquo;re viewing a preview of the live pipeline</strong><span>' + sites + ' projects and ' + mw + ' MW across ' + Object.keys(data).length + ' states. Log in for project names, sites, land, grid and PPA status, flowcharts and documents.</span></div>' +
+      : '<div><strong>You&rsquo;re viewing a preview of the live pipeline</strong><span>' + sites + ' projects and ' + mw + ' MW across ' + Object.keys(data).length + ' states. Log in to see the sites open to partners, with land, grid and buyer status, and state flowcharts.</span></div>' +
         '<div class="pb-actions"><a class="btn alt" href="login.html?next=dashboard.html">Log in</a><a class="btn outline" href="signup.html?next=dashboard.html">Create account</a></div>';
     layout.parentNode.insertBefore(bar, layout);
     var stage = document.getElementById('filter-stage');
@@ -815,6 +815,9 @@
   (client0 ? window.L2G_AUTH.getAccess() : Promise.reject(new Error('Supabase not configured')))
     .then(function (access) {
       if (access.buyer) { location.replace('/business/'); return new Promise(function () {}); }
+      // Partners work inside the workspace, which shows them only their own
+      // projects and the sites we have opened to them.
+      if (access.approved && access.profile.role === 'partner') { location.replace('/workspace/sites/'); return new Promise(function () {}); }
       if (access.approved) return loadFull(client0);
       PREVIEW = access.signedIn ? 'pending' : 'visitor';
       return loadPreview(client0);

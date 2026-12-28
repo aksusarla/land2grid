@@ -54,6 +54,7 @@ const pages = [
   { file: 'insights/what-is-a-land-aggregator.html' },
   { file: 'insights/group-captive-model-explained.html' },
   { file: 'insights/almm-list-ii-net-metering-open-access-mnre-order-december-2026.html' },
+  { file: 'insights/almm-behind-the-meter-solar-rules-2027.html' },
 ];
 
 const HEADER_RE = /<header class="site">[\s\S]*?<\/header>/;

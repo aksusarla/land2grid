@@ -9,9 +9,10 @@ data centres. Developers and EPCs keep using `/workspace/`.
 |---|---|---|---|
 | `/business/` | No, sent to `/workspace/` | Yes | Yes, as a check |
 | `/workspace/`, Live Projects, state roadmaps | Yes, once approved | No, sent to `/business/` | Yes |
-| Project names, sites and status in the database | Every project | None | Every project |
+| Project names, sites and status in the database | Their company's. Sites opened to partners show state, MW and status only | None | Every project |
 | Project documents, files and progress | Their company's | None | Every project |
 | Bills and results (`buyer_sites`) | None | Their company's | Everyone's |
+| Uploaded bills and offer requests | None | Their company's | Everyone's |
 | Own profile and own company record | Yes | Yes | Everyone's |
 
 The redirects are for convenience. The database decides access: the rules
@@ -56,6 +57,35 @@ enter it for them on `/business/bills/`.
 - **Calculations.** `assets/bill/` is copied from the bill analyser. See its
   README before changing anything there.
 
+## The plan, and who pays
+
+Every page works out the same plan two ways: a developer owns the on-site
+plant, or the buyer does. **Our pick** is the one worth more over 25 years in
+the cautious case (less sun, dearer equipment, no rise in grid tariffs). The
+switch on Solar and battery shows the other. On Landed cost, a year's saving is
+always after the cost of the plant, so routes the buyer pays for up front don't
+look better than they are.
+
+Savings on contract demand and power factor show only when the buyer has given
+those figures.
+
+## Offers and uploaded bills
+
+Run `supabase/migrations/20261229_offers_and_available_sites.sql` once. The
+check is `supabase/tests/offers_and_sites_test.sql`, with 27 lines that should
+say PASS.
+
+- **Offers** (`/business/offers/`). A buyer asks for offers on one site. Staff
+  open the same page, set the stage (Received, Checking your bills, Mandate to
+  sign, Offers coming in, Offers ready, Closed) and write a reply the buyer
+  sees. Each request is also copied to Admin > Enquiries. The page tells buyers
+  that no developer sees their name or load until they sign a mandate, and that
+  we reply within one business day. Keep to both.
+- **Bills.** Buyers can upload PDFs or photos on the Overview (before they have
+  a site) and on Bill analysis. Staff open them on Bill analysis, enter the
+  figures, then press **Mark as entered**. Files are in the private
+  `buyer-bills` bucket. Nobody is emailed about an upload, so check the page.
+
 ## Onboarding a buyer
 
 - Send them `https://land2grid.com/signup.html?type=buyer`, which opens
@@ -63,7 +93,7 @@ enter it for them on `/business/bills/`.
   a power buyer.
 - Before you approve, check the **Role** column says "Power buyer".
   Someone who picked the wrong option can be changed there. Approving a
-  company as a developer shows it the whole pipeline.
+  company as a developer shows it the sites opened to partners.
 - Assign their company, then approve.
 
 ## Seeing it as a customer

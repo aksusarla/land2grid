@@ -12,7 +12,8 @@
     { id: 'home', href: '/business/', label: 'Overview', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
     { id: 'bills', href: '/business/bills/', label: 'Bill analysis', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
     { id: 'landed', href: '/business/landed-cost/', label: 'Landed cost', icon: 'M4 20V10M10 20V4M16 20v-8M21 20H3' },
-    { id: 'sizing', href: '/business/sizing/', label: 'Solar and battery', icon: 'M4 5h16l1 10H3zM12 5v10M3 10h18M12 15v5M8 20h8' }
+    { id: 'sizing', href: '/business/sizing/', label: 'Solar and battery', icon: 'M4 5h16l1 10H3zM12 5v10M3 10h18M12 15v5M8 20h8' },
+    { id: 'offers', href: '/business/offers/', label: 'Offers', icon: 'M4 4h9l7 7-9 9-7-7zM8.5 8.5h.01' }
   ];
 
   function $(id) { return document.getElementById(id); }
