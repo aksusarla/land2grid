@@ -48,14 +48,34 @@
     return { value: null, kind: null, options: false };
   }
 
+  // "Rs 1,00,000 (below 10 MW) / Rs 50,000 (10 MW+)": the part whose size
+  // band holds this project. Null unless every part names a band in MW, so
+  // nothing is guessed.
+  function band(text, mw) {
+    var parts = String(text || '').split(/\s+\/\s+|;\s*/), hit = null;
+    if (parts.length < 2 || !mw) return null;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i], n = '([\\d.]+)', ok, m;
+      if ((m = new RegExp(n + '\\s*(?:MW)?\\s*(?:to|-|–)\\s*' + n + '\\s*MW', 'i').exec(p))) ok = mw >= +m[1] && mw <= +m[2];
+      else if ((m = new RegExp('(?:below|under|less than|<)\\s*' + n + '\\s*MW', 'i').exec(p))) ok = mw < +m[1];
+      else if ((m = new RegExp('up ?to\\s*' + n + '\\s*MW', 'i').exec(p))) ok = mw <= +m[1];
+      else if ((m = new RegExp('(?:above|over|more than|>)\\s*' + n + '\\s*MW', 'i').exec(p))) ok = mw > +m[1];
+      else if ((m = new RegExp(n + '\\s*MW\\s*(?:\\+|and above|or more)', 'i').exec(p))) ok = mw >= +m[1];
+      else return null;
+      if (ok && hit == null) hit = p;
+    }
+    return hit;
+  }
+
   // inputs: { mw, kwh (yearly energy sold, kWh), acres, landValue (Rs), lineKm }
   function price(fee, inputs) {
-    var a = parseAmount(fee.amt);
+    var fit = band(fee.amt, inputs.mw), a = parseAmount(fit || fee.amt);
+    if (fit) a.options = false;
     var per = String(fee.per || '').toLowerCase();
     var when = String(fee.when || '').toLowerCase();
     var item = String(fee.item || '').toLowerCase();
     var cat = String(fee.cat || '').toLowerCase();
-    var out = { amount: null, basis: '', recurring: false, refundable: false, loss: null, reason: '', options: a.options };
+    var out = { amount: null, basis: '', recurring: false, refundable: false, loss: null, reason: '', options: a.options, band: fit };
 
     out.refundable = (/until|returned|refund|kept for|released/.test(when) || /returned on|refunded on/.test(per) ||
       /guarantee|deposit|security|\bbg\b|\blc\b/.test(item)) && !/fee|charge|duty/.test(item);
@@ -137,6 +157,7 @@
     if (/third.party/.test(t) && captive && !/captive/.test(t.replace(/third.party/g, ''))) return false;
     if (/\b(group )?captive\b/.test(t) && sale === 'third_party' && !/third.party/.test(t)) return false;
     if (/\bstoa\b|short.term/.test(t)) return false; // long-term open access by default
+    if (/\bmtoa\b|medium.term/.test(t) && !/long/.test(t)) return false;
     if (/\b11 kv\b/.test(t) && !/33 kv/.test(t)) return false; // 33 kV and above by default
     return true;
   }
@@ -195,5 +216,5 @@
     return '₹' + Math.round(v).toLocaleString('en-IN');
   }
 
-  root.L2G_PRICING = { parseAmount: parseAmount, price: price, appliesTo: appliesTo, estimate: estimate, totals: totals, inr: inr };
+  root.L2G_PRICING = { parseAmount: parseAmount, band: band, price: price, appliesTo: appliesTo, estimate: estimate, totals: totals, inr: inr };
 })(typeof window !== 'undefined' ? window : globalThis);

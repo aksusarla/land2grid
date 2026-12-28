@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="/assets/recolour.css?v=1.1">
 <link rel="stylesheet" href="/assets/brand.css?v=15">
 <link rel="stylesheet" href="/assets/account.css?v=4">
-<link rel="stylesheet" href="/assets/workspace.css?v=7">
+<link rel="stylesheet" href="/assets/workspace.css?v=8">
 </head>
 <body class="wf-page">
 <!--
@@ -109,18 +109,17 @@
         return window.L2G_WORKFLOW.render(main, { state: p.state, step: step, projectName: p.name });
       });
     }
-    // State roadmaps: a picker across the top for the states this person
-    // has projects in (staff and teams: every project), opening on the
-    // state in ?state= or the first one.
+    // State roadmaps: a picker across the top for every published state,
+    // opening on the state in ?state= or the first one.
     eyebrow.textContent = 'State roadmaps';
     back.href = '/workspace/';
-    return client.from('projects').select('state').then(function (r) {
+    return client.storage.from('partner-files').list('states', { limit: 100 }).then(function (r) {
       if (r.error) throw r.error;
-      var states = [];
-      (r.data || []).forEach(function (x) { if (x.state && states.indexOf(x.state) === -1) states.push(x.state); });
-      states.sort();
+      var states = (r.data || []).filter(function (f) { return /\.html$/.test(f.name || ''); }).map(function (f) {
+        return f.name.replace(/\.html$/, '').split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+      }).sort();
       if (state && states.indexOf(state) === -1) states.unshift(state);
-      if (!states.length) { nameEl.textContent = 'State roadmaps'; msg('No roadmaps to show yet. They appear here once you have a project with us.'); return; }
+      if (!states.length) { nameEl.textContent = 'State roadmaps'; msg('No roadmaps to show yet. Your land2grid contact can walk you through a state in the meantime.'); return; }
       main.innerHTML = '<nav class="wf-states" aria-label="State" role="tablist">' + states.map(function (s) {
         return '<button type="button" role="tab" data-state="' + esc(s) + '">' + esc(s) + '</button>';
       }).join('') + '</nav><div class="wf-frame" id="wf-frame"></div>';

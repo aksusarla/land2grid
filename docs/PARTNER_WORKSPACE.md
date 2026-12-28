@@ -7,6 +7,7 @@ Every workspace page uses the app shell in `assets/workspace.css`: a sidebar dra
 | Tab | Page | Needs |
 |---|---|---|
 | Overview | `/workspace/` | Nothing new. Set each project's current step on the admin page (Projects tab) so progress shows. |
+| Available sites | `/workspace/sites/` | Run `supabase/migrations/20261229_offers_and_available_sites.sql` once, then tick the sites to open. |
 | Documents | `/workspace/documents/` | Run `supabase/migrations/20261213_workspace_documents.sql` once. |
 | Site screening | `/workspace/screening/` | Run `supabase/migrations/20261213c_workspace_screening.sql` once. |
 | Estimator | `/workspace/estimator/` | Nothing new. |
@@ -18,7 +19,7 @@ A failed request is never shown as an empty list. The page says what couldn't be
 
 ## Overview
 
-A summary strip, one table of every project (stage, roadmap step, days in step, what's asked of the partner), a "To have ready" list with upload links, the latest updates and the state roadmaps. Selecting a project opens `/workspace/?project=<id>`, which shows, for that project:
+What we need from the partner (only when there is something), the sites open to them, then a card for each of their projects: land, grid and power buyer, and the roadmap step once it is set. Latest updates show when there are any. Selecting a project opens `/workspace/?project=<id>`, which shows, for that project:
 
 - **Step N of T** on the state roadmap, with a percentage and one bar for each lane (Approvals, Land, Grid connection, Open access and sale).
 - **Now:** the current step, who it's with, its statutory time limit, how long the project has been in it (counted from when the step was last set), and the roadmap's risk note.
@@ -26,6 +27,17 @@ A summary strip, one table of every project (stage, roadmap step, days in step, 
 - **Have ready:** the documents the current step asks for, or the next steps' if it asks for none.
 
 Steps numbered before the current one count as done, the same rule the roadmap viewer uses.
+
+## Available sites
+
+Partners read only their own company's projects. Everything else in the pipeline shows as a count and MW for each state, unless staff open it.
+
+- **To open a site:** as admin or BD, go to Available sites and tick it. Only projects with no company can be opened, and none is open until someone ticks it.
+- **What a partner sees:** state, MW, a short reference, and how far land, grid and buyer have got. The status text is one of a few fixed phrases worked out in the database (`site_status()`), because the text typed in Admin can hold a place or substation name. New wording shows as "Ask us" until it is added there.
+- **Asking:** a partner asks about a site or a state. It shows on the same page for staff, who set a status and reply, and in Admin > Enquiries.
+- **Handing over:** set the project's company in Admin. It leaves the list and appears among that partner's projects.
+
+Partners who open Live projects are sent here. The full map is for admin, BD and our own teams.
 
 ## Documents
 
@@ -98,7 +110,9 @@ Prices every fee on a state's roadmap for the partner's project, line by line. T
 - Deposits and guarantees that are returned later are totalled separately from fees.
 - The same charge repeated on several steps is counted once.
 - **Starting selection:** captive and group captive leave out cross-subsidy and additional surcharge (Electricity Act s.42). Conditional lines ("if ...") and short-term open access start unticked. Within a category only the first line of each kind starts ticked, because lines of the same kind (size bands, voltages, sale or lease) are usually alternatives. The partner ticks what applies.
-- Banded amounts use the first figure, and the line says so.
+- Where a fee has size bands in MW, the band this project falls in is used, and the line says which. Other alternatives use the first figure, and the line says so.
+- Medium-term open access starts unticked, like short-term.
+- What the totals leave out (the line, the bay, meters) is named under them.
 
 **Compare all states** runs the same inputs across every published roadmap. Time limits are listed step by step from the roadmap and are not added up, because many steps run in parallel.
 

@@ -14,10 +14,11 @@
   // The workspace tabs, in order. Each page sets its own id.
   var PAGES = [
     { id: 'home', href: '/workspace/', label: 'Overview' },
+    { id: 'sites', href: '/workspace/sites/', label: 'Available sites' },
     { id: 'documents', href: '/workspace/documents/', label: 'Documents' },
     { id: 'updates', href: '/workspace/updates/', label: 'Updates' },
-    { id: 'screening', href: '/workspace/screening/', label: 'Site screening' },
-    { id: 'estimator', href: '/workspace/estimator/', label: 'Estimator' }
+    { id: 'screening', href: '/workspace/screening/', label: 'Check your own site', tool: 1 },
+    { id: 'estimator', href: '/workspace/estimator/', label: 'Fee estimator', tool: 1 }
   ];
 
   // land2grid's own land, legal and finance teams: every project, the
@@ -85,6 +86,7 @@
 
   var ICONS = {
     home: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+    sites: '<path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/>',
     documents: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>',
     updates: '<path d="M4 6h16M4 12h10M4 18h7"/>',
     screening: '<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
@@ -118,14 +120,15 @@
         '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>' +
         '<span class="sr-only">Open the workspace menu</span></button></div>' +
         '<div class="side-menu" id="pw-menu">' +
-        '<nav aria-label="Partner workspace">' + pages.map(function (p) {
+        '<nav aria-label="Partner workspace">' + pages.map(function (p, i) {
           var on = p.id === ctx.page;
-          return '<a href="' + p.href + '"' + (on ? ' class="is-on" aria-current="page"' : '') + '>' + ico(p.id) + esc(p.label) +
+          return (p.tool && !(pages[i - 1] || {}).tool ? '<span class="sec-label">Tools</span>' : '') + '<a href="' + p.href + '"' + (on ? ' class="is-on" aria-current="page"' : '') + '>' + ico(p.id) + esc(p.label) +
             '<span class="pw-tab-count" data-pw-tab="' + p.id + '" hidden></span></a>';
         }).join('') +
-        '<span class="sec-label">Reference</span>' +
+ (ctx.team ? '<span class="sec-label">Reference</span>' : '') +
         '<a href="/roadmaps/" target="_blank" rel="noopener">' + ico('roadmaps') + 'State roadmaps</a>' +
-        '<a href="/dashboard.html" target="_blank" rel="noopener">' + ico('live') + 'Live projects</a>' +
+        // The full map is for our own people. Partners get Available sites.
+        (ctx.staff || ctx.team ? '<a href="/dashboard.html" target="_blank" rel="noopener">' + ico('live') + 'Live projects map</a>' : '') +
         (ctx.staff ? '<a href="/admin.html">' + ico('admin') + 'Admin</a>' : '') +
         '</nav>' +
         // Who is signed in, and for which company: shown once, here.
