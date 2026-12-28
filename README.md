@@ -40,10 +40,22 @@ To change the nav, logo, footer links, address, etc.:
 
 If you add a new page, add it to the `pages` list in `scripts/build.js`, give it an empty `<header class="site">...</header>` / `<footer class="site band-navy">...</footer>` pair (or copy one from an existing page), and run the build script to fill them in.
 
+## Industry pages
+
+The eight pages in `industries/` are written by `scripts/industries.js` from
+`scripts/industries-data.js`. Edit the data file, never the HTML, then run
+`node scripts/build.js`. Every figure cites an entry in `SOURCES`. When you
+re-read the sources, update `CHECKED`, which prints on each page.
+
 ## Accounts and secure project access
 
 Company users register at `signup.html` (company email only), verify
 their email with a 6-digit code, and wait for approval on `admin.html` >
 Users. Project data lives in Supabase and is protected by row-level
-security: visitors see a preview, approved users see project details.
+security: visitors see a preview, approved users see their own company's projects.
 Setup, deployment and testing: `docs/AUTH_SETUP.md`.
+
+## Reverse auction
+
+`/auction/` is its own app with its own look. Guide, set-up and security:
+`docs/REVERSE_AUCTION.md`.

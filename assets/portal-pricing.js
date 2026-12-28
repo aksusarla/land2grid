@@ -16,20 +16,26 @@
 
   function num(s) { return parseFloat(String(s).replace(/,/g, '')); }
 
+  // Rupee amounts are written "Rs 2,00,000", "₹2,00,000" or "Rs 2 lakh".
+  function rupees(s) { return String(s == null ? '' : s).replace(/₹\s*/g, 'Rs '); }
+  function scale(v, unit) {
+    unit = String(unit || '').toLowerCase();
+    if (unit === 'lakh' || unit === 'lac') return v * 1e5;
+    if (unit === 'crore' || unit === 'cr') return v * 1e7;
+    return v;
+  }
+
   function parseAmount(text) {
-    var t = String(text == null ? '' : text).trim();
+    var t = rupees(text).trim();
     var options = /\s\/\s|\bor\b|;/.test(t) && (t.match(/(Rs\s*[\d,.]+|[\d.]+\s*paise|[\d.]+%)/gi) || []).length > 1;
     if (!t || /^(-|n\/a)$/i.test(t)) return { value: null, kind: null, options: false };
     if (/^(nil|exempt|waived|free|none)\b/i.test(t)) return { value: 0, kind: 'nil', options: false };
     // Only read an amount the text starts with: "Not levied until ...
     // later set at Rs 0.40" is a note, not a price.
-    if (!/^(about\s+|approx\.?\s+|up to\s+)?(rs\.?\s*[\d,.]|₹|[\d.]+\s*(paise|%|p\b))/i.test(t)) return { value: null, kind: null, options: false };
+    if (!/^(about\s+|approx\.?\s+|up to\s+)?(rs\.?\s*[\d,.]|[\d.]+\s*(paise|%|p\b))/i.test(t)) return { value: null, kind: null, options: false };
     var m = /Rs\.?\s*([\d,]+(?:\.\d+)?)\s*(lakh|lac|crore|cr)?\b/i.exec(t);
     if (m) {
-      var v = num(m[1]);
-      var unit = (m[2] || '').toLowerCase();
-      if (unit === 'lakh' || unit === 'lac') v *= 1e5;
-      if (unit === 'crore' || unit === 'cr') v *= 1e7;
+      var v = scale(num(m[1]), m[2]);
       // "Rs 1,85,926 (about Rs 46,482 for solar)": prefer the solar figure.
       var solar = /about\s+Rs\.?\s*([\d,]+(?:\.\d+)?)\s+for solar/i.exec(t);
       if (solar) v = num(solar[1]);
@@ -42,14 +48,34 @@
     return { value: null, kind: null, options: false };
   }
 
+  // "Rs 1,00,000 (below 10 MW) / Rs 50,000 (10 MW+)": the part whose size
+  // band holds this project. Null unless every part names a band in MW, so
+  // nothing is guessed.
+  function band(text, mw) {
+    var parts = String(text || '').split(/\s+\/\s+|;\s*/), hit = null;
+    if (parts.length < 2 || !mw) return null;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i], n = '([\\d.]+)', ok, m;
+      if ((m = new RegExp(n + '\\s*(?:MW)?\\s*(?:to|-|–)\\s*' + n + '\\s*MW', 'i').exec(p))) ok = mw >= +m[1] && mw <= +m[2];
+      else if ((m = new RegExp('(?:below|under|less than|<)\\s*' + n + '\\s*MW', 'i').exec(p))) ok = mw < +m[1];
+      else if ((m = new RegExp('up ?to\\s*' + n + '\\s*MW', 'i').exec(p))) ok = mw <= +m[1];
+      else if ((m = new RegExp('(?:above|over|more than|>)\\s*' + n + '\\s*MW', 'i').exec(p))) ok = mw > +m[1];
+      else if ((m = new RegExp(n + '\\s*MW\\s*(?:\\+|and above|or more)', 'i').exec(p))) ok = mw >= +m[1];
+      else return null;
+      if (ok && hit == null) hit = p;
+    }
+    return hit;
+  }
+
   // inputs: { mw, kwh (yearly energy sold, kWh), acres, landValue (Rs), lineKm }
   function price(fee, inputs) {
-    var a = parseAmount(fee.amt);
+    var fit = band(fee.amt, inputs.mw), a = parseAmount(fit || fee.amt);
+    if (fit) a.options = false;
     var per = String(fee.per || '').toLowerCase();
     var when = String(fee.when || '').toLowerCase();
     var item = String(fee.item || '').toLowerCase();
     var cat = String(fee.cat || '').toLowerCase();
-    var out = { amount: null, basis: '', recurring: false, refundable: false, loss: null, reason: '', options: a.options };
+    var out = { amount: null, basis: '', recurring: false, refundable: false, loss: null, reason: '', options: a.options, band: fit };
 
     out.refundable = (/until|returned|refund|kept for|released/.test(when) || /returned on|refunded on/.test(per) ||
       /guarantee|deposit|security|\bbg\b|\blc\b/.test(item)) && !/fee|charge|duty/.test(item);
@@ -76,8 +102,8 @@
     }
 
     var v = a.value, mw = inputs.mw || 0;
-    var cap = /capped at\s+rs\.?\s*([\d,]+)/i.exec(fee.per || '');
-    function capped(x) { return cap ? Math.min(x, num(cap[1])) : x; }
+    var cap = /capped at\s+rs\.?\s*([\d,]+(?:\.\d+)?)\s*(lakh|lac|crore|cr)?\b/i.exec(rupees(fee.per));
+    function capped(x) { return cap ? Math.min(x, scale(num(cap[1]), cap[2])) : x; }
 
     if (/per kwh|paise per kwh/.test(per) || /per kwh/.test(item)) {
       if (/deviation|outage|banked/.test(per)) { out.reason = 'Depends on deviation, outages or banking'; out.recurring = true; return out; }
@@ -131,6 +157,7 @@
     if (/third.party/.test(t) && captive && !/captive/.test(t.replace(/third.party/g, ''))) return false;
     if (/\b(group )?captive\b/.test(t) && sale === 'third_party' && !/third.party/.test(t)) return false;
     if (/\bstoa\b|short.term/.test(t)) return false; // long-term open access by default
+    if (/\bmtoa\b|medium.term/.test(t) && !/long/.test(t)) return false;
     if (/\b11 kv\b/.test(t) && !/33 kv/.test(t)) return false; // 33 kV and above by default
     return true;
   }
@@ -189,5 +216,5 @@
     return '₹' + Math.round(v).toLocaleString('en-IN');
   }
 
-  root.L2G_PRICING = { parseAmount: parseAmount, price: price, appliesTo: appliesTo, estimate: estimate, totals: totals, inr: inr };
+  root.L2G_PRICING = { parseAmount: parseAmount, band: band, price: price, appliesTo: appliesTo, estimate: estimate, totals: totals, inr: inr };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -14,8 +14,8 @@
 <link rel="stylesheet" href="/assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="/assets/recolour.css?v=1.1">
 <link rel="stylesheet" href="/assets/brand.css?v=15">
-<link rel="stylesheet" href="/assets/account.css?v=3">
-<link rel="stylesheet" href="/assets/workspace.css?v=7">
+<link rel="stylesheet" href="/assets/account.css?v=4">
+<link rel="stylesheet" href="/assets/workspace.css?v=9">
 </head>
 <body class="wf-page">
 <!--
@@ -35,8 +35,8 @@
 <script src="/assets/analytics.js?v=6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="/assets/icons.js?v=1"></script>
-<script src="/assets/auth.js?v=8"></script>
-<script src="/assets/workflow.js?v=12"></script>
+<script src="/assets/auth.js?v=11"></script>
+<script src="/assets/workflow.js?v=13"></script>
 <script>
 (function () {
   var main = document.getElementById('wf-main');
@@ -90,13 +90,15 @@
     }
     return window.L2G_AUTH.getProfile().then(function (profile) {
     if (!profile || profile.status !== 'approved') { showSample(true); return; }
+    if (profile.role === 'buyer') { location.replace('/business/'); return; }
     if (projectId) {
       return Promise.all([
         client.from('projects').select('id,name,state').eq('id', projectId).maybeSingle(),
         client.from('project_progress').select('step').eq('project_id', projectId).maybeSingle()
           .then(function (r) { return r; }, function () { return { data: null }; })
       ]).then(function (r) {
-        var p = r[0] && r[0].data;
+        if (r[0].error) throw r[0].error;
+        var p = r[0].data;
         if (!p) { nameEl.textContent = 'Project not found'; msg('We couldn\'t find that project. <a href="/dashboard.html">Back to Live projects</a>.'); return; }
         var step = r[1] && r[1].data && r[1].data.step;
         eyebrow.textContent = 'Roadmap';
@@ -107,17 +109,17 @@
         return window.L2G_WORKFLOW.render(main, { state: p.state, step: step, projectName: p.name });
       });
     }
-    // State roadmaps: a picker across the top for the states this person
-    // has projects in (staff and teams: every project), opening on the
-    // state in ?state= or the first one.
+    // State roadmaps: a picker across the top for every published state,
+    // opening on the state in ?state= or the first one.
     eyebrow.textContent = 'State roadmaps';
     back.href = '/workspace/';
-    return client.from('projects').select('state').then(function (r) {
-      var states = [];
-      ((r && r.data) || []).forEach(function (x) { if (x.state && states.indexOf(x.state) === -1) states.push(x.state); });
-      states.sort();
+    return client.storage.from('partner-files').list('states', { limit: 100 }).then(function (r) {
+      if (r.error) throw r.error;
+      var states = (r.data || []).filter(function (f) { return /\.html$/.test(f.name || ''); }).map(function (f) {
+        return f.name.replace(/\.html$/, '').split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+      }).sort();
       if (state && states.indexOf(state) === -1) states.unshift(state);
-      if (!states.length) { nameEl.textContent = 'State roadmaps'; msg('No roadmaps to show yet. They appear here once you have a project with us.'); return; }
+      if (!states.length) { nameEl.textContent = 'State roadmaps'; msg('No roadmaps to show yet. Your land2grid contact can walk you through a state in the meantime.'); return; }
       main.innerHTML = '<nav class="wf-states" aria-label="State" role="tablist">' + states.map(function (s) {
         return '<button type="button" role="tab" data-state="' + esc(s) + '">' + esc(s) + '</button>';
       }).join('') + '</nav><div class="wf-frame" id="wf-frame"></div>';
@@ -140,7 +142,8 @@
     });
     });
   }).catch(function () {
-    msg('Something went wrong. <a href="/login.html">Try signing in again</a>.');
+    msg('We couldn\'t load this page. Check your connection and try again. <button type="button" class="btn btn-sm outline wf-retry">Try again</button>');
+    main.querySelector('.wf-retry').addEventListener('click', function () { location.reload(); });
   });
 })();
 </script>

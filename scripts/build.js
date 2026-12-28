@@ -14,6 +14,10 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 
+// Industry pages are written from scripts/industries-data.js, then stamped below.
+require('./industries.js');
+const { INDUSTRIES } = require('./industries-data.js');
+
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 const headerTpl = read('partials/header.html');
@@ -47,6 +51,7 @@ const pages = [
   { file: 'services/bess-integration.html' },
   { file: 'services/solar-bess-epc.html' },
   { file: 'services/regulatory-advocacy.html' },
+  ...INDUSTRIES.map((i) => ({ file: `industries/${i.slug}.html` })),
   { file: 'insights/land-aggregation-is-the-real-delay.html' },
   { file: 'insights/load-flow-study-before-you-file.html' },
   { file: 'insights/open-access-vs-group-captive.html' },
@@ -54,6 +59,7 @@ const pages = [
   { file: 'insights/what-is-a-land-aggregator.html' },
   { file: 'insights/group-captive-model-explained.html' },
   { file: 'insights/almm-list-ii-net-metering-open-access-mnre-order-december-2026.html' },
+  { file: 'insights/almm-behind-the-meter-solar-rules-2027.html' },
 ];
 
 const HEADER_RE = /<header class="site">[\s\S]*?<\/header>/;

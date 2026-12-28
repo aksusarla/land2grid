@@ -137,10 +137,11 @@ exception when others then
 end $t$;
 reset role;
 
--- T7: approved user sees all projects and state files, but not other companies' documents
+-- T7: approved user sees state files, but no projects or documents outside their own company.
+-- (two companies side by side: own_projects_test.sql)
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('t.user'), 'role', 'authenticated')::text, true);
-insert into t_results(test, outcome) select 'T7 approved: projects visible', count(*)::text from public.projects;
+insert into t_results(test, outcome) select 'T7 approved, no company: projects visible', case when count(*) = 0 then 'PASS: 0' else 'FAIL: ' || count(*) end from public.projects;
 insert into t_results(test, outcome) select 'T7b approved: state files / admin files', (select count(*) from storage.objects where bucket_id='partner-files')::text || ' / ' || (select count(*) from storage.objects where bucket_id='admin-files')::text;
 insert into t_results(test, outcome) select 'T7c approved, no company: progress rows', count(*)::text from public.project_progress;
 insert into t_results(test, outcome) select 'T7f partner reads land bank', case when

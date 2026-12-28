@@ -54,18 +54,34 @@
     return html.slice(0, span.from) + JSON.stringify(Object.assign({}, D, { states: [st] })) + html.slice(span.to);
   }
 
+  // A file that isn't there means "not published yet". Anything else (no
+  // connection, a server error) is a failed load, and callers must not
+  // tell people the roadmap doesn't exist. Storage answers a missing
+  // file with HTTP 400 and statusCode "404".
+  function isMissing(err) {
+    return !!err && (String(err.statusCode) === '404' || err.status === 404);
+  }
+  // The file's text, or null if it doesn't exist. Rejects if the load failed.
+  function download(client, bucket, path) {
+    return client.storage.from(bucket).download(path).then(function (res) {
+      if (res.error) { if (isMissing(res.error)) return null; throw res.error; }
+      return res.data ? res.data.text() : null;
+    });
+  }
+
   var fullPromise = null;
   function fetchFull(client) {
     if (!fullPromise) {
-      fullPromise = client.storage.from('admin-files').download('connectivity-dashboard.html').then(function (res) {
-        return res.error || !res.data ? null : res.data.text();
-      }, function () { return null; });
+      fullPromise = download(client, 'admin-files', 'connectivity-dashboard.html');
+      fullPromise.catch(function () { fullPromise = null; }); // so the next try asks again
     }
     return fullPromise;
   }
 
   // Admins read the full dashboard (it includes the cost estimator);
   // everyone else reads the shared per-state copy, which doesn't.
+  // Resolves with null if the state isn't published; rejects if it
+  // couldn't be loaded.
   function fetchState(state, admin) {
     var id = slug(state) + (admin ? ':admin' : '');
     if (cache[id] !== undefined) return Promise.resolve(cache[id]);
@@ -73,20 +89,20 @@
     if (!client) return Promise.resolve(null);
     var sid = slug(state);
     if (admin) {
-      return fetchFull(client).then(function (full) {
+      var failed = null;
+      return fetchFull(client).catch(function (e) { failed = e; return null; }).then(function (full) {
         var t = full ? oneState(full, sid) : null;
         if (t) { cache[id] = t; return t; }
         cache[id] = undefined;
-        return fetchState(state, false);
+        return fetchState(state, false).then(function (shared) {
+          if (!shared && failed) throw failed;
+          return shared;
+        });
       });
     }
     id = sid;
-    return client.storage.from(BUCKET).download('states/' + id + '.html').then(function (res) {
-      return res.error || !res.data ? null : res.data.text();
-    }, function () { return null; }).then(function (t) {
-      if (t) return t;
-      return null;
-    }).then(function (t) { cache[id] = t || null; return cache[id]; });
+    return download(client, BUCKET, 'states/' + id + '.html')
+      .then(function (t) { cache[id] = t || null; return cache[id]; });
   }
 
   // The steps that exist in a state, in roadmap order (row, then lane).
@@ -100,7 +116,7 @@
     }).map(function (k, n) { return { id: k, num: n + 1, title: st.steps[k].t || lib[k].t || k }; });
   }
   function listSteps(state) {
-    return fetchState(state).then(function (html) { return html ? stepsOf(parseData(html)) : null; });
+    return fetchState(state).then(function (html) { return html ? stepsOf(parseData(html)) : null; }, function () { return null; });
   }
 
   // ---- What gets injected into the dashboard ----
@@ -242,6 +258,10 @@
       f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads');
       f.srcdoc = buildDoc(html, opts);
       container.appendChild(f);
+    }).catch(function () {
+      container.innerHTML = '<p class="wf-msg">We couldn\'t load the ' + esc(opts.state) + ' roadmap. Check your connection and try again. ' +
+        '<button type="button" class="btn btn-sm outline wf-retry">Try again</button></p>';
+      container.querySelector('.wf-retry').addEventListener('click', function () { render(container, opts); });
     });
   }
 
@@ -255,10 +275,16 @@
 
   // The parsed roadmap data (const D={lib,states}) for one state, with
   // D.states cut down to that state, or null if it isn't published.
+  // Rejects if the file couldn't be loaded or read.
   // Used by the partner workspace (assets/portal-core.js).
   function getData(state) {
-    return fetchState(state).then(function (html) { return html ? parseData(html) : null; });
+    return fetchState(state).then(function (html) {
+      if (!html) return null;
+      var D = parseData(html);
+      if (!D) throw new Error('Unreadable roadmap file');
+      return D;
+    });
   }
 
-  window.L2G_WORKFLOW = { viewFor: viewFor, open: open, render: render, listSteps: listSteps, slug: slug, theme: theme, getData: getData };
+  window.L2G_WORKFLOW = { viewFor: viewFor, open: open, render: render, listSteps: listSteps, slug: slug, theme: theme, getData: getData, MAPPED: MAPPED };
 })();

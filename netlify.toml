@@ -24,3 +24,13 @@
   host = "us.i.posthog.com"
   status = 200
   force = true
+
+# The reverse auction shows bids, so no other site may frame it and no
+# browser or proxy may keep a copy.
+[[headers]]
+  for = "/auction/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"

@@ -1,0 +1,628 @@
+// The reverse auction page (/auction/). One page, three seats: the buyer, a
+// developer and the land2grid team.
+//
+// Nothing here decides anything. Who may see what, whose bid counts, the
+// ranking and the clock all come from the database
+// (supabase/migrations/20261230_reverse_auction.sql). This file draws what
+// auction_view() returns for the person signed in, and sends their actions.
+(() => {
+  const { TYPES, LAND, GRID, DOCS, FIELDS, fmt, size, energy } = Plan;
+  const $ = id => document.getElementById(id), app = $('app');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const html = (el, h) => { if (el && el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } };
+  const text = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
+  const say = t => text($('msg'), t);
+  const MAIL = 'contact@land2grid.com', PHONE = '+91 89203 39597';
+  const MATTERS = [['price', 'Price'], ['tech', 'Technical plan'], ['track', 'Track record'], ['ready', 'Land and grid'], ['fin', 'Finances']];
+  const RATINGS = ['AA', 'A', 'BBB', 'BB', 'None'];
+  const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Gujarat', 'Haryana', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
+  const STEP = { request: 0, submitted: 0, scheduled: 1, short: 1, live: 2, closed: 3, decided: 3 };
+
+  // ---------------- What the database says when it refuses ----------------
+  const WHY = {
+    not_yours: 'You can\'t open or change this auction.', not_approved: 'Your account isn\'t approved yet.', moved_on: 'This auction has moved on. We\'ve refreshed the page.',
+    real_off: 'Real auctions are switched off for now.', not_named: 'Only the people named for this auction can do that.', closed: 'The auction isn\'t taking bids now.',
+    not_verified: 'We haven\'t verified your application yet.', no_opening: 'You didn\'t send an opening price, so you can\'t bid in this round.', paused: 'The auction is paused. You can bid again when it resumes.',
+    slow_down: 'That was very quick. Wait a second and press again.', too_late: 'Applications have closed. Contact the land2grid team.', few_bidders: 'Choose at least three developers, so there is real competition.',
+    no_buyer: 'That company has no approved buyer login yet.', no_test_logins: 'There is no approved test login to share it with.', need_reason: 'Tell us why, in a few words.',
+    bad_note: 'Write a short note first.', bad_date: 'Pick a date and time in the future.', bad_apply_by: 'Applications must close before the auction starts, and not in the past.', bad_minutes: 'Set a length between 5 and 240 minutes.',
+    bad_extra: 'Set extra time between 0 and 30 minutes, and no longer than the auction.', bad_cut: 'Set the smallest cut as a whole number from 1 to 50 paise.', bad_record: 'A developer has more projects on time than projects in all. Check the records.',
+    bad_on_time: 'Enter projects on time as a whole number.', bad_projects: 'Enter projects in all as a whole number.', bad_team: 'Name at least one person from our team.', bad_company: 'One of these companies can\'t be used here. Refresh and try again.',
+    bad_units: 'Enter how many units you use a month, in lakh.', bad_state: 'Choose a state.', bad_start: 'Enter when you want the power to start.', bad_cap: 'Enter the most you\'d pay as rupees a unit, such as 6.00.', bad_weights: 'Move at least one slider above zero.',
+    bad_tech: 'Give a technical score from 0 to 100.', bad_form: 'Something in the form isn\'t filled in properly. Check it and send again.', bad_count: 'Enter the number of modules in digits.', bad_inverters: 'Enter the number of inverters in digits.', bad_pct: 'Enter the share of land in hand as 0 to 100.',
+    offline: 'We couldn\'t reach the server. Check your connection and try again.', login: 'Your login has expired. Log in again.', setup: 'The reverse auction isn\'t switched on yet.'
+  };
+  const why = e => WHY[e.message] || (/^no_file/.test(e.message) ? 'One of your files didn\'t reach us. Add it again.' : 'Something went wrong. Try again.');
+
+  // ---------------- State ----------------
+  let client, home = null, view = null, options = null;
+  let id = null, seat = null;                 // which auction, and whose seat (practice only)
+  let meId;                                   // the open developer seat in a practice auction
+  let clock = null;                           // { at: performance.now() when it ends, left }
+  let page = '';                              // 'review:<id>', 'choose:<id>', 'plan' or 'cancel'
+  let drawn = '', timer = 0, turn = 0, misses = 0, sure = 0, busy = false;
+  let app0 = null;                            // the application being filled in
+  let seen = null;                            // what the reviewer's own read found
+  let weights = null;
+
+  async function rpc(name, args) {
+    let r;
+    try { r = await client.rpc(name, args); } catch (e) { throw Error('offline'); }
+    if (!r.error) return r.data;
+    const m = r.error.message || '', c = r.error.code || '';
+    if (c === 'PGRST202' || c === '42883') throw Error('setup');
+    if (/^PGRST30/.test(c) || r.status === 401) throw Error('login');
+    if (!c || /fetch|network/i.test(m)) throw Error('offline');
+    throw Error(m);
+  }
+
+  // ---------------- Words and numbers ----------------
+  const rs = paise => '₹' + (paise / 100).toFixed(2);
+  const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  const zone = { timeZone: 'Asia/Kolkata' };
+  const day = d => new Date(d).toLocaleDateString('en-IN', { ...zone, weekday: 'long', day: 'numeric', month: 'long' });
+  const hour = d => new Date(d).toLocaleTimeString('en-IN', { ...zone, hour: 'numeric', minute: '2-digit' });
+  const exact = d => new Date(d).toLocaleTimeString('en-GB', zone);
+  const isoDay = d => new Date(d).toLocaleDateString('en-CA', zone);
+  const isoTime = d => new Date(d).toLocaleTimeString('en-GB', { ...zone, hour: '2-digit', minute: '2-digit' });
+  const pad = n => String(n).padStart(2, '0');
+  const timer2 = s => (s >= 3600 ? Math.floor(s / 3600) + ':' + pad(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + pad(Math.floor(s) % 60);
+  const paise = n => n === 1 ? '1 paisa' : n + ' paise';
+  const num = v => { const t = String(v ?? '').replace(/[₹,\s]/g, ''); return t ? Number(t) : NaN; };
+  const inPaise = v => { const n = num(v) * 100; return Math.abs(n - Math.round(n)) < 1e-6 ? Math.round(n) : NaN; };
+  const ask = v => `${fmt(v.need.units)} lakh units a month · ${esc(v.need.state)} · ${esc(v.need.years)} years from ${esc(v.need.start)}`;
+  const share = (w, k) => w[k] / (MATTERS.reduce((a, m) => a + w[m[0]], 0) || 1);
+  const scoring = v => MATTERS.map(m => `${m[1]} ${Math.round(share(v.weights, m[0]) * 100)}%`).join(' · ');
+  const late = b => b.projects > 0 ? `${b.on_time} of ${b.projects} past projects on time` : 'No past projects';
+  const rated = b => b.rating === 'None' ? 'Not rated' : 'Credit rating ' + b.rating;
+  const kit = (type, kwp) => [TYPES[type] && TYPES[type][1] + ' modules', kwp && size(kwp)].filter(Boolean).join(', ');
+
+  // ---------------- Shared pieces ----------------
+  const msg = (c = '') => `<p id="msg" class="msg ${c}" role="status"></p>`;
+  const bar = b => `<span class="bar"><i style="width:${+b.pp}%"></i><i style="width:${+b.op}%"></i></span>`;
+  const key = '<p class="key"><span>Points for price</span><span>Points for plan and record</span></p>';
+  const select = (sid, o, v, first) => `<select id="${sid}">${first ? '<option value="">Choose</option>' : ''}${Object.entries(o).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+  const contact = topic => `<div class="act"><a class="go" href="mailto:${MAIL}?subject=${encodeURIComponent(topic)}">Email the land2grid team</a><a class="line" href="tel:${PHONE.replace(/ /g, '')}">Call ${PHONE}</a></div>`;
+  const plainPage = (h, p, more = '') => { drawn = ''; app.innerHTML = `<h1>${h}</h1><p class="q">${p}</p>${more}`; };
+  const checkList = c => `<ul class="checks">${c.map(x => `<li><span class="dot ${x[0] === true ? 'y' : x[0] === false ? 'x' : ''}" aria-hidden="true">${x[0] === true ? '✓' : x[0] === false ? '!' : ''}</span><span class="n ${x[0] === false ? 'bad' : x[0] ? '' : 'q'}">${esc(x[1])}</span></li>`).join('')}</ul>`;
+  function outline(l) {
+    if (!l || !Array.isArray(l.shape) || !l.shape.length) return '';
+    const k = Math.cos(l.lat * Math.PI / 180), pts = l.shape.flat(), xs = pts.map(p => p[0] * k), ys = pts.map(p => -p[1]);
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1e-6, h = Math.max(...ys) - y0 || 1e-6, z = Math.min(300 / w, 140 / h);
+    const at = p => ((p[0] * k - x0) * z + (340 - w * z) / 2).toFixed(1) + ' ' + ((-p[1] - y0) * z + (170 - h * z) / 2).toFixed(1);
+    return `<svg class="land" viewBox="0 0 340 170" role="img" aria-label="Outline of the land">${l.shape.map(s => `<path d="M${s.map(at).join('L')}Z" fill="var(--tint)" stroke="var(--hot)" stroke-width="2" stroke-linejoin="round"/>`).join('')}</svg>`;
+  }
+  function found({ rep: p, land: l }) {
+    const out = [], add = (k, v) => v && out.push([k, v]);
+    if (p) { add('Plant size', p.kwp && size(+p.kwp)); add('Yearly output', p.energy && energy(+p.energy)); add('Performance ratio', p.pr && fmt(p.pr) + '%'); add('DC to AC', p.kwp && p.kwac && (p.kwp / p.kwac).toFixed(2)); }
+    if (l) { add('Land', l.acres && fmt(l.acres) + ' acres'); add('Centre', l.lat != null && (+l.lat).toFixed(3) + ', ' + (+l.lon).toFixed(3)); }
+    return out.length ? `<div class="facts">${out.map(o => `<div><small>${o[0]}</small><b>${esc(o[1])}</b></div>`).join('')}</div>` : '';
+  }
+
+  // ---------------- The buyer ----------------
+  const BUYER = {
+    request(v) {
+      const n = v.need, w = weights = { ...v.weights };
+      return `<h1>What power do you need?</h1><p class="q">Send this once. Our team checks it, then opens it to developers.</p>
+      ${v.note ? `<div class="panel"><h2>Our team asked for a change</h2><p>${esc(v.note)}</p></div>` : ''}
+      <form id="need" novalidate><div class="panel"><div class="grid">
+      <label for="units">Units a month, in lakh<input id="units" inputmode="decimal" value="${esc(n.units)}"></label>
+      <label for="state">State${select('state', Object.fromEntries(STATES.map(s => [s, s])), n.state, 1)}</label>
+      <label for="start">Start by<input id="start" maxlength="40" placeholder="October 2027" value="${esc(n.start)}"></label>
+      <label for="years">Contract length${select('years', { 10: '10 years', 15: '15 years', 20: '20 years', 25: '25 years' }, String(n.years || 15))}</label>
+      <label for="cap">Most you'd pay, ₹ a unit<input id="cap" inputmode="decimal" value="${v.cap ? (v.cap / 100).toFixed(2) : ''}"></label></div></div>
+      <fieldset class="panel"><h2>What matters to you?</h2><p class="q" style="margin:6px 0 16px">The cheapest offer doesn't win by default. Slide to change how offers are scored.</p>
+      ${MATTERS.map(m => `<label class="w" for="w-${m[0]}">${m[1]}<input type="range" id="w-${m[0]}" min="0" max="100" step="5" value="${w[m[0]]}"><b id="o-${m[0]}"></b></label>`).join('')}</fieldset>
+      <div class="act"><button class="go">Send request →</button>${msg('bad')}</div></form>`;
+    },
+    submitted: v => `<h1>We have your request</h1><p class="q">Our team is checking it. The next step opens here once they approve it.</p><div class="panel"><dl><dt>Power</dt><dd>${ask(v)}</dd><dt>Most you'd pay</dt><dd>${rs(v.cap)} a unit</dd><dt>Scoring</dt><dd>${scoring(v)}</dd></dl></div>`,
+    scheduled: v => `<h1>${day(v.starts)}, ${hour(v.starts)}</h1><p class="q">That's your auction. ${v.invited} developers are invited, and only those we verify can bid.</p>
+      <div class="panel"><ul><li><span class="n">Applications close</span><b>${day(v.apply_by)}</b></li><li><span class="n">Auction, ${v.minutes} minutes</span><b>${day(v.starts)}</b></li><li><span class="n">You choose, or choose no one</span><b>After it closes</b></li></ul></div><p class="q">Scoring: ${scoring(v)}.</p>`,
+    short: () => `<h1>Too few developers sent a price</h1><p class="q">A live auction needs at least three. Our team will contact you about a new date, or show you the prices we have.</p>`,
+    live: v => `<div class="hero"><div><span class="q">Leading offer, ₹ a unit</span><div class="big" id="best"></div></div><div><span class="q">Time left</span><div class="time" id="time"></div></div></div>
+      <p class="q"><span id="ext"></span> Ranked on total score, out of 100. Names appear when it closes.</p><div class="panel">${key}<ul id="list" style="margin-top:10px"></ul></div>`,
+    closed(v) {
+      if (!v.list) return '<h1>The auction has closed</h1><p class="q">No offers came in.</p>';
+      if (/^choose:/.test(page)) return BUYER.confirm(v);
+      return `<h1>Choose your developer</h1><p class="q">Best score first. You can pick any of them, or none.</p><div class="panel">${key}<ul style="margin-top:10px">${v.list.map((b, k) => `<li><span class="n"><strong>${esc(b.name)} · ${rs(b.paise)}</strong>
+        <small>Score ${(+b.score).toFixed(1)}${k ? '' : ', the best'}${b.low ? ', the lowest price' : ''}</small>${bar(b)}<small style="margin-top:8px"${b.projects > 0 && b.on_time / b.projects >= .6 ? '' : ' class="warn"'}>${late(b)}</small>
+        <small>${[esc(kit(b.type, +b.kwp)), LAND[b.land], GRID[b.grid], rated(b)].filter(Boolean).join(' · ')}</small></span><button class="pick ${k ? 'line' : 'go'}" data-go="choose:${b.id}">Choose →</button></li>`).join('')}</ul></div>
+        <div class="act"><button class="txt" data-go="choose:none">Choose none of these</button></div>`;
+    },
+    confirm(v) {
+      const c = page.slice(7), k = v.list.findIndex(b => b.id === c), b = v.list[k];
+      return `<h1>${b ? `Choose ${esc(b.name)} at ${rs(b.paise)}?` : 'Choose none of them?'}</h1><p class="q">You can't change this afterwards. ${b ? 'Next, you both agree the contract. Nothing is signed until then.' : 'You owe nothing to any developer.'}</p>
+        <form id="choose" novalidate><div class="panel">${k === 0 ? `<p style="margin:0">${late(b)}. ${rated(b)}. Score ${(+b.score).toFixed(1)}, the best.</p>` : `<label for="reason">${b ? `${esc(b.name)} isn't first on score. Why did you choose them?` : 'Why none of them?'}<textarea id="reason" rows="2" maxlength="500"></textarea></label><small style="margin-top:8px">This is kept in the auction's record.</small>`}</div>
+        <div class="act"><button class="go">Yes, that's my choice →</button><button type="button" class="line" data-go="">Go back</button>${msg('bad')}</div></form>`;
+    },
+    decided(v) {
+      const b = (v.list || []).find(x => x.id === v.chosen);
+      return b ? `<h1>You chose ${esc(b.name)} at ${rs(b.paise)}</h1><p class="q">Next, you both agree the contract. Our team will contact you. Nothing is signed until then.</p>` : '<h1>You chose none</h1><p class="q">The auction is over and you owe nothing to any developer.</p>';
+    }
+  };
+
+  // ---------------- A developer ----------------
+  const DEV = {
+    request: () => '<h1>No invitations yet</h1><p class="q">When our team approves a buyer\'s request that fits you, it appears here.</p>',
+    submitted: () => DEV.request(),
+    scheduled(v) {
+      const me = v.me;
+      if (me.status === 'sent') return `<h1>We're checking your application</h1><p class="q">You can send your opening price here once we verify it.</p><div class="panel">${found(me.app)}</div>`;
+      if (me.status === 'verified') return `<h1>You're verified</h1><p class="q">${ask(v)}. Auction on ${day(v.starts)} at ${hour(v.starts)}. Highest price allowed ${rs(v.cap)} a unit.</p>
+        <form id="bid" class="panel bid" novalidate><div class="act"><label for="price">Opening price, ₹ a unit<input id="price" inputmode="decimal" autocomplete="off" style="min-height:60px;font-size:22px"></label><button class="go">${me.paise ? 'Change it' : 'Send'} →</button></div>${msg()}</form>
+        <p class="q">Quote one price delivered to the buyer's meter, with all charges in, fixed for the whole contract. Without an opening price you can't join the live round.</p>`;
+      return DEV.apply(v);
+    },
+    apply(v) {
+      const a = app0, bad = Plan.checks(a, v.need.units).some(c => c[0] === false);
+      return `<h1>Earn your place</h1><p class="q">${ask(v)}. Apply by ${day(v.apply_by)}, ${hour(v.apply_by)}. A stronger plan scores higher in the auction.</p>
+      ${v.me.note ? `<div class="panel"><h2>Our team asked for changes</h2><p>${esc(v.me.note)}</p></div>` : ''}
+      <div class="two"><div><div class="panel"><div class="top"><h2>Your files</h2>${v.practice ? '<button class="txt" data-do="sample">Use sample files</button>' : ''}</div><p id="said" class="${a.failed ? 'bad' : 'good'}" role="status" style="min-height:1.5em">${esc(a.said || '')}</p>
+      <ul class="files">${DOCS.map(d => { const f = a.files[d[0]]; return `<li><span class="dot ${f ? 'y' : ''}" aria-hidden="true">${f ? '✓' : ''}</span><span class="n">${d[1]}<small style="overflow-wrap:anywhere">${esc(f ? f.name : d[2])}</small></span><label class="file">${f ? 'Replace' : 'Add'}<span class="vh"> ${d[1]}</span><input type="file" id="u-${d[0]}" accept="${d[3]}"></label></li>`; }).join('')}</ul></div>
+      <form id="apply" novalidate><div class="panel"><h2>Your plan</h2><div class="grid">${FIELDS.map(f => `<label for="a-${f[0]}">${f[1]}${typeof f[2] === 'object' ? select('a-' + f[0], f[2], a.f[f[0]], 1) : `<input id="a-${f[0]}" maxlength="200"${f[2] ? ' inputmode="numeric"' : ''} value="${esc(a.f[f[0]])}">`}</label>`).join('')}</div>
+      <div id="why"${bad ? '' : ' hidden'} style="margin-top:16px"><label for="a-note">Explain what doesn't match<textarea id="a-note" rows="2" maxlength="500">${esc(a.note)}</textarea></label></div></div>
+      <div class="act"><button class="go">Send application →</button>${msg('bad')}</div></form><p class="q">Only you and the land2grid team can open these files.</p></div>
+      <aside class="panel side"><div class="top"><div class="pct" id="pct"></div><span class="q">complete</span></div><div class="meter" style="margin:12px 0 18px"><i id="mt"></i></div>${outline(a.land)}${found(a)}<div id="chk" style="margin-top:14px"></div>
+      ${a.files.lay && a.files.lay.name === 'sample-layout.pdf' ? '<button class="line" data-do="fix">Use the corrected sample layout</button>' : ''}</aside></div>`;
+    },
+    short: v => `<h1>The auction hasn't started</h1><p class="q">Fewer than three developers sent an opening price. Our team will write to you about what happens next.${v.me.paise ? ' Nobody has seen your price.' : ''}</p>`,
+    live: v => v.me.paise == null ? '<h1>This auction has started</h1><p class="q">You didn\'t send an opening price in time, so you can\'t take part in this round.</p>' : `<div class="hero"><div><span class="q">Your rank</span><div class="big" id="rk" aria-live="polite"></div></div><div><span class="q">Time left</span><div class="time" id="time"></div></div></div>
+      <p>On price alone you are <b id="ps"></b>. <span class="q" id="ext"></span></p>
+      <form id="bid" class="panel bid" novalidate><div class="act"><label for="price">Your new tariff, ₹ a kWh<span class="step"><button type="button" class="line" data-by="-1" aria-label="Lower by ${paise(v.cut)}">−</button><input id="price" inputmode="decimal" autocomplete="off" value="${((v.me.paise - v.cut) / 100).toFixed(2)}"><button type="button" class="line" data-by="1" aria-label="Raise by ${paise(v.cut)}">+</button></span></label><button class="go">Submit →</button></div>${msg()}</form>
+      <div class="panel"><h2>Ranking</h2><ul id="board"></ul></div><p class="q" id="receipt"></p>`,
+    closed: v => v.place ? `<h1>You finished ${nth(v.place)} at ${rs(v.me.paise)}</h1><p class="q">The buyer is choosing now. Your offer stands until they do.</p>${DEV.receipt(v)}` : '<h1>The auction has closed</h1><p class="q">You didn\'t have a price in this one.</p>',
+    decided: v => `<h1>${{ you: 'The buyer chose you', none: 'The buyer chose no one', other: 'The buyer chose another developer' }[v.result]}</h1><p class="q">${v.result === 'you' ? `Next, you both agree the contract at ${rs(v.me.paise)} a unit. Our team will contact you.` : 'Thank you for bidding.'}</p>${v.place ? DEV.receipt(v) : ''}`,
+    receipt: v => `<div class="panel"><h2>Your receipt</h2><p>${rs(v.me.paise)} a unit, received ${day(v.me.at)} at ${exact(v.me.at)}.</p><p class="q" style="overflow-wrap:anywhere">Fingerprint ${esc(v.me.receipt)}. Keep it: it proves what you bid and when.</p></div>`
+  };
+
+  // ---------------- The land2grid team ----------------
+  const recordForm = (k, b) => `<div class="grid"><label for="r-${k}-on_time">Projects on time<input id="r-${k}-on_time" type="number" min="0" value="${b.on_time ?? 0}"></label><label for="r-${k}-projects">Projects in all<input id="r-${k}-projects" type="number" min="0" value="${b.projects ?? 0}"></label>
+    <label for="r-${k}-rating">Credit rating${select(`r-${k}-rating`, Object.fromEntries(RATINGS.map(x => [x, x === 'None' ? 'Not rated' : x])), b.rating || 'None')}</label></div>`;
+  const STAT = { invited: 'Hasn\'t applied yet', sent: 'Ready for you to check', back: 'Sent back for changes', verified: 'Verified' };
+  const TEAM = {
+    request: v => `<h1>Waiting for ${esc(v.title)}</h1><p class="q">They fill in the request for power on their own screen. Nothing opens for developers until you approve it.</p>`,
+    submitted: v => TEAM.plan(v),
+    plan(v) {
+      const first = v.phase === 'submitted', soon = Date.now() + 14 * 864e5, st = first ? soon : v.starts, ap = first ? soon - 3 * 864e5 : v.apply_by;
+      const old = Object.fromEntries((v.bidders || []).map(b => [b.company, b]));
+      const list = v.practice ? v.bidders : (options ? options.companies : []).filter(c => c.partners > 0 && c.id !== v.buyer_company).map(c => ({ ...(c.last || {}), ...(old[c.id] || {}), id: c.id, name: c.name, on: !!old[c.id] }));
+      return `<h1>${first ? `${esc(v.title)} wants power` : 'Change the auction'}</h1><p class="q">${ask(v)}. Most they'd pay: ${rs(v.cap)} a unit.</p><p class="q">Their scoring: ${scoring(v)}.</p>
+      <form id="plan" novalidate><div class="panel"><h2>Auction settings</h2><div class="grid">
+      <label for="s-date">Auction date<input id="s-date" type="date" value="${isoDay(st)}"></label><label for="s-time">Start time, IST<input id="s-time" type="time" value="${first ? '11:00' : isoTime(st)}"></label>
+      <label for="s-apply">Applications close, 6 pm<input id="s-apply" type="date" value="${isoDay(ap)}"></label>
+      <label for="s-minutes">Length, minutes<input id="s-minutes" type="number" min="5" max="240" value="${v.minutes}"></label><label for="s-extra">Extra time for late bids, minutes<input id="s-extra" type="number" min="0" max="30" value="${v.extra}"></label><label for="s-cut">Smallest cut, paise<input id="s-cut" type="number" min="1" max="50" value="${v.cut}"></label></div>
+      <p class="q">If first place changes in the last few minutes, the clock goes back to the extra time you set. Zero turns this off. Added time stops after two hours in all.</p></div>
+      <div class="panel"><h2>Developers to invite</h2><p class="q" style="margin:6px 0 14px">Only our team can see or edit these records. Pick at least three.</p>${list.length ? `<ul>${list.map((b, i) => `<li><label for="d-${i}"><input type="checkbox" id="d-${i}" data-id="${b.id}"${v.practice || b.on ? ' checked' : ''}><span class="n" style="font-weight:400"><strong>${esc(b.name)}</strong><small>${late({ on_time: b.on_time || 0, projects: b.projects || 0 })} · ${rated({ rating: b.rating || 'None' })}</small></span></label><details><summary>Edit record</summary>${recordForm(i, b)}</details></li>`).join('')}</ul>` : '<p class="q">No approved developer companies yet. Approve them in Admin first.</p>'}</div>
+      ${v.practice || !options ? '' : `<div class="panel"><h2>Who from our team can see the bids?</h2><p class="q" style="margin:6px 0 14px">Nobody else on the team sees prices, and every first look is recorded.</p><ul>${options.staff.map(p => `<li><label for="t-${p.id}"><input type="checkbox" id="t-${p.id}" data-team="${p.id}"${v.team.includes(p.id) ? ' checked' : ''}>${esc(p.name)}</label></li>`).join('')}</ul></div>`}
+      <div class="act"><button class="go">${first ? 'Approve and invite →' : 'Save changes →'}</button>${first ? '<button type="button" class="line" data-go="return">Send back to the buyer</button>' : '<button type="button" class="line" data-go="">Go back</button>'}${msg('bad')}</div></form>`;
+    },
+    back: v => `<h1>Send it back to ${esc(v.title)}?</h1><form id="return" novalidate><div class="panel"><label for="note">What should they change?<textarea id="note" rows="3" maxlength="500"></textarea></label></div><div class="act"><button class="go">Send back →</button><button type="button" class="line" data-go="">Go back</button>${msg('bad')}</div></form>`,
+    scheduled(v) {
+      const priced = v.bidders.filter(b => b.priced).length;
+      return `<h1>${day(v.starts)}, ${hour(v.starts)}</h1><p class="q">${esc(v.title)}. ${v.minutes} minutes, ${v.extra} extra for late bids, smallest cut ${paise(v.cut)}. ${priced} of ${v.bidders.length} opening prices are in. Nobody can see them until it starts.</p>
+      <div class="panel"><h2>Applications</h2><ul>${v.bidders.map(b => { const f = b.app && b.app.f; return `<li><span class="n"><strong>${esc(b.name)}</strong><small>${b.status === 'verified' ? [esc(kit(f && f.type, b.app && b.app.rep && +b.app.rep.kwp)), 'Technical score ' + b.tech].filter(Boolean).join(' · ') : STAT[b.status]}</small></span>${b.status === 'sent' && v.named ? `<button class="go" data-go="review:${b.id}">Check →</button>` : `<span class="${b.status === 'verified' ? 'good' : 'q'}">${b.status === 'verified' ? (b.priced ? 'Verified, price in' : 'Verified') : 'Waiting'}</span>`}</li>`; }).join('')}</ul></div>
+      <div class="act"><button class="line" data-go="plan">Change settings or developers</button></div>`;
+    },
+    review(v) {
+      const b = v.bidders.find(x => x.id === page.slice(7)), a = b.app, s = seen || {}, ready = s.id === b.id && s.ready;
+      const x = { rep: s.rep, land: s.land, lay: s.lay, f: a.f }, off = ready && a.rep && s.rep && a.rep.kwp && Math.abs(s.rep.kwp / a.rep.kwp - 1) > .01;
+      return `<h1>${esc(b.name)}</h1><p class="q">Compare what they told us with their files, then verify or send it back.</p><div class="two"><div>
+      <div class="panel"><h2>What their files say</h2>${ready ? found(x) || '<p class="q">We couldn\'t read figures from these files. Check them by eye.</p>' : '<p class="q">Reading their files again…</p>'}${s.said ? `<p class="bad">${esc(s.said)}</p>` : ''}${off ? '<p class="bad">The figures they sent don\'t match this file. Treat this one with care.</p>' : ''}</div>
+      <div class="panel"><h2>What they told us</h2><dl>${FIELDS.map(f => `<dt>${f[1]}</dt><dd>${esc(typeof f[2] === 'object' ? f[2][a.f[f[0]]] : a.f[f[0]])}</dd>`).join('')}${a.note ? `<dt>Their note</dt><dd>${esc(a.note)}</dd>` : ''}</dl></div>
+      <div class="panel"><h2>Files</h2><ul>${DOCS.map(d => `<li><span class="n">${d[1]}<small style="overflow-wrap:anywhere">${esc(a.files[d[0]].name)}</small></span><button class="line" data-file="${esc(a.files[d[0]].path)}" data-name="${esc(a.files[d[0]].name)}">Download</button></li>`).join('')}</ul></div></div>
+      <form id="verify" class="panel side" novalidate><h2>Automatic checks</h2>${ready ? checkList(Plan.checks(x, v.need.units)) + outline(s.land) : ''}
+      <div class="grid" style="margin-top:14px"><label for="v-land">Land, from the papers${select('v-land', LAND, a.f.land)}</label><label for="v-grid">Grid, from the papers${select('v-grid', GRID, a.f.grid)}</label></div>
+      <label for="v-tech" style="margin-top:14px">Technical score, out of 100<input id="v-tech" type="number" min="0" max="100" value="${ready ? Plan.suggest(x, v.need.units) : ''}"></label><small style="margin:6px 0 14px">Suggested from the checks, module type and ALMM listing. Change it if you disagree.</small>
+      <label for="v-note">What should they fix?<textarea id="v-note" rows="2" maxlength="500"></textarea></label><div class="act"><button class="go">Verify →</button><button type="button" class="line" data-do="sendBack">Send back</button><button type="button" class="txt" data-go="">Cancel</button></div>${msg('bad')}</form></div>`;
+    },
+    short: v => `<h1>Only ${v.bidders.filter(b => b.priced).length} opening prices came in</h1><p class="q">A live auction needs at least three. Ask ${esc(v.title)} which they'd like, then pick one.</p><div class="act"><button class="go" data-go="plan">Set a new date</button><button class="line" data-do="compare">Show the buyer the prices we have</button></div>${msg('bad')}`,
+    live: v => v.named === false ? '<h1>This auction is live</h1><p class="q">You\'re not named for it, so prices are hidden from you. This visit was recorded.</p>' : `<div class="top"><h1>${esc(v.title)}</h1><div class="act"><button class="line" data-do="add">Add 5 minutes</button><button class="line" data-do="pause" id="pause"></button></div></div><p class="q">${ask(v)}</p>
+      <div class="panel stats"><div><span class="q">Time left</span><b id="time"></b></div><div><span class="q">Leading</span><b id="lead"></b></div><div><span class="q">Lowest tariff</span><b id="low"></b></div><div><span class="q">Buyer's limit</span><b>${rs(v.cap)}</b></div></div>
+      <div class="panel"><table><thead><tr><th>Rank</th><th>Developer</th><th class="num">Tariff, ₹ a kWh</th><th class="num">On price</th><th class="num">Score</th><th class="num last">Last bid</th></tr></thead><tbody id="tb"></tbody></table></div><div class="panel"><h2>Latest bids</h2><ul id="log"></ul></div>${msg('bad')}`,
+    closed(v) {
+      if (v.named === false) return '<h1>This auction has closed</h1><p class="q">Only the people named for it can see the prices.</p>';
+      const b = v.bidders.find(x => x.id === v.chosen), list = v.bidders.filter(x => x.place);
+      return `<h1>${v.phase === 'closed' ? 'The buyer is choosing now' : b ? 'The buyer chose ' + esc(b.name) : 'The buyer chose no one'}</h1>${v.reason ? `<p class="q">Their reason: ${esc(v.reason)}</p>` : ''}<div class="panel">${key}<ul style="margin-top:10px">${list.map(x => `<li><span class="n"><strong>${esc(x.name)} · ${rs(x.paise)}</strong><small>Score ${(+x.score).toFixed(1)}</small>${bar(x)}</span></li>`).join('')}</ul></div>
+      <div class="act"><button class="line" data-do="record">Download the full record</button>${msg()}</div>`;
+    },
+    decided: v => TEAM.closed(v),
+    cancel: v => `<h1>Cancel this auction?</h1><p class="q">It ends for the buyer and every developer, and can't be restarted.</p><form id="cancel" novalidate><div class="panel"><label for="note">Why? This is kept in the record.<textarea id="note" rows="2" maxlength="500"></textarea></label></div><div class="act"><button class="go">Cancel the auction</button><button type="button" class="line" data-go="">Go back</button>${msg('bad')}</div></form>`
+  };
+
+  // ---------------- Your auctions ----------------
+  const PHASE = { request: 'Waiting for the buyer', submitted: 'Request ready to check', scheduled: 'Scheduled', short: 'Too few prices', live: 'Live now', closed: 'Buyer is choosing', decided: 'Finished' };
+  const row = a => `<li><span class="n"><strong>${esc(a.title || `${fmt(a.units)} lakh units a month, ${a.state}`)}</strong><small>${a.practice ? 'Practice · ' : ''}${PHASE[a.phase]}${a.phase === 'scheduled' ? `, ${day(a.starts)} at ${hour(a.starts)}` : ''}</small></span><button class="${a.phase === 'live' ? 'go' : 'line'}" data-open="${a.id}">Open →</button></li>`;
+  const LOBBY = {
+    none: () => '<h1>Nothing for you here</h1><p class="q">Reverse auctions are for power buyers, developers and the land2grid auction team.</p>',
+    person: () => `<h1>No reverse auction scheduled for you right now</h1><p class="q">When we set one up for your company, it opens here. For anything else, contact the land2grid team.</p>${contact('Reverse auction')}`,
+    team: h => `<h1>Reverse auctions</h1><p class="q">${h.real_on ? 'Open one for a buyer, or walk through a practice auction with made-up companies.' : 'Walk through a full auction with made-up companies. Customers can\'t see it. Real auctions stay off until the lawyer has answered the CERC question.'}</p>
+      <form id="practice" class="panel" novalidate><h2>Practice auction</h2><p class="q">You take each seat in turn: buyer, developer and land2grid.</p><label for="p-share" style="display:flex;gap:12px;align-items:center;margin-top:14px;font-weight:400"><input type="checkbox" id="p-share">Also show it to our test buyer and test developer logins</label><div class="act"><button class="go">Start a practice auction →</button>${msg('bad')}</div></form>
+      ${h.real_on && options ? `<form id="create" class="panel" novalidate><h2>New auction</h2><div class="act"><label for="c-co">Buyer${select('c-co', Object.fromEntries(options.companies.filter(c => c.buyers > 0).map(c => [c.id, esc(c.name)])), '', 1)}</label><button class="go">Open the request form for them →</button></div></form>` : ''}
+      ${h.auctions.length ? `<div class="panel"><h2>Open and past auctions</h2><ul>${[...h.auctions.filter(a => !a.practice), ...h.auctions.filter(a => a.practice).slice(0, 3)].map(row).join('')}</ul></div>` : ''}`,
+    list: h => `<h1>Your auctions</h1><div class="panel"><ul>${h.auctions.map(row).join('')}</ul></div>`
+  };
+
+  // ---------------- Drawing ----------------
+  // The page is rebuilt only when something structural changes, so a refresh
+  // from the server never wipes a form someone is filling in.
+  const shape = v => JSON.stringify([v.id, v.seat, v.phase, page, v.chosen, v.note, v.starts, v.named, v.cancelled, v.me && [v.me.status, v.me.note, v.me.paise != null], page ? 0 : (v.bidders || []).map(b => [b.id, b.status, b.priced]), page.startsWith('review') && seen && [seen.id, seen.ready]]);
+
+  function draw(force) {
+    const v = view;
+    if (!v) return;
+    // A side page only makes sense in its own phase.
+    const fits = { plan: ['submitted', 'scheduled', 'short'], return: ['submitted'], review: ['scheduled'], choose: ['closed'], cancel: ['request', 'submitted', 'scheduled', 'short', 'live', 'closed'] }[page.split(':')[0]];
+    if (page && !(fits && fits.includes(v.phase))) page = '';
+    const s = shape(v);
+    if (force || s !== drawn) {
+      drawn = s; sure = 0;
+      const role = { buyer: BUYER, dev: DEV, team: TEAM }[v.seat];
+      let make = role[v.phase];
+      if (v.phase === 'cancelled') make = () => `<h1>This auction was cancelled</h1><p class="q">Contact the land2grid team with any questions.</p>${contact('Cancelled auction')}`;
+      else if (v.seat === 'team' && page === 'plan') make = TEAM.plan;
+      else if (v.seat === 'team' && page === 'return') make = TEAM.back;
+      else if (v.seat === 'team' && page === 'cancel') make = TEAM.cancel;
+      else if (v.seat === 'team' && page.startsWith('review')) make = TEAM.review;
+      if (v.seat === 'dev' && ['invited', 'back'].includes(v.me.status)) loadDraft(v);
+      app.innerHTML = make(v);
+      if ($('bid') && v.phase === 'scheduled' && v.me.paise) say(`${rs(v.me.paise)} is in. Nobody can see it until the auction starts.`);
+      if ($('bid') && v.phase === 'live') say(`Your tariff now is ${rs(v.me.paise)}. You can only go lower.`);
+      sliders(); gauge(); frame();
+    }
+    live();
+  }
+
+  function frame() {
+    const v = view, n = v ? STEP[v.phase] : null;
+    $('steps').hidden = n == null;
+    if (n != null) $('steps').innerHTML = ['Request', 'Apply', 'Auction', 'Choose'].map((s, i) => `<li${i === n ? ' aria-current="step"' : i < n ? ' class="past"' : ''}>${s}</li>`).join('');
+    const mine = v && v.practice && home.role === 'team';
+    $('seats').hidden = !mine;
+    if (mine) $('seats').innerHTML = [['buyer', 'Buyer'], [meId, 'Developer'], [null, 'land2grid']].filter(x => x[0] !== undefined).map(x => `<button data-seat="${x[0] || ''}" aria-pressed="${seat === x[0]}">${x[1]}</button>`).join('');
+    const skip = v && { request: 'Fill in a sample request', submitted: 'Approve with sample settings', scheduled: 'Skip to auction day', short: 'Skip to auction day', live: v.left > 300 ? 'Skip to the last minute' : 'Skip ahead' }[v.phase];
+    $('foot').innerHTML = mine ? `<span>Practice auction. Made-up companies, and customers can't see it.</span><span>${skip ? `<button class="txt" data-do="skip">${skip}</button>` : ''}<button class="txt" data-do="leave">All auctions</button></span>`
+      : `<span>Times are in India Standard Time.</span><span>${v && v.seat === 'team' && !['decided', 'cancelled'].includes(v.phase) ? '<button class="txt" data-go="cancel">Cancel this auction</button>' : ''}<a href="mailto:${MAIL}">Ask the land2grid team</a></span>`;
+  }
+
+  // The parts that move while an auction is live.
+  function live() {
+    const v = view;
+    if (!v || v.phase !== 'live') return;
+    tick();
+    text($('ext'), v.extended ? 'A late bid added time, so everyone can respond.' : '');
+    if ($('list') && v.list) {
+      text($('best'), (v.list[0].paise / 100).toFixed(2));
+      html($('list'), v.list.map((b, k) => `<li><span class="n"><strong>Bidder ${b.n} · ${rs(b.paise)}</strong><small>${[k ? '' : 'Leading', b.low ? 'Lowest price' : ''].filter(Boolean).join(' · ') || '&nbsp;'}</small>${bar(b)}</span><b>${(+b.score).toFixed(1)}</b></li>`).join(''));
+    }
+    if ($('rk')) {
+      text($('rk'), nth(v.place));
+      text($('ps'), v.price_place === 1 ? 'L1, the lowest' : v.price_place === v.field ? 'H1, the highest' : 'L' + v.price_place);
+      // The server sends only how many are bidding, so there is no name behind the blur.
+      html($('board'), Array.from({ length: v.field }, (_, k) => k + 1 === v.place ? `<li class="me"><b>${k + 1}</b><span class="n"><strong>You</strong></span><b>${rs(v.me.paise)}</b></li>` : `<li><b>${k + 1}</b><span class="n"><span class="blur" aria-hidden="true">Hidden bidder</span><span class="vh">Name hidden</span></span></li>`).join(''));
+      text($('receipt'), `Last received ${rs(v.me.paise)} at ${exact(v.me.at)}. Receipt ${v.me.receipt.slice(0, 16)}.`);
+    }
+    if ($('tb')) {
+      const list = v.bidders.filter(b => b.place), now = Date.parse(v.now);
+      text($('lead'), list[0].name); text($('low'), rs(Math.min(...list.map(b => b.paise)))); text($('pause'), v.paused ? 'Resume' : 'Pause');
+      html($('tb'), list.map(b => {
+        const fell = b.opening - b.paise, ago = b.bid_at ? Math.max(0, Math.round((now - Date.parse(b.bid_at)) / 1000)) : null;
+        return `<tr${b.place === 1 ? ' class="first"' : ''}><td><b>${b.place}</b></td><td><strong>${esc(b.name)}</strong></td><td class="num"><b>${(b.paise / 100).toFixed(2)}</b><small>${fell ? 'down ' + paise(fell) : 'opening price'}</small></td><td class="num">${b.price_place === 1 ? 'L1' : b.price_place === list.length ? 'H1' : 'L' + b.price_place}</td><td class="num">${(+b.score).toFixed(1)}</td><td class="num last">${ago == null ? 'None yet' : ago < 60 ? ago + ' sec ago' : Math.floor(ago / 60) + ' min ago'}</td></tr>`;
+      }).join(''));
+      html($('log'), (v.log || []).map(l => `<li><span class="n">${{ bid: () => `${esc(l.name)} lowered to ${rs(l.paise)}`, extended: () => 'New leader near the end. Extra time added', paused: () => 'land2grid paused the auction', resumed: () => 'land2grid resumed the auction', added: () => 'land2grid added 5 minutes' }[l.kind]()}</span><span class="q">${exact(l.at)}</span></li>`).join('') || '<li class="q">No bids yet</li>');
+    }
+  }
+  function tick() {
+    const v = view;
+    if (!v || v.phase !== 'live' || !$('time')) return;
+    const left = v.paused ? clock.left : Math.max(0, (clock.at - performance.now()) / 1000);
+    text($('time'), v.paused ? 'Paused' : misses > 2 ? 'Reconnecting' : timer2(Math.ceil(left)));
+    if (!v.paused && left <= 0 && !clock.asked) { clock.asked = 1; soon(300); }
+  }
+  setInterval(tick, 200);
+
+  const sliders = () => { if ($('need')) MATTERS.forEach(m => text($('o-' + m[0]), Math.round(share(weights, m[0]) * 100) + '%')); };
+  const gauge = () => {
+    if (!$('pct')) return;
+    const n = Plan.done(app0), c = Plan.checks(app0, view.need.units);
+    text($('pct'), n + '%'); $('mt').style.width = n + '%'; html($('chk'), checkList(c)); $('why').hidden = !c.some(x => x[0] === false);
+  };
+
+  // ---------------- Keeping up to date ----------------
+  const soon = ms => { clearTimeout(timer); timer = setTimeout(refresh, ms); };
+  function take(v) {
+    view = v; misses = 0;
+    clock = v.left != null ? { at: performance.now() + v.left * 1000, left: +v.left } : null;
+    const me = v.seat === 'team' && v.practice && (v.bidders || []).find(b => b.me);
+    if (v.seat === 'team' && v.practice) meId = me ? me.id : undefined;
+    draw();
+  }
+  function wait() {
+    const v = view;
+    if (!v) return 60000;
+    if (misses) return Math.min(8000, 1000 * 2 ** (misses - 1));
+    if (document.hidden) return 15000;
+    if (v.phase === 'live') return 1000;
+    const until = v.phase === 'scheduled' ? Date.parse(v.starts) - Date.parse(v.now) : Infinity;
+    return Math.max(500, Math.min(10000, until + 200));
+  }
+  async function refresh() {
+    clearTimeout(timer);
+    if (!id) return;
+    const t = ++turn;
+    try {
+      const v = await rpc('auction_view', { p_id: id, p_as: seat });
+      if (t !== turn) return;      // a newer answer is already on screen
+      take(v);
+    } catch (e) {
+      if (t !== turn) return;
+      if (e.message !== 'offline') { if (!WHY[e.message]) console.error(e); return stop(e); }
+      misses++;
+      if (!view) plainPage('We couldn\'t load this auction', 'Check your connection. We\'ll keep trying.');
+    }
+    soon(wait());
+  }
+  function stop(e) {
+    clearTimeout(timer); view = null; frame();
+    if (e.message === 'login') return plainPage('Log in again', 'Your login has expired.', loginLink());
+    plainPage(e.message === 'not_yours' ? 'You can\'t open this auction' : 'This isn\'t working right now', why(e), '<div class="act"><button class="line" data-do="leave">Go to your auctions</button></div>');
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && id) refresh(); });
+
+  // Runs one action: sends it, shows why if it was refused, then refreshes.
+  async function act(fn) {
+    if (busy) return false;
+    busy = true; app.setAttribute('aria-busy', 'true');
+    try { await fn(); return true; } catch (e) {
+      if (e.message === 'two_step') { await twoStep(); return false; }
+      if (e.message === 'login') { stop(e); return false; }
+      if (['moved_on', 'closed', 'paused'].includes(e.message)) await refresh();
+      say(why(e)); return false;
+    } finally { busy = false; app.removeAttribute('aria-busy'); }
+  }
+  const step = async (name, args) => { const ok = await act(() => rpc(name, args)); if (ok) { page = ''; await refresh(); scrollTo(0, 0); } return ok; };
+
+  // ---------------- Moving around ----------------
+  function open(next, as) {
+    id = next; seat = as || null; page = ''; view = null; drawn = ''; seen = null; app0 = null; turn++;
+    const q = new URLSearchParams(); if (id) q.set('a', id); if (seat) q.set('as', seat);
+    history.replaceState(null, '', '/auction/' + (id ? '?' + q : ''));
+    return id ? refresh() : lobby();
+  }
+  async function lobby() {
+    clearTimeout(timer); view = null; meId = undefined;
+    try { home = await rpc('auction_home'); if (home.role === 'team') options = await rpc('auction_options'); } catch (e) { return stop(e); }
+    frame(); drawn = '';
+    app.innerHTML = home.role === 'none' ? LOBBY.none() : home.role === 'team' ? LOBBY.team(home) : home.auctions.length ? LOBBY.list(home) : LOBBY.person();
+  }
+
+  // ---------------- The developer's application ----------------
+  // Kept in this browser until it is sent, so a closed tab loses nothing.
+  const draftKey = v => 'l2g-auction-' + v.id + '-' + v.me.id;
+  function loadDraft(v) {
+    if (app0) return;
+    app0 = Plan.blank();
+    try { const d = JSON.parse(localStorage.getItem(draftKey(v))); if (d && d.f && d.files) app0 = { ...app0, ...d }; else if (v.me.app.f) app0 = { ...app0, ...v.me.app, note: v.me.app.note || '' }; } catch (e) {}
+  }
+  function saveDraft() {
+    const { files, rep, land, lay, note, f } = app0;
+    try { localStorage.setItem(draftKey(view), JSON.stringify({ files, rep, land, lay, note, f })); } catch (e) {}
+  }
+  const redraw = () => { const y = scrollY; draw(true); scrollTo(0, y); };
+
+  async function addFile(kind, name, buf) {
+    const a = app0, v = view, ext = (/\.([a-z0-9]+)$/i.exec(name) || [])[1], doc = DOCS.find(d => d[0] === kind);
+    if (!ext || !doc[3].includes('.' + ext.toLowerCase())) throw Error(`Add this as ${doc[2]}.`);
+    if (buf.byteLength > 4e7) throw Error('This file is over 40 MB. Add a smaller copy.');
+    const said = await Plan.read(a, kind, name, buf.slice(0));
+    const path = `${v.id}/${v.me.id}/${kind}-${crypto.randomUUID().replace(/-/g, '')}.${ext.toLowerCase()}`;
+    const r = await client.storage.from('auction-files').upload(path, new Blob([buf])).catch(() => ({ error: 1 }));
+    if (r.error) throw Error('We read this file but couldn\'t save it. Check your connection and add it again.');
+    a.files[kind] = { name: name.slice(0, 160), path };
+    return said;
+  }
+  async function adding(first, fn) {
+    if (busy) return;
+    busy = true; const a = app0, v = view; a.failed = false; a.said = first; redraw();
+    try { a.said = await fn(); } catch (e) { a.failed = true; a.said = e.message; }
+    busy = false;
+    if (app0 === a && view && view.id === v.id && view.seat === 'dev') { saveDraft(); redraw(); }
+  }
+  const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(Error('We couldn\'t load the samples. Try again.')); document.head.append(s); });
+  const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+
+  // The reviewer's own read of the stored files. What the developer's browser
+  // reported is never trusted for the score.
+  async function readAgain(b) {
+    const s = seen = { id: b.id, ready: false, said: '', f: { ...b.app.f }, files: {} };
+    for (const k of ['rep', 'land', 'lay']) {
+      const f = b.app.files[k], r = await client.storage.from('auction-files').download(f.path).catch(() => ({ error: 1 }));
+      if (r.error) { s.said = 'We couldn\'t fetch all their files. Go back and open this again.'; continue; }
+      try { await Plan.read(s, k, f.name, await r.data.arrayBuffer()); } catch (e) { s.said = (k === 'rep' ? 'PVSyst report: ' : 'Land boundary: ') + (k === 'rep' ? 'we couldn\'t read it. Check it by eye.' : 'we couldn\'t read it. Check it by eye.'); }
+    }
+    s.ready = true;
+    if (seen === s && page === 'review:' + b.id) draw();
+  }
+
+  // ---------------- Two-step login ----------------
+  // Real auctions need a code from an authenticator app as well as a password.
+  async function twoStep() {
+    const mfa = client.auth.mfa, all = await mfa.listFactors().catch(() => ({ error: 1 }));
+    if (all.error) return say(WHY.offline);
+    let factor = (all.data.totp || [])[0], qr = '';
+    if (!factor) {
+      for (const f of all.data.all || []) if (f.status !== 'verified') await mfa.unenroll({ factorId: f.id });
+      const r = await mfa.enroll({ factorType: 'totp', friendlyName: 'land2grid auction' });
+      if (r.error) return say('We couldn\'t set up two-step login. Contact the land2grid team.');
+      factor = r.data;
+      qr = `<div class="panel"><p style="margin:0">Scan this with an authenticator app, such as Google Authenticator.</p><img class="qr" src="${esc(r.data.totp.qr_code)}" alt="QR code for your authenticator app" width="200" height="200"><p class="q" style="overflow-wrap:anywhere">Can't scan it? Type this key: ${esc(r.data.totp.secret)}</p></div>`;
+    }
+    clearTimeout(timer); turn++;
+    plainPage(qr ? 'Set up two-step login' : 'Enter your login code', 'Auctions need a code from your phone as well as your password.', `${qr}<form id="code" class="panel" novalidate data-factor="${esc(factor.id)}"><div class="act"><label for="otp">6-digit code<input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><button class="go">Continue →</button></div>${msg('bad')}</form>`);
+  }
+
+  // ---------------- The record ----------------
+  async function record() {
+    const r = await rpc('auction_record', { p_id: id });
+    // A leading = + - @ would run as a formula in a spreadsheet.
+    const cell = x => { let t = x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x); if (/^[=+\-@\t\r]/.test(t)) t = '\'' + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    const cols = ['no', 'at', 'who', 'what', 'developer', 'paise', 'detail', 'fingerprint'];
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['\ufeff' + [cols, ...r.rows.map(x => cols.map(c => x[c]))].map(l => l.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+    link.download = 'auction-record.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    say(r.intact ? `All ${r.rows.length} entries match their fingerprints.` : `Warning: entry ${r.bad_no} doesn't match its fingerprint. Someone has changed the record.`);
+  }
+
+  // ---------------- Buttons ----------------
+  const DO = {
+    leave: () => open(null),
+    skip: async () => { if (await act(() => rpc('auction_practice_skip', { p_id: id }))) { page = ''; app0 = null; await refresh(); scrollTo(0, 0); } },
+    sample: () => adding('Reading the files…', async () => {
+      if (!window.SAMPLES) await script('/auction/samples.js?v=1');
+      const S = window.SAMPLES, said = await addFile('rep', 'sample-pvsyst.pdf', bytes(S.report));
+      await addFile('land', 'sample-land.kml', bytes(S.land)); await addFile('lay', 'sample-layout.pdf', bytes(S.layout));
+      await addFile('title', 'sample-land-papers.pdf', bytes(S.title)); await addFile('gridp', 'sample-grid-letter.pdf', bytes(S.gridp));
+      Object.assign(app0.f, { almm: 'yes', land: 'reg', pct: '100', grid: 'app' });
+      return said;
+    }),
+    fix: () => adding('Reading the files…', async () => { if (!window.SAMPLES) await script('/auction/samples.js?v=1'); await addFile('lay', 'sample-layout-corrected.pdf', bytes(window.SAMPLES.fixed)); return 'Corrected layout added. Sizes now match.'; }),
+    sendBack: () => { const note = $('v-note').value.trim(); return note ? step('auction_review', { p_id: id, p_bidder: page.slice(7), p: { ok: false, note } }) : say('Tell them what to fix first.'); },
+    compare: () => step('auction_control', { p_id: id, p_what: 'compare' }),
+    add: async () => { if (await act(() => rpc('auction_control', { p_id: id, p_what: 'add' }))) refresh(); },
+    pause: async () => { if (await act(() => rpc('auction_control', { p_id: id, p_what: view.paused ? 'resume' : 'pause' }))) refresh(); },
+    record: () => act(record)
+  };
+  document.addEventListener('click', async e => {
+    const t = e.target.closest('button, a'); if (!t) return;
+    const d = t.dataset;
+    if (d.do) return DO[d.do]();
+    if (d.open) return open(d.open);
+    if (d.seat !== undefined) return open(id, d.seat || null);
+    if (d.go !== undefined) {
+      page = d.go; if (page === 'plan') options = await rpc('auction_options').catch(() => options);
+      draw(true); scrollTo(0, 0);
+      if (page.startsWith('review')) readAgain(view.bidders.find(b => b.id === page.slice(7)));
+      return;
+    }
+    if (d.file) return act(async () => {
+      const r = await client.storage.from('auction-files').createSignedUrl(d.file, 120, { download: d.name });
+      if (r.error) throw Error('offline');
+      const link = document.createElement('a'); link.href = r.data.signedUrl; link.rel = 'noopener'; link.click();
+    });
+    if (d.by) {
+      const top = view.me.paise - view.cut, now = inPaise($('price').value);
+      $('price').value = (Math.min(top, Math.max(1, (now > 0 ? now : view.me.paise) + d.by * view.cut)) / 100).toFixed(2); sure = 0;
+    }
+    if (t.id === 'out') { await L2G_AUTH.signOut(); location.href = '/login.html?signedout=1'; }
+    if (t.id === 'home') { e.preventDefault(); if (home) open(null); else location.href = '/auction/'; }
+  });
+  document.addEventListener('change', e => {
+    const m = /^u-(\w+)$/.exec(e.target.id), f = m && e.target.files[0];
+    if (f) adding('Reading ' + f.name + '…', async () => addFile(m[1], f.name, await f.arrayBuffer()));
+  });
+  document.addEventListener('input', e => {
+    const t = e.target, k = t.id;
+    if (k === 'price') sure = 0;
+    if (/^w-/.test(k)) { weights[k.slice(2)] = +t.value; sliders(); }
+    if (/^a-/.test(k)) { if (k === 'a-note') app0.note = t.value; else app0.f[k.slice(2)] = t.value; saveDraft(); gauge(); }
+  });
+
+  const SEND = {
+    async practice() { let made; if (await act(async () => { made = await rpc('auction_practice', { p_share: $('p-share').checked }); })) { await open(made); await open(made, 'buyer'); } },
+    async create() { let made; if (!$('c-co').value) return; if (await act(async () => { made = await rpc('auction_create', { p_company: $('c-co').value }); })) open(made); },
+    need() {
+      const cap = inPaise($('cap').value), units = num($('units').value);
+      if (!(units > 0)) return say(WHY.bad_units);
+      if (!$('state').value) return say(WHY.bad_state);
+      if ($('start').value.trim().length < 2) return say(WHY.bad_start);
+      if (!(cap >= 100 && cap <= 2000)) return say(WHY.bad_cap);
+      if (!MATTERS.some(m => weights[m[0]])) return say(WHY.bad_weights);
+      return step('auction_request', { p_id: id, p_as: seat, p: { units: String(+units.toFixed(2)), state: $('state').value, start: $('start').value, years: +$('years').value, cap, weights } });
+    },
+    plan() {
+      const at = (d, t) => { const x = new Date(`${d}T${t}:00+05:30`); return isNaN(x) ? null : x.toISOString(); };
+      const val = k => $(k).value.trim(), starts = at(val('s-date'), val('s-time')), apply_by = at(val('s-apply'), '18:00');
+      if (!starts || Date.parse(starts) < Date.now()) return say(WHY.bad_date);
+      if (!apply_by || apply_by > starts) return say(WHY.bad_apply_by);
+      const bidders = [...document.querySelectorAll('[data-id]:checked')].map(c => { const k = c.id.slice(2); return { id: c.dataset.id, company: c.dataset.id, on_time: val(`r-${k}-on_time`), projects: val(`r-${k}-projects`), rating: val(`r-${k}-rating`) }; });
+      if (bidders.length < 3) return say(WHY.few_bidders);
+      return step('auction_schedule', { p_id: id, p: { starts, apply_by, minutes: val('s-minutes'), extra: val('s-extra'), cut: val('s-cut'), bidders, team: [...document.querySelectorAll('[data-team]:checked')].map(c => c.dataset.team) } });
+    },
+    return: () => step('auction_return', { p_id: id, p_note: $('note').value }),
+    cancel: () => step('auction_control', { p_id: id, p_what: 'cancel', p_reason: $('note').value }),
+    async apply() {
+      const a = app0, v = view, d = DOCS.find(x => !a.files[x[0]]), f = FIELDS.find(x => !String(a.f[x[0]]).trim());
+      if (d) return say(`Add your ${d[0] === 'rep' ? d[1] : d[1].toLowerCase()}.`);
+      if (f) return say(`Fill in "${f[1].replace('?', '')}".`);
+      const g = { ...a.f };
+      for (const k of ['count', 'inverters', 'pct']) { const n = num(g[k]); if (!Number.isInteger(n) || n < (k === 'pct' ? 0 : 1) || (k === 'pct' && n > 100)) return say(WHY['bad_' + k]); g[k] = String(n); }
+      if (Plan.checks(a, v.need.units).some(c => c[0] === false) && !a.note.trim()) return say('Fix what doesn\'t match, or explain it.');
+      if (await step('auction_apply', { p_id: id, p_as: seat, p: { f: g, files: a.files, note: a.note.trim(), rep: a.rep, land: a.land, lay: a.lay } })) { try { localStorage.removeItem(draftKey(v)); } catch (e) {} app0 = null; }
+    },
+    verify() {
+      const n = $('v-tech').value.trim();
+      if (!/^\d{1,3}$/.test(n) || +n > 100) return say(WHY.bad_tech);
+      return step('auction_review', { p_id: id, p_bidder: page.slice(7), p: { ok: true, tech: +n, land: $('v-land').value, grid: $('v-grid').value } });
+    },
+    async bid() {
+      const v = view, n = inPaise($('price').value), open = v.phase === 'scheduled', top = open ? v.cap : v.me.paise - v.cut;
+      if (!(n > 0)) return say(`Enter a price in rupees and paise, such as ${(top * (open ? .9 : 1) / 100).toFixed(2)}.`);
+      if (n > top) return say(open ? `Enter ${rs(v.cap)} or lower.` : `Enter ${rs(top)} or lower. Your tariff now is ${rs(v.me.paise)}.`);
+      if (busy) return;
+      busy = true; const t = ++turn; say('Sending…');
+      try {
+        const r = await rpc('auction_bid', { p_id: id, p_paise: n, p_sure: sure === n, p_as: seat });
+        if (t === turn) take(r);
+        placed(n);
+      } catch (e) {
+        if (e.message === 'sure') { sure = n; say(`${rs(n)} is much lower than ${v.me.paise ? 'your ' + rs(v.me.paise) : 'the limit'}. Press again if you mean it.`); }
+        else if (e.message === 'not_lower') { await refresh(); say(`Enter ${rs(view.me.paise - view.cut)} or lower.`); }
+        else if (e.message === 'two_step') { busy = false; return twoStep(); }
+        else if (e.message === 'offline') {
+          // The bid may have arrived even though the answer didn't.
+          say('Connection trouble. Checking whether your bid arrived…');
+          await refresh();
+          if (view && !misses && view.me.paise === n) placed(n); else say(misses ? 'You\'re offline. When you\'re back, check the tariff shown here before you bid again.' : `${rs(n)} didn't arrive. Send it again.`);
+        } else { if (['closed', 'moved_on', 'paused'].includes(e.message)) await refresh(); say(why(e)); }
+      }
+      busy = false; soon(wait());
+    },
+    choose() {
+      const c = page.slice(7), first = view.list[0].id === c, reason = first ? null : $('reason').value.trim();
+      if (!first && !reason) return say(WHY.need_reason);
+      return step('auction_choose', { p_id: id, p_bidder: c === 'none' ? null : c, p_reason: reason, p_as: seat });
+    },
+    async code(form) {
+      const r = await client.auth.mfa.challengeAndVerify({ factorId: form.dataset.factor, code: $('otp').value.trim() }).catch(() => ({ error: 1 }));
+      if (r.error) return say('That code didn\'t work. Enter the newest one from your app.');
+      return id ? open(id, seat) : lobby();
+    }
+  };
+  function placed(n) {
+    if (!view || view.seat !== 'dev') return;
+    sure = 0;
+    if (view.phase === 'live') { if ($('price')) $('price').value = ((n - view.cut) / 100).toFixed(2); say(`Your tariff is now ${rs(n)}. You are ${nth(view.place)}.`); }
+    else say(`${rs(n)} is in. Nobody can see it until the auction starts.`);
+  }
+  document.addEventListener('submit', e => { e.preventDefault(); if (SEND[e.target.id]) SEND[e.target.id](e.target); });
+
+  // ---------------- Start ----------------
+  const loginLink = () => `<div class="act"><a class="go" href="/login.html?next=${encodeURIComponent('/auction/' + location.search)}">Log in →</a></div>`;
+  (async () => {
+    // land2grid.com can't send the headers in netlify.toml, so refuse to run
+    // inside another site's page here: a hidden frame could steal a click.
+    if (window.top !== window.self) return plainPage('Open the reverse auction in its own tab', 'For your security it doesn\'t run inside another page.', '<div class="act"><a class="go" href="/auction/" target="_blank" rel="noopener">Open it →</a></div>');
+    const A = window.L2G_AUTH;
+    client = A && A.getClient();
+    if (!client) return plainPage('We couldn\'t load the login', 'Check your connection and refresh the page.');
+    let who;
+    try { who = await A.getAccess(); } catch (e) { return plainPage('We couldn\'t load your account', 'Check your connection and refresh the page.'); }
+    if (!who.signedIn) return plainPage('Reverse auction', 'Developers compete to supply power to one business, ranked on price, plan and delivery record. Log in to see yours.', loginLink());
+    $('who').innerHTML = `<span>${esc(who.profile.full_name || who.profile.email)}</span><button class="txt" id="out">Log out</button>`;
+    if (!who.approved) return plainPage('We\'re still checking your account', 'Auctions open here once our team approves it.', contact('Account approval'));
+    const q = new URLSearchParams(location.search), want = q.get('a');
+    await lobby();
+    if (!home) return;
+    if (want) { await open(want); if (q.get('as') && view && view.practice && view.seat === 'team') await open(want, q.get('as')); return; }
+    if (home.role !== 'team' && home.auctions.length === 1) open(home.auctions[0].id);
+  })();
+})();

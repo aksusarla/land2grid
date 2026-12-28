@@ -19,6 +19,10 @@
     P.publishedStates(ctx.client).then(function (s) {
       states = s;
       render();
+    }, function () {
+      root.innerHTML = '<div class="pw-panel"><p class="pw-empty">' +
+        P.retryHtml('We couldn\'t load the state roadmaps. Check your connection and try again.') + '</p></div>';
+      P.onRetry(root, function () { location.reload(); });
     });
   });
 
@@ -37,7 +41,7 @@
       '<label>Land <small>acres</small><input name="acres" type="number" min="0" step="any" inputmode="decimal"></label>' +
       '<label>Land deal value <small>₹ lakh, for stamp duty and registration</small><input name="landLakh" type="number" min="0" step="any" inputmode="decimal"></label>' +
       '<label>Line to the substation <small>km</small><input name="km" type="number" min="0" step="any" inputmode="decimal"></label>' +
-      '</form><p class="pw-fine">Amounts are as published in each step\'s sources (tariff orders, regulations, policies), before GST and any later revision. Banded fees use the first band shown; check the band on the line.</p></section>';
+      '</form><p class="pw-fine">Amounts are as published in each step\'s sources (tariff orders, regulations, policies), before GST and any later revision. Where a fee depends on size, we use the band your MW falls in.</p></section>';
   }
 
   function render() {
@@ -75,7 +79,10 @@
   }
 
   function data(state) {
-    if (!cache[state]) cache[state] = P.stateData(state);
+    if (!cache[state]) cache[state] = P.stateData(state).then(function (D) {
+      if (!D) delete cache[state]; // ask again next time
+      return D;
+    });
     return cache[state];
   }
 
@@ -92,7 +99,11 @@
     }
     data(inp.state).then(function (D) {
       if (tok !== token) return;
-      if (!D) { out.innerHTML = '<div class="pw-panel"><p class="pw-empty">Couldn\'t load the ' + esc(inp.state) + ' roadmap.</p></div>'; return; }
+      if (!D) {
+        out.innerHTML = '<div class="pw-panel"><p class="pw-empty">' + P.retryHtml('We couldn\'t load the ' + inp.state + ' roadmap.') + '</p></div>';
+        P.onRetry(out, run);
+        return;
+      }
       single(out, inp, D);
     });
   }
@@ -104,16 +115,19 @@
     return { m: m, lines: lines };
   }
 
-  function tiles(t, inp) {
+  function tiles(t, inp, lines) {
+    // What the totals leave out, named, because it is usually the big part.
+    var out = lines.filter(function (l) { return l.on && l.p.loss == null && l.p.amount == null; });
     var perKwh = inp.kwh && t.yearly ? ' (₹' + (t.yearly / inp.kwh).toFixed(2) + ' a kWh)' : '';
     return '<div class="pw-kpis pw-kpis-3">' +
-      tile('One-time fees', X.inr(t.oneTime), 'selected lines') +
+      tile('Published one-time fees', X.inr(t.oneTime), 'not the cost of the works') +
       tile('Deposits and guarantees', X.inr(t.deposits), 'returned later') +
-      tile('Running charges', X.inr(t.yearly), 'a year' + perKwh) +
+      (inp.kwh || t.yearly ? tile('Running charges', X.inr(t.yearly), 'a year' + perKwh) : tile('Running charges', 'Add a CUF', 'to price per-kWh charges')) +
       '</div>' +
+      (out.length ? '<div class="left-out"><b>Not in these totals</b><p>These are set case by case, and the line and bay usually cost far more than the fees above.</p><ul>' + out.slice(0, 8).map(function (l) { return '<li>' + esc(l.fee.item) + '</li>'; }).join('') +
+        (out.length > 8 ? '<li>and ' + (out.length - 8) + ' more, listed below</li>' : '') + '</ul></div>' : '') +
       '<p class="pw-est-note">' + (t.losses.length ? 'Plus energy deducted in kind: ' + t.losses.map(function (l) { return esc(l.fee.item) + ' ' + esc(l.p.loss) + '%'; }).join(', ') + '. ' : '') +
-      (t.unpriced ? t.unpriced + ' selected ' + (t.unpriced === 1 ? 'line is' : 'lines are') + ' set case by case and not in these totals.' : '') +
-      (!inp.kwh ? ' Add a capacity utilisation factor to price the per-kWh charges.' : '') + '</p>';
+      '</p>';
   }
   function tile(label, v, unit) {
     return '<div class="pw-kpi"><span class="pw-kpi-label">' + esc(label) + '</span><b class="pw-kpi-sm">' + esc(v) + '</b><span class="pw-kpi-unit">' + esc(unit) + '</span></div>';
@@ -127,7 +141,7 @@
     lines.forEach(function (l) { var c = l.fee.cat || 'Other fees'; (byCat[c] = byCat[c] || []).push(l); });
     var order = cats.filter(function (c) { return byCat[c]; }).concat(Object.keys(byCat).filter(function (c) { return cats.indexOf(c) === -1; }));
 
-    var h = '<div class="pw-panel"><div class="pw-est-head"><h2 class="pw-h">' + esc(st.name) + ', ' + esc(P.fmtNum(inp.mw, 1)) + ' MW, ' + esc(SALE[inp.sale]) + '</h2></div>' + tiles(t, inp) + '</div>';
+    var h = '<div class="pw-panel"><div class="pw-est-head"><h2 class="pw-h">' + esc(st.name) + ', ' + esc(P.fmtNum(inp.mw, 1)) + ' MW, ' + esc(SALE[inp.sale]) + '</h2></div>' + tiles(t, inp, lines) + '</div>';
 
     h += '<div class="pw-panel"><h2 class="pw-h">Line by line</h2><p class="pw-fine pw-tight">Lines that are alternatives (size bands, voltages, sale or lease) start unticked. Tick what applies to your project.</p>';
     order.forEach(function (c) {
@@ -138,7 +152,7 @@
         h += '<tr class="' + (l.on ? '' : 'is-off') + '"><td class="pw-chk"><input type="checkbox" data-key="' + esc(l.key) + '"' + (l.on ? ' checked' : '') + ' aria-label="Include ' + esc(l.fee.item) + '"></td>' +
           '<td><strong>' + esc(l.fee.item) + '</strong><small>' + esc(l.step.title) + (l.fee.to ? ' &middot; paid to ' + esc(l.fee.to) : '') + (l.fee.ref ? ' &middot; ' + esc(l.fee.ref) : '') + '</small></td>' +
           '<td>' + esc(l.fee.amt) + '<small>' + esc(l.fee.per || '') + (l.fee.when ? ' &middot; ' + esc(l.fee.when) : '') + '</small>' +
-          (l.p.options ? '<small class="pw-warn">Banded or alternatives: first figure used</small>' : '') + '</td>' +
+          (l.p.band ? '<small>Using ' + esc(l.p.band) + '</small>' : l.p.options ? '<small class="pw-warn">Has alternatives: first figure used</small>' : '') + '</td>' +
           '<td class="num">' + amt + '</td></tr>';
       });
       h += '</tbody></table>';
@@ -159,21 +173,23 @@
   }
 
   function compare(out, inp, Ds) {
-    var rows = [];
+    var rows = [], missing = [];
     Ds.forEach(function (D, i) {
-      if (!D) return;
+      if (!D) { missing.push(states[i].name); return; }
       var r = linesFor(D, inp), t = X.totals(r.lines);
       rows.push({ name: states[i].name, t: t, steps: r.m.total });
     });
     var h = '<div class="pw-panel"><h2 class="pw-h">Every state, ' + esc(P.fmtNum(inp.mw, 1)) + ' MW, ' + esc(SALE[inp.sale]) + '</h2>' +
       '<p class="pw-fine pw-tight">Each state with its starting selection of lines. Open a state to tick what applies.' + (!inp.kwh ? ' Add a capacity utilisation factor to include per-kWh charges.' : '') + '</p>' +
-      '<table class="pw-table"><thead><tr><th>State</th><th class="num">One-time fees</th><th class="num">Deposits</th><th class="num">Running, a year</th><th class="num">Set case by case</th><th class="num">Steps</th></tr></thead><tbody>' +
+      '<table class="pw-table"><thead><tr><th>State</th><th class="num">Published one-time fees</th><th class="num">Deposits</th><th class="num">Running, a year</th><th class="num">Set case by case</th><th class="num">Steps</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr><td><a href="#" class="pw-open" data-state="' + esc(r.name) + '">' + esc(r.name) + '</a></td>' +
           '<td class="num">' + X.inr(r.t.oneTime) + '</td><td class="num">' + X.inr(r.t.deposits) + '</td><td class="num">' + X.inr(r.t.yearly) + '</td>' +
           '<td class="num">' + r.t.unpriced + '</td><td class="num">' + r.steps + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+      }).join('') + '</tbody></table>' +
+      (missing.length ? '<p class="pw-empty" id="est-missing">' + P.retryHtml('We couldn\'t load ' + missing.join(', ') + ', so ' + (missing.length === 1 ? 'it isn\'t' : 'they aren\'t') + ' in this table.') + '</p>' : '') + '</div>';
     out.innerHTML = h;
+    P.onRetry(document.getElementById('est-missing'), run);
     out.querySelectorAll('.pw-open').forEach(function (a) {
       a.addEventListener('click', function (e) {
         e.preventDefault();

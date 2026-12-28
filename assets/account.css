@@ -70,6 +70,15 @@ body.auth-page{margin:0;min-height:100vh;background:var(--b-white);color:var(--b
 /* ---------- fields ---------- */
 .f{display:flex;flex-direction:column;gap:.4rem;margin-bottom:1.1rem;position:relative}
 .f-row{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+.f-choice{border:0;margin:0 0 1.1rem;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:.6rem 1rem}
+.f-choice legend{padding:0;margin-bottom:.4rem;font-size:.86rem;font-weight:600;color:var(--b-ink)}
+.f-choice label{display:flex;gap:.65rem;align-items:flex-start;border:1px solid var(--b-rule);border-radius:var(--radius);background:#fff;padding:.75rem .85rem;cursor:pointer;font-size:.84rem;line-height:1.4;color:var(--b-ink-2)}
+.f-choice label:hover{border-color:#aeb8b0}
+.f-choice label:has(input:checked){border-color:var(--b-forest);box-shadow:inset 0 0 0 1px var(--b-forest)}
+.f-choice label:focus-within{box-shadow:var(--a-focus)}
+.f-choice input{flex:none;width:1.05rem;height:1.05rem;margin:.15rem 0 0;accent-color:var(--b-forest)}
+.f-choice strong{display:block;font-size:.94rem;font-weight:600;color:var(--b-ink)}
+@media (max-width:30rem){.f-choice{grid-template-columns:1fr}}
 .f label,.f .f-label{font-size:.86rem;font-weight:600;color:var(--b-ink);display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
 .f label .f-aside{font-weight:500;color:var(--b-ink-3);font-size:.8rem}
 .f label a{font-weight:600;color:var(--b-forest);font-size:.82rem}
@@ -280,6 +289,7 @@ html.gate-open{overflow:hidden}
 .acct-links a{display:flex;justify-content:space-between;align-items:center;padding:.95rem 1rem;border:1px solid var(--b-rule);text-decoration:none;color:var(--b-ink);font-weight:600;transition:border-color .15s ease,background .15s ease}
 .acct-links a:hover{border-color:var(--b-forest);background:var(--b-stone)}
 .acct-links a span{font-weight:400;font-size:.85rem;color:var(--b-ink-2);display:block}
+.acct-links a[hidden]{display:none}
 .acct-links a.locked{opacity:.55;pointer-events:none}
 .acct-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.25rem}
 .skeleton{display:block;height:1rem;border-radius:var(--radius);background:linear-gradient(90deg,var(--b-stone) 25%,var(--b-stone-2) 37%,var(--b-stone) 63%);background-size:400% 100%;animation:sk 1.3s ease infinite}

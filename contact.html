@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="assets/recolour.css?v=1.1">
 <link rel="stylesheet" href="assets/offerings.css?v=5">
 <link rel="stylesheet" href="assets/brand.css?v=15">
-<link rel="stylesheet" href="assets/account.css?v=3">
+<link rel="stylesheet" href="assets/account.css?v=4">
 </head>
 <body>
 
@@ -62,7 +62,7 @@
 <a href="careers.html">Careers</a>
 </nav>
 <a href="dashboard.html" class="nav-find" target="_blank" rel="noopener"><span class="full">Live projects</span> <span class="short">Projects</span></a>
-<script src="assets/session-nav.js?v=5" data-prefix="" defer></script>
+<script src="assets/session-nav.js?v=7" data-prefix="" defer></script>
 </div>
 </header>
 
@@ -97,27 +97,27 @@
 <p style="display:none"><label>Don't fill this out if you're human: <input id="bot-field" name="bot-field"></label></p>
 
 <label for="name">Your name</label>
-<input id="name" name="name" type="text" required>
+<input id="name" name="name" type="text" maxlength="200" required>
 
 <div class="row">
 <div>
 <label for="email">Email</label>
-<input id="email" name="email" type="email" required>
+<input id="email" name="email" type="email" maxlength="254" required>
 </div>
 <div>
 <label for="company">Company</label>
-<input id="company" name="company" type="text" required>
+<input id="company" name="company" type="text" maxlength="200" required>
 </div>
 </div>
 
 <div class="row">
 <div>
 <label for="state">Project state(s)</label>
-<input id="state" name="state" type="text" placeholder="e.g. Tamil Nadu, Punjab">
+<input id="state" name="state" type="text" maxlength="200" placeholder="e.g. Tamil Nadu, Punjab">
 </div>
 <div>
 <label for="capacity">Capacity (MW)</label>
-<input id="capacity" name="capacity" type="text" placeholder="e.g. 50">
+<input id="capacity" name="capacity" type="text" maxlength="100" placeholder="e.g. 50">
 </div>
 </div>
 
@@ -133,13 +133,14 @@
 <option>Power Trading</option>
 <option>BESS Integration</option>
 <option>Solar + BESS EPC</option>
+<option>Regulatory Advocacy</option>
 </optgroup>
 <option>More than one of these</option>
 <option>Not sure yet</option>
 </select>
 
 <label for="message">Tell us more</label>
-<textarea id="message" name="message" placeholder="Timeline, technology, anything else that matters."></textarea>
+<textarea id="message" name="message" maxlength="5000" placeholder="Timeline, technology, anything else that matters."></textarea>
 
 <label for="found">How did you find us? (optional)</label>
 <select id="found" name="found">
@@ -225,7 +226,7 @@
 <script src="assets/main.js?v=26"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/icons.js?v=1"></script>
-<script src="assets/auth.js?v=8"></script>
+<script src="assets/auth.js?v=11"></script>
 <script>
 (function () {
   var form = document.getElementById('project-enquiry-form');
@@ -265,6 +266,11 @@
       msg.textContent = 'Please fill in your name, email and company.';
       return;
     }
+    // Same rule as the database (20261229_enquiry_limits.sql).
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(row.email)) {
+      msg.textContent = 'Please check your email address.';
+      return;
+    }
 
     // Best-effort email notification via Netlify Forms, fired in
     // parallel with the real (Supabase) submission below, and never
@@ -283,7 +289,9 @@
     client.from('enquiries').insert(row).then(function (res) {
       if (res.error) {
         submitBtn.disabled = false;
-        msg.textContent = 'Something went wrong, please email us directly at contact@land2grid.com.';
+        msg.textContent = res.status === 429
+          ? 'We\'ve had several enquiries from your network in the last hour. Please try again later, or email us at contact@land2grid.com.'
+          : 'Something went wrong, please email us directly at contact@land2grid.com.';
         return;
       }
       var go = function () { window.location.href = 'thank-you.html'; };

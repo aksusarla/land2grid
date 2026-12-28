@@ -1,0 +1,149 @@
+/* Buyer dashboard (/business/): additions on top of workspace.css. */
+/* Where the buyer is: four steps across the top */
+.ws .path{list-style:none;margin:0 0 1rem;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid var(--w-rule);border-radius:10px}
+.ws .path li{display:flex;gap:.7rem;align-items:center;padding:.8rem 1.1rem;border-left:1px solid var(--w-rule)}
+.ws .path li:first-child{border-left:0}
+.ws :is(.path,.stages) i{flex:none;width:1.6rem;height:1.6rem;border-radius:50%;display:grid;place-items:center;font:600 var(--t-s)/1 var(--w-body);border:1px solid var(--w-ink-3);color:var(--w-ink-2)}
+.ws :is(.path,.stages) .done i{background:var(--w-forest);border-color:var(--w-forest);color:var(--w-on-dark)}
+.ws :is(.path,.stages) .now i{background:var(--w-gold);border-color:var(--w-gold);color:var(--w-ink)}
+.ws :is(.path,.stages) b{display:block;font-weight:600;font-size:var(--t-m);line-height:1.3}
+.ws :is(.path,.stages) small{color:var(--w-ink-2);font-size:var(--t-s);line-height:1.35}
+.ws .stages small{font-size:var(--t-m)}
+.ws .stages{list-style:none;margin:0;padding:.4rem 1.1rem}
+.ws .stages li{display:flex;gap:.8rem;padding:.65rem 0}
+.ws .stages small{display:block}
+
+/* Two ways to pay, side by side */
+.ws .ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:0;padding:0}
+.ws .way{background:#fff;border:1px solid var(--w-rule);padding:1.2rem 1.25rem;display:flex;flex-direction:column}
+.ws .way.is-pick{border:2px solid var(--w-forest);padding:calc(1.2rem - 1px) calc(1.25rem - 1px)}
+.ws .way header{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:0;margin:0;background:none;box-shadow:none;position:static}
+.ws #portal .way h3{font:600 var(--t-l)/1.3 var(--w-head);margin:0}
+.ws .way p{color:var(--w-ink-2);font-size:var(--t-m);margin:.25rem 0 .9rem}
+.ws .way dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1rem;margin:0 0 1.1rem;padding-top:.9rem;border-top:1px solid var(--w-rule)}
+.ws .way dt{color:var(--w-ink-2);font-size:var(--t-s)}
+.ws .way dd{margin:0;font:600 var(--t-l)/1.3 var(--w-head);letter-spacing:-.01em}
+.ws .way .wbtn{align-self:flex-start;margin-top:auto}
+.ws .foot.ways-foot{margin:.75rem 0 1.25rem}
+.ws .payrow{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin:0 0 1rem;font-size:var(--t-m);font-weight:600}
+
+/* Asking for offers, and sending bills */
+.ws .askf{display:grid;gap:1.25rem}
+.ws .askf fieldset{border:0;margin:0;padding:0;display:grid;gap:.5rem;min-width:0}
+.ws .askf legend{font-weight:600;font-size:var(--t-m);padding:0;margin-bottom:.5rem}
+.ws .opt{display:flex;gap:.8rem;align-items:flex-start;border:1px solid var(--w-rule);border-radius:6px;padding:.8rem .9rem;cursor:pointer}
+.ws .opt:has(input:checked){border-color:var(--w-forest);background:var(--w-row);box-shadow:inset 0 0 0 1px var(--w-forest)}
+.ws .opt input{width:18px;height:18px;margin:.15rem 0 0;flex:none;accent-color:var(--w-forest)}
+.ws .opt b{font-weight:600}.ws .opt em{font-style:normal;margin-left:.4rem}
+.ws .opt small{display:block;color:var(--w-ink-2);font-size:var(--t-m)}
+.ws .pills{display:flex;flex-wrap:wrap;gap:.5rem}
+.ws .pills label{position:relative;cursor:pointer}
+.ws .pills input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.ws .pills span{display:block;padding:.55rem .9rem;border:1px solid var(--w-rule);border-radius:6px;font-size:var(--t-m);font-weight:600}
+.ws .pills input:checked+span{background:var(--w-forest);border-color:var(--w-forest);color:var(--w-on-dark)}
+.ws .pills input:focus-visible+span{outline:2px solid var(--w-gold);outline-offset:2px}
+.ws .reply{border-color:var(--w-forest)}
+.ws .reply p{margin:0;white-space:pre-line}
+.ws .reply-f{display:grid;grid-template-columns:12rem minmax(0,1fr) auto;gap:.6rem;align-items:start;margin-top:1rem}
+.ws .reply-f select{height:2.4rem;border:1px solid #cfd5ce;background:#fff;padding:.3rem .5rem}
+.ws .drop{display:block;margin:1rem 1.1rem;padding:1.4rem 1rem;border:1px dashed var(--w-ink-3);border-radius:6px;text-align:center;cursor:pointer;background:var(--w-row)}
+.ws .drop:hover,.ws .drop.is-over{border-color:var(--w-forest);background:#fff}
+.ws .drop:focus-within{outline:2px solid var(--w-gold);outline-offset:2px}
+.ws .drop input{position:absolute;opacity:0;width:1px;height:1px}
+.ws .drop b{display:block;font-weight:600;color:var(--w-forest)}
+.ws .drop span{font-size:var(--t-m);color:var(--w-ink-2)}
+.ws .att .acts{align-items:center}
+
+/* How far to trust the figures: one line, with the rest a click away */
+.ws .sure{padding:0}
+.ws .sure summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1.1rem;font-weight:400}
+.ws .sure .st{white-space:normal}
+.ws .sure em{font-style:normal;font-weight:600;color:var(--w-forest);white-space:nowrap}
+.ws .sure .plain{border-top:1px solid var(--w-rule)}
+.ws .nexts.stack{flex-direction:column}
+.ws .nexts.stack a{flex:none;border-left:0;border-top:1px solid var(--w-rule)}
+.ws .nexts.stack a:first-child{border-top:0}
+@media (max-width:900px){.ws .path{grid-template-columns:repeat(2,minmax(0,1fr))}.ws .path li:nth-child(3){border-left:0}.ws .path li:nth-child(n+3){border-top:1px solid var(--w-rule)}.ws .reply-f{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .ws .ways{grid-template-columns:minmax(0,1fr)}
+  .ws .path li{padding:.65rem .75rem;gap:.55rem;align-items:flex-start}
+  .ws .path small{display:none}
+  .ws .path b{line-height:1.6rem}
+}
+
+/* Results pages: headline, charts and lists */
+.ws .hero .big{font:600 var(--t-xl)/1.1 var(--w-head);letter-spacing:-.02em;margin:.3rem 0 .5rem}
+.ws .grid2>div{min-width:0}
+.ws .hb{display:grid;grid-template-columns:minmax(0,16rem) minmax(0,1fr) 6rem;gap:.4rem .9rem;align-items:center;font-size:var(--t-m);padding:.55rem 0}
+.ws .hb small{display:block;color:var(--w-ink-2);font-size:var(--t-m);line-height:1.35}
+.ws .hb b{text-align:right;font-weight:600}
+.ws .hb .t{position:relative;height:16px;background:var(--w-stone)}
+.ws .hb .t i{position:absolute;top:0;bottom:0}
+.ws .hb .t i:last-of-type{border-radius:0 4px 4px 0}
+.ws .hb .t u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--w-ink)}
+.ws .grid2>div+div .hb{grid-template-columns:minmax(0,1fr) auto}
+.ws .grid2>div+div .hb .t{grid-column:1/-1;grid-row:2}
+.ws .cols{display:flex;align-items:flex-end;gap:3px;height:190px}
+.ws .cols>div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.ws .cols i{display:block}
+.ws .cols i:first-child{border-radius:4px 4px 0 0}
+.ws .cols i+i{margin-top:2px}
+.ws .cols>div:hover i{opacity:.82}
+.ws :is(.hb,.cols,.key) i.a{background:var(--w-forest)}
+.ws :is(.hb,.cols,.key) i.g{background:var(--w-gold)}
+.ws :is(.hb,.cols,.key) i.n{background:var(--w-ink-3)}
+.ws :is(.hb,.cols,.key) i.s{background:var(--w-gold-ink)}
+.ws :is(.hb,.cols,.key) i.q{background:#B9C3BC}
+.ws .cx{display:flex;justify-content:space-between;font-size:var(--t-s);color:var(--w-ink-2);margin-top:.35rem}
+.ws .key{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;font-size:var(--t-s);color:var(--w-ink-2);margin-bottom:.9rem}
+.ws .key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.4rem}
+.ws .key i.v{width:3px;height:14px;border-radius:0;background:var(--w-ink);vertical-align:-2px}
+.ws .foot{font-size:var(--t-m);color:var(--w-ink-2);margin:.9rem 0 0;max-width:52rem}
+.ws .foot.in{padding:0 1.1rem 1rem}
+.ws .why,.ws .plain{list-style:none;margin:0;padding:0}
+.ws .why li{padding:.8rem 1.1rem;border-top:1px solid var(--w-rule);font-size:var(--t-m)}
+.ws .why li:first-child{border-top:0}
+.ws .why b{display:block;font-weight:600}
+.ws .why span{color:var(--w-ink-2)}
+.ws .plain{padding:.7rem 1.1rem;font-size:var(--t-m);color:var(--w-ink-2)}
+.ws .plain li{padding:.2rem 0}
+.ws .s-body>.tbl-wrap{margin:0 -1.1rem}
+.ws .s-body details{margin-top:.6rem}
+.ws details summary{cursor:pointer;font-weight:600;font-size:var(--t-m);padding:.5rem 0}
+.ws .res{font:600 var(--t-xl)/1.1 var(--w-head);letter-spacing:-.02em}
+.ws #st-t{color:var(--w-ink-2);margin:.3rem 0 .6rem}
+.ws .tick label{display:flex;gap:.7rem;padding:.7rem 0;border-top:1px solid var(--w-rule);cursor:pointer;font-size:var(--t-m);font-weight:400;color:var(--w-ink);align-items:flex-start}
+.ws .tick small,.ws .tickline small{display:block;color:var(--w-ink-2);font-size:var(--t-m);font-weight:400}
+.ws :is(.tick,.tickline) input{width:20px;height:20px;flex:none;margin:.1rem 0 0;padding:0;accent-color:var(--w-forest)}
+.ws .acts{display:inline-flex;gap:.5rem}
+.ws .pick select{height:2.25rem;max-width:18rem;padding:.3rem .6rem;border:1px solid var(--w-rule);background:#fff}
+
+/* The bill form */
+.ws .bform{padding:1.25rem 1.4rem 1.4rem;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ws #portal .bform h2{font:600 var(--t-l)/1.3 var(--w-head);margin:.6rem 0 0}
+.ws #portal .bform h2:first-child{margin-top:0}
+.ws .bform details .pw-form{grid-template-columns:repeat(3,minmax(0,1fr));padding:.4rem 0}
+.ws .bform,.ws .bform .pw-form{align-items:start}
+.ws .bform .lab{margin:0 0 .5rem;font-size:var(--t-m);font-weight:600}
+.ws .bform .lab small{font-weight:400;color:var(--w-ink-2)}
+.ws .bform .months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.7rem}
+.ws .bform .filerow{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:0;font-size:var(--t-m);color:var(--w-ink-2)}
+.ws .bform [hidden]{display:none!important}
+.ws #portal .bform .tickline{display:flex;gap:.7rem;align-items:flex-start;font-weight:600}
+@media (max-width:900px){.ws .bform,.ws .bform details .pw-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){
+  .ws .bform,.ws .bform details .pw-form{grid-template-columns:minmax(0,1fr)}
+  .ws .bform{padding:1rem}
+  .ws .bform .months{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ws .hb{grid-template-columns:minmax(0,1fr) auto}
+  .ws .hb .t{grid-column:1/-1;grid-row:2}
+  .ws .cols{gap:2px}
+  .ws .nexts a{border-left:0;border-top:1px solid var(--w-rule);flex-basis:100%}
+  .ws .nexts a:first-child{border-top:0}
+}
+/* Unit sits beside the label, so inputs in a row line up */
+.ws .bform label:not(.tickline){display:flex;flex-wrap:wrap;align-content:flex-end;align-items:baseline;gap:.3rem .4rem}
+.ws .bform label:not(.tickline)>:is(input,select){flex:1 0 100%}
+/* Phones: the site picker and buttons wrap instead of running off the side */
+.ws .ws-actions{flex-wrap:wrap}
+@media(max-width:560px){.ws .ws-actions{flex:1 1 100%;min-width:0}.ws .pick,.ws .pick select{width:100%;max-width:none}}
