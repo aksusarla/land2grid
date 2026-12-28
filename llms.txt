@@ -17,6 +17,19 @@
 - [Grid connectivity](https://land2grid.com/services/grid-connectivity.html): CTU/STU connectivity applications, substation and evacuation planning
 - [Industrial customer acquisition](https://land2grid.com/services/customer-acquisition.html): open access and captive demand mapping, PPA structuring support
 
+## Industries
+
+Sourced electricity data, options and rules for power buyers in India.
+
+- [Factories and manufacturing](https://land2grid.com/industries/manufacturing.html)
+- [Cement](https://land2grid.com/industries/cement.html)
+- [Steel and metals](https://land2grid.com/industries/steel-and-metals.html)
+- [Textiles](https://land2grid.com/industries/textiles.html)
+- [Data centres](https://land2grid.com/industries/data-centres.html)
+- [Hospitals](https://land2grid.com/industries/hospitals.html)
+- [Malls and retail](https://land2grid.com/industries/malls-and-retail.html)
+- [Offices and IT parks](https://land2grid.com/industries/offices-and-it-parks.html)
+
 ## Insights
 
 - [Solar at your own site: which ALMM rules apply from 2027](https://land2grid.com/insights/almm-behind-the-meter-solar-rules-2027.html)
