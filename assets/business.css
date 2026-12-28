@@ -123,11 +123,12 @@
 .ws #portal .bform h2{font:600 var(--t-l)/1.3 var(--w-head);margin:.6rem 0 0}
 .ws #portal .bform h2:first-child{margin-top:0}
 .ws .bform details .pw-form{grid-template-columns:repeat(3,minmax(0,1fr));padding:.4rem 0}
+.ws .bform,.ws .bform .pw-form{align-items:start}
 .ws .bform .lab{margin:0 0 .5rem;font-size:var(--t-m);font-weight:600}
 .ws .bform .lab small{font-weight:400;color:var(--w-ink-2)}
 .ws .bform .months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.7rem}
 .ws .bform .filerow{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:0;font-size:var(--t-m);color:var(--w-ink-2)}
-.ws .bform [hidden]{display:none}
+.ws .bform [hidden]{display:none!important}
 .ws #portal .bform .tickline{display:flex;gap:.7rem;align-items:flex-start;font-weight:600}
 @media (max-width:900px){.ws .bform,.ws .bform details .pw-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){
@@ -143,3 +144,6 @@
 /* Unit sits beside the label, so inputs in a row line up */
 .ws .bform label:not(.tickline){display:flex;flex-wrap:wrap;align-content:flex-end;align-items:baseline;gap:.3rem .4rem}
 .ws .bform label:not(.tickline)>:is(input,select){flex:1 0 100%}
+/* Phones: the site picker and buttons wrap instead of running off the side */
+.ws .ws-actions{flex-wrap:wrap}
+@media(max-width:560px){.ws .ws-actions{flex:1 1 100%;min-width:0}.ws .pick,.ws .pick select{width:100%;max-width:none}}

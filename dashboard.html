@@ -188,7 +188,7 @@
 <script src="assets/main.js?v=26"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/icons.js?v=1"></script>
-<script src="assets/auth.js?v=9"></script>
+<script src="assets/auth.js?v=10"></script>
 <script src="assets/workflow.js?v=12"></script>
 <script>
 // Live Projects dashboard: click a state on the map, see its sites.
@@ -249,7 +249,7 @@
     // never receive real project rows from the database in any case.
     window.L2G_AUTH.getAccess().then(function (a) {
       document.body.classList.toggle('is-signed-in', !!a.approved);
-    });
+    }).catch(function () {});
     client.auth.onAuthStateChange(function (event, session) {
       if (!session) document.body.classList.remove('is-signed-in');
     });
