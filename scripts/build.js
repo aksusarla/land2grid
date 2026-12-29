@@ -29,6 +29,7 @@ const pages = [
   { file: 'index.html' },
   { file: 'about.html' },
   { file: 'for-businesses.html' },
+  { file: 'reverse-auction.html' },
   { file: 'contact.html' },
   { file: 'careers.html' },
   { file: 'careers/land-acquisition-manager-north.html' },
