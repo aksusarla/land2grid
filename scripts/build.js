@@ -60,6 +60,13 @@ const pages = [
   { file: 'insights/group-captive-model-explained.html' },
   { file: 'insights/almm-list-ii-net-metering-open-access-mnre-order-december-2026.html' },
   { file: 'insights/almm-behind-the-meter-solar-rules-2027.html' },
+  { file: 'insights/india-record-renewable-year-2026-grid-curtailment.html' },
+  { file: 'insights/bescom-open-access-solar-billing-peak-hours-december-2026.html' },
+  { file: 'insights/tamil-nadu-open-access-additional-surcharge-tnerc-november-2026.html' },
+  { file: 'insights/what-indian-factories-pay-for-grid-power-fy-2026-27.html' },
+  { file: 'insights/landed-cost-open-access-solar-explained.html' },
+  { file: 'insights/leasing-land-for-solar-questions-to-ask.html' },
+  { file: 'insights/renewable-projects-without-buyers-33-gw-2026.html' },
 ];
 
 const HEADER_RE = /<header class="site">[\s\S]*?<\/header>/;
