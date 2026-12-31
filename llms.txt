@@ -32,6 +32,13 @@ Sourced electricity data, options and rules for power buyers in India.
 
 ## Insights
 
+- [2026 in renewables: a record year, and the power the grid could not take](https://land2grid.com/insights/india-record-renewable-year-2026-grid-curtailment.html)
+- [BESCOM's new solar billing: why open access solar no longer covers your peak hours](https://land2grid.com/insights/bescom-open-access-solar-billing-peak-hours-december-2026.html)
+- [Tamil Nadu open access: what TNERC's November 2026 surcharge orders mean for buyers](https://land2grid.com/insights/tamil-nadu-open-access-additional-surcharge-tnerc-november-2026.html)
+- [What Indian factories pay for grid power in FY 2026-27, state by state](https://land2grid.com/insights/what-indian-factories-pay-for-grid-power-fy-2026-27.html)
+- [What is landed cost in open access solar? A worked example in rupees per unit](https://land2grid.com/insights/landed-cost-open-access-solar-explained.html)
+- [Leasing your land for a solar plant: 12 questions to ask before you sign](https://land2grid.com/insights/leasing-land-for-solar-questions-to-ask.html)
+- [33 GW of awarded renewable projects still have no buyer. What that means for businesses](https://land2grid.com/insights/renewable-projects-without-buyers-33-gw-2026.html)
 - [Solar at your own site: which ALMM rules apply from 2027](https://land2grid.com/insights/almm-behind-the-meter-solar-rules-2027.html)
 - [ALMM List-II for Net-Metering and Open Access: What MNRE's 16 December 2026 Order Means](https://land2grid.com/insights/almm-list-ii-net-metering-open-access-mnre-order-december-2026.html)
 - [The group captive model, explained after the 2026 rule changes](https://land2grid.com/insights/group-captive-model-explained.html)
