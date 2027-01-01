@@ -12,7 +12,7 @@
   const html = (el, h) => { if (el && el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } };
   const text = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
   const say = t => text($('msg'), t);
-  const MAIL = 'contact@land2grid.com', PHONE = '+91 89203 39597';
+  const MAIL = 'contact@land2grid.com', PHONE = '+91 92500 08992';
   const MATTERS = [['price', 'Price'], ['tech', 'Technical plan'], ['track', 'Track record'], ['ready', 'Land and grid'], ['fin', 'Finances']];
   const RATINGS = ['AA', 'A', 'BBB', 'BB', 'None'];
   const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Gujarat', 'Haryana', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
