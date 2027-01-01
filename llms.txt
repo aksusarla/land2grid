@@ -32,6 +32,7 @@ Sourced electricity data, options and rules for power buyers in India.
 
 ## Insights
 
+- [CERC overturns two CTUIL connectivity revocations in Rajasthan. The paperwork still has to be right](https://land2grid.com/insights/cerc-overturns-ctuil-connectivity-revocations-rajasthan.html)
 - [2026 in renewables: a record year, and the power the grid could not take](https://land2grid.com/insights/india-record-renewable-year-2026-grid-curtailment.html)
 - [BESCOM's new solar billing: why open access solar no longer covers your peak hours](https://land2grid.com/insights/bescom-open-access-solar-billing-peak-hours-december-2026.html)
 - [Tamil Nadu open access: what TNERC's November 2026 surcharge orders mean for buyers](https://land2grid.com/insights/tamil-nadu-open-access-additional-surcharge-tnerc-november-2026.html)
