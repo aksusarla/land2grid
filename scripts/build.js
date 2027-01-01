@@ -67,6 +67,7 @@ const pages = [
   { file: 'insights/landed-cost-open-access-solar-explained.html' },
   { file: 'insights/leasing-land-for-solar-questions-to-ask.html' },
   { file: 'insights/renewable-projects-without-buyers-33-gw-2026.html' },
+  { file: 'insights/cerc-overturns-ctuil-connectivity-revocations-rajasthan.html' },
 ];
 
 const HEADER_RE = /<header class="site">[\s\S]*?<\/header>/;
