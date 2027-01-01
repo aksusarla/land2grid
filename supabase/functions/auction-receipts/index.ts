@@ -22,7 +22,7 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const PHONE = "+91 89203 39597";
+const PHONE = "+91 92500 08992";
 
 type Entry = { at: string; what: "opening" | "bid"; paise?: number; fingerprint: string };
 export type Mail = { ids: number[]; kind: "bid" | "statement" | "code"; code?: string; email: string; name: string | null; auction: string; need: { units?: number; state?: string }; entries: Entry[] };
